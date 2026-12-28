@@ -163,11 +163,19 @@ try {
     panel.evaluate(() => [window.lookups, window.opened, window.copies.length]);
   const draft = panel.locator(".muse-draft");
   const question = panel.getByLabel("Pergunte ao Muse");
-  if (process.platform === "linux") {
+  if (process.platform === "linux" && shared) {
     const real = await panel.evaluate(async () =>
       chrome.runtime.sendNativeMessage("org.orla.muse", { op: "probe" }),
     );
     assert.deepEqual(real, probe);
+  } else if (!shared) {
+    assert.equal(
+      await panel.evaluate(() =>
+        chrome.permissions.contains({ permissions: ["nativeMessaging"] }),
+      ),
+      false,
+      "O perfil de teste deve começar sem a permissão opcional",
+    );
   }
   const count = panel.locator(".muse-count");
   await panel.locator(".muse-composer").waitFor({ timeout: 7000 });
@@ -452,7 +460,7 @@ try {
   assert.deepEqual(await status(), [5, 2, 1]);
   console.log(
     shared
-      ? "OK conexão compartilhada com o painel do Windows"
+      ? "OK conexão com a permissão de comunicação nativa já concedida"
       : "OK pedido e revogação da permissão opcional",
   );
   console.log(
@@ -470,4 +478,20 @@ try {
     maxRetries: 8,
     retryDelay: 300,
   });
+}
+
+// Chromium does not expose sendNativeMessage before the optional permission
+// is granted. Probe the real helper in a second, explicitly authorized fixture
+// after checking the optional-permission UI in the first disposable profile.
+if (process.platform === "linux" && !shared) {
+  const probeRun = spawnSync(
+    process.execPath,
+    [import.meta.filename, "--shared"],
+    {
+      stdio: "inherit",
+      timeout: 120000,
+    },
+  );
+  if (probeRun.error) throw probeRun.error;
+  assert.equal(probeRun.status, 0, "Falha no perfil com comunicação nativa");
 }

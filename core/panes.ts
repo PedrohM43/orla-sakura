@@ -133,9 +133,9 @@ async function info(
   tabs: Tab[],
 ) {
   const hosted = await session.get([panelKey(owner), "nativeRail:" + owner]);
+  const standalone = sender.url?.split("#")[0] === base + "rail.html";
   const native =
-    sender.url?.split("#")[0] === base + "panel.html" ||
-    sender.url?.split("#")[0] === base + "rail.html";
+    sender.url?.split("#")[0] === base + "panel.html" || standalone;
   const isSite = topSite(sender) || surface(sender);
   const side = ws.side || p.railSide;
   const openSide = ws.openSide || p.openSide;
@@ -144,9 +144,7 @@ async function info(
   const active = tabs.find((t) => t.active);
   const split = active?.splitViewId ?? -1;
   const pair = split >= 0;
-  let allowed =
-    native ||
-    (!hosted[panelKey(owner)] && !hosted["nativeRail:" + owner] && p.dock);
+  let allowed = native || (!hosted[panelKey(owner)] && p.dock);
   if (!native && tab && !visible(tab, active)) allowed = false;
   if (!native && pair && tab) {
     const pages = tabs
@@ -160,7 +158,17 @@ async function info(
     showRail = host?.id === tab.id;
     if (!showRail) allowed = false;
   }
-  const hidden = !native && (ws.hidden ?? (isSite && p.siteRailHidden));
+  const hidden =
+    (!native || standalone) &&
+    (ws.hidden ?? ((isSite || standalone) && p.siteRailHidden));
+  // A visible native rail owns just the icons. The page still hosts its
+  // drawer and the video, both at offset zero inside the narrower viewport.
+  const externalIcons =
+    isSite &&
+    !!hosted["nativeRail:" + owner] &&
+    side === "left" &&
+    openSide === "right" &&
+    !hidden;
   const app = ws.drawer === "app" ? await findApp(ws.app, apps, p) : undefined;
   // The Chromium side panel takes over the icons and apps. Keep the movie
   // on the visible page, without a duplicate rail or a second viewer.
@@ -179,7 +187,7 @@ async function info(
     hidden,
     side,
     openSide,
-    showRail: showRail && (allowed || !player),
+    showRail: showRail && !externalIcons && (allowed || !player),
     showPanel: showRail,
     apps: apps.map(item),
     drawer:

@@ -315,6 +315,14 @@ export async function exercisePlayer(ctx, home, hooks = {}) {
     );
     await tool("Abrir à esquerda dos ícones").click();
     await tool("Abrir à direita dos ícones").waitFor();
+    // The app and its parent receive separate refreshes. The page inset
+    // stays the same when only the order of the icons and app changes.
+    await until(
+      reader,
+      (node) => node.getBoundingClientRect().left === 0,
+      surface,
+      { timeout: 5000 },
+    );
     await until(
       reader,
       () => document.querySelector("h1").getBoundingClientRect().left > 270,

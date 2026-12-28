@@ -157,7 +157,8 @@ function useDrawer(toast: Props["toast"]) {
       owner: number | undefined,
       stop: (() => void) | undefined;
     async function refresh() {
-      if (document.hidden) return;
+      // Hidden native hosts still listen for the next move or unhide action.
+      if (document.hidden && !standalone) return;
       const id = (await chrome.windows.getCurrent()).id;
       if (!alive || id === undefined) return;
       if (id !== owner) {
@@ -745,7 +746,7 @@ function Bar({
       {btn(
         "Início do Orla",
         <Wave />,
-        { type: native ? "home" : "hide" },
+        { type: native || standalone ? "home" : "hide" },
         undefined,
         "dock-logo",
       )}
@@ -886,6 +887,46 @@ function MovieCard({
   );
 }
 
+// The Linux frame owns the left slot only. Yield it to the page when users
+// move or hide the icons, or place the panel outside them. No visited page
+// participates in this handshake and opening rail.html in a tab cannot
+// claim a slot. The browser observes the fragment on its own host.
+function useNativeRail(state: RailState | undefined, enabled: boolean) {
+  const mode = !state
+    ? undefined
+    : enabled &&
+      !state.hidden &&
+      state.side === "left" &&
+      state.openSide === "right";
+  useEffect(() => {
+    if (!standalone || mode === undefined) return;
+    let alive = true;
+    let key: string | undefined;
+    const sync = () => {
+      if (!key) return;
+      if (mode && !document.hidden)
+        void chrome.storage.session.set({ [key]: true });
+      else void chrome.storage.session.remove(key);
+    };
+    void Promise.all([chrome.windows.getCurrent(), chrome.tabs.getCurrent()])
+      .then(([win, tab]) => {
+        if (!alive || tab || win.id === undefined || win.id < 0) return;
+        key = "nativeRail:" + win.id;
+        const hash = mode ? "" : "#inline";
+        if (location.hash !== hash)
+          history.replaceState(null, "", location.pathname + hash);
+        document.addEventListener("visibilitychange", sync);
+        sync();
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", sync);
+      if (key) void chrome.storage.session.remove(key);
+    };
+  }, [mode]);
+}
+
 export function Dock({
   sidebar,
   rail,
@@ -894,6 +935,7 @@ export function Dock({
 }: Props & { sidebar: boolean; rail: boolean; suspended?: boolean }) {
   const { p, toast } = props;
   const { state, act, offline, load } = useDrawer(toast);
+  useNativeRail(state, p.dock);
   const [[vw, vh], resize] = useState([innerWidth, innerHeight]);
   useLayoutEffect(() => {
     const sync = () =>
@@ -929,11 +971,12 @@ export function Dock({
       (!location.hash && vw >= 815 && state.apps.some((a) => a.id === "muse")));
   const s: RailState = { ...state, drawer: initial ? "muse" : state.drawer };
   const edge = s.side;
-  const size = sidebar
-    ? 46
-    : vw <= 600
-      ? 50
-      : Math.round(Math.min(72, Math.max(60, vw * 0.0485)));
+  const size =
+    sidebar || rail
+      ? 46
+      : vw <= 600
+        ? 50
+        : Math.round(Math.min(72, Math.max(60, vw * 0.0485)));
   const { width, inline, offset, outer, railOffset, floating, occupied } =
     arrange(vw, s, size);
   const tools =

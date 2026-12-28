@@ -53,7 +53,7 @@ index bac0151..494a6c9 100644
  #include "ui/views/bubble/bubble_dialog_delegate_view.h"
  #include "ui/views/controls/button/menu_button.h"
  #include "ui/views/controls/textfield/textfield.h"
-@@ -536,6 +547,150 @@ bool ShouldUseImmersiveFullscreenForUrl(ExclusiveAccessBubbleType type) {
+@@ -536,6 +547,175 @@ bool ShouldUseImmersiveFullscreenForUrl(ExclusiveAccessBubbleType type) {
  }
  #endif
  
@@ -62,6 +62,7 @@ index bac0151..494a6c9 100644
 +// the page. Only a fixed resource of the enabled Orla extension can be loaded.
 +// Normal extension navigation, permission and isolation checks still apply.
 +class OrlaAppRail final : public views::View,
++                          public content::WebContentsObserver,
 +                          public extensions::ExtensionRegistryObserver {
 +  METADATA_HEADER(OrlaAppRail, views::View)
 +
@@ -82,7 +83,7 @@ index bac0151..494a6c9 100644
 +  }
 +
 +  bool CanShow() const {
-+    if (closed_ || !ReadyExtension()) {
++    if (closed_ || inline_rail_ || !ReadyExtension()) {
 +      return false;
 +    }
 +    const auto* contents = owner_->GetActiveWebContents();
@@ -100,6 +101,26 @@ index bac0151..494a6c9 100644
 +      }
 +    }
 +    return true;
++  }
++
++  // The trusted rail document can yield its slot when its icons move to
++  // the right, are hidden, or need to appear inside the app column.
++  // Observe our own host only, never the URL or title of a visited site.
++  void DidFinishNavigation(content::NavigationHandle* navigation) override {
++    if (!navigation->IsInPrimaryMainFrame() || !navigation->HasCommitted()) {
++      return;
++    }
++    const auto* extension = ReadyExtension();
++    const auto& url = navigation->GetURL();
++    if (!extension || url.GetWithoutRef() !=
++                          extension->GetResourceURL("rail.html")) {
++      return;
++    }
++    const bool use_inline = url.ref() == "inline";
++    if (inline_rail_ != use_inline) {
++      inline_rail_ = use_inline;
++      RefreshLayout();
++    }
 +  }
 +
 +  void VisibilityChanged(views::View* starting_from, bool visible) override {
@@ -159,6 +180,7 @@ index bac0151..494a6c9 100644
 +      CloseRail();
 +      return;
 +    }
++    Observe(host_->host_contents());
 +    host_->SetCloseHandler(base::BindOnce(&OrlaAppRail::OnHostClosed,
 +                                           weak_factory_.GetWeakPtr()));
 +    AddChildView(std::make_unique<ExtensionViewViews>(owner_->GetProfile(),
@@ -179,6 +201,8 @@ index bac0151..494a6c9 100644
 +  }
 +
 +  void DetachHost() {
++    Observe(nullptr);
++    inline_rail_ = false;
 +    weak_factory_.InvalidateWeakPtrs();
 +    // ExtensionViewViews references the host and its WebContents.
 +    if (host_) {
@@ -190,6 +214,7 @@ index bac0151..494a6c9 100644
 +
 +  const raw_ptr<BrowserView> owner_;
 +  bool closed_ = false;
++  bool inline_rail_ = false;
 +  base::ScopedObservation<extensions::ExtensionRegistry,
 +                          extensions::ExtensionRegistryObserver>
 +      observation_{this};
@@ -204,12 +229,13 @@ index bac0151..494a6c9 100644
  // Overlay view that owns TopContainerView in some cases (such as during
  // immersive fullscreen reveal).
  class TopContainerOverlayView : public views::View {
-@@ -962,6 +1117,15 @@ BrowserView::BrowserView(BrowserWindowInterface* browser)
+@@ -962,6 +1142,16 @@ BrowserView::BrowserView(BrowserWindowInterface* browser)
    top_container_separator_->SetProperty(views::kElementIdentifierKey,
                                          kContentsSeparatorTopEdgeElementId);
  
 +#if BUILDFLAG(ENABLE_EXTENSIONS)
-+  if (GetIsNormalType() && !GetProfile()->IsOffTheRecord() &&
++  if (!headless::IsHeadlessMode() && GetIsNormalType() &&
++      !GetProfile()->IsOffTheRecord() &&
 +      !GetProfile()->IsGuestSession()) {
 +    if (auto* registry = extensions::ExtensionRegistry::Get(GetProfile())) {
 +      AddChildView(std::make_unique<OrlaAppRail>(this, registry));
@@ -220,7 +246,7 @@ index bac0151..494a6c9 100644
    auto multi_contents_view = std::make_unique<MultiContentsView>(
        this, std::make_unique<MultiContentsViewDelegateImpl>(*browser_));
    multi_contents_view_ = AddChildView(std::move(multi_contents_view));
-@@ -2037,6 +2201,10 @@ void BrowserView::OnActiveTabChanged(content::WebContents* old_contents,
+@@ -2037,6 +2227,10 @@ void BrowserView::OnActiveTabChanged(content::WebContents* old_contents,
    }
  
    WebContentsObserver::Observe(new_contents);
@@ -231,7 +257,7 @@ index bac0151..494a6c9 100644
  
    // If |contents_web_view| already has the correct WebContents, we can save
    // some work.  This also prevents extra events from being reported by the
-@@ -3071,6 +3239,11 @@ void BrowserView::DidFinishNavigation(
+@@ -3071,6 +3265,11 @@ void BrowserView::DidFinishNavigation(
      return;
    }
  
@@ -243,7 +269,7 @@ index bac0151..494a6c9 100644
    if (AppUsesUnframedMode() && !window_management_subscription_) {
      SetWindowManagementPermissionSubscriptionForUnframedMode(
          navigation_handle->GetWebContents());
-@@ -5217,6 +5390,17 @@ void BrowserView::AddedToWidget() {
+@@ -5217,6 +5416,17 @@ void BrowserView::AddedToWidget() {
    layout_views.organizer_tray = organizer_tray_;
    layout_views.toolbar = toolbar_;
    layout_views.infobar_container = infobar_container_;

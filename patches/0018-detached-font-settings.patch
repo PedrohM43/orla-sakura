@@ -1,0 +1,23 @@
+diff --git a/third_party/blink/renderer/core/page/page.cc b/third_party/blink/renderer/core/page/page.cc
+--- a/third_party/blink/renderer/core/page/page.cc
++++ b/third_party/blink/renderer/core/page/page.cc
+@@ -1068,11 +1068,15 @@
+     case ChangeType::kFontFamily:
+       for (Frame* frame = MainFrame(); frame;
+            frame = frame->Tree().TraverseNext()) {
+-        if (auto* local_frame = DynamicTo<LocalFrame>(frame))
+-          local_frame->GetDocument()
+-              ->GetStyleEngine()
+-              .UpdateGenericFontFamilySettings();
++        if (auto* local_frame = DynamicTo<LocalFrame>(frame)) {
++          // DevTools can restore font overrides while a panel subframe is
++          // being detached. Only active documents still have live styles.
++          auto* document = local_frame->GetDocument();
++          if (document && document->IsActive()) {
++            document->GetStyleEngine().UpdateGenericFontFamilySettings();
++          }
++        }
+       }
+       break;
+     case ChangeType::kAcceleratedCompositing:
+       UpdateAcceleratedCompositingSettings();

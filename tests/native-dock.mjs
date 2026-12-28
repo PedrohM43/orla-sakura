@@ -1,4 +1,5 @@
 import { until } from "./until.mjs";
+import { railButton } from "./pane-controls.mjs";
 /**
  * Xvfb-only smoke test of the native Orla rail. Run from the project root.
  * Uses the existing Playwright fixture, a fresh profile and loopback pages.
@@ -65,6 +66,47 @@ try {
       rail,
     );
   const width = (page) => page.evaluate(() => innerWidth);
+  // A reduced viewport alone does not prove that the extension has
+  // relinquished its own 46 px. Check both edges of the actual document.
+  async function expectContent(page, left, right, label) {
+    const box = await until(
+      page,
+      ([l, r]) => {
+        const bounds = document.documentElement.getBoundingClientRect();
+        return Math.abs(bounds.left - l) < 1 &&
+          Math.abs(innerWidth - bounds.right - r) < 1
+          ? { viewport: innerWidth, content: bounds.width, left: bounds.left }
+          : null;
+      },
+      [left, right],
+      { timeout: 12000 },
+    );
+    log.content ??= {};
+    log.content[label] = box;
+  }
+  const nativeVisible = (visible) =>
+    until(
+      p,
+      async (target) => {
+        const key = "nativeRail:" + (await chrome.windows.getCurrent()).id;
+        return !!(await chrome.storage.session.get(key))[key] === target;
+      },
+      visible,
+      { timeout: 12000 },
+    );
+  const action = (type, side) =>
+    p.evaluate(
+      async (command) => {
+        const owner = (await chrome.windows.getCurrent()).id;
+        const result = await chrome.runtime.sendMessage({
+          cmd: "orla-pane",
+          owner,
+          action: command,
+        });
+        if (!result?.state) throw Error("O painel não respondeu.");
+      },
+      { type, side },
+    );
   async function expectWidth(page, expected, label) {
     await page.waitForFunction((w) => Math.abs(innerWidth - w) <= 1, expected, {
       timeout: 15000,
@@ -89,6 +131,10 @@ try {
     { timeout: 18000, polling: 200 },
   );
   pass("Uma única página local do trilho, com 46 px reservados fora do site");
+  await nativeVisible(true);
+  await expectContent(site, 0, 0, "native");
+  assert.equal(log.content.native.content, base - 46);
+  pass("A extensão libera a largura dos ícones quando a barra nativa aparece");
   assert(
     await site.evaluate(
       () =>
@@ -97,15 +143,46 @@ try {
     ),
   );
   pass("O site não recebeu iframe nem identidade de extensão");
+  await action("muse");
+  await expectContent(site, 350, 0, "muse");
+  await action("movePanel", "left");
+  await expectWidth(site, base, "outside");
+  await nativeVisible(false);
+  await expectContent(site, 396, 0, "outside");
+  await action("hide");
+  await action("movePanel", "right");
+  await nativeVisible(true);
+  await expectWidth(site, base - 46, "afterMuse");
+  await expectContent(site, 0, 0, "afterMuse");
+  pass("O Muse usa uma única coluna ao alternar o lado do painel");
+  await action("move", "right");
+  await expectWidth(site, base, "right");
+  await nativeVisible(false);
+  await expectContent(site, 0, 46, "right");
+  await railButton(site, "Ocultar barra do Orla");
+  await expectContent(site, 0, 0, "hidden");
+  await railButton(site, "Mostrar barra do Orla");
+  await expectContent(site, 0, 46, "shown");
+  await railButton(site, "Mover barra para a esquerda");
+  await nativeVisible(true);
+  await expectWidth(site, base - 46, "left");
+  await expectContent(site, 0, 0, "left");
+  pass("Mover, ocultar e restaurar preserva uma única faixa de ícones");
   await site.goto("chrome://version/");
   await expectWidth(site, base, "chromeUI");
+  await nativeVisible(false);
   pass("Página interna recupera a área integral");
   await site.goto(local + "/second");
   await expectWidth(site, base - 46, "return");
+  await nativeVisible(true);
+  await expectContent(site, 0, 0, "return");
   await p.bringToFront();
   await expectWidth(p, base, "backToNewTab");
+  await nativeVisible(false);
   await site.bringToFront();
   await expectWidth(site, base - 46, "tabSwitch");
+  await nativeVisible(true);
+  await expectContent(site, 0, 0, "tabSwitch");
   assert.equal(await n(), 1);
   pass("Navegação e mudança de aba preservam só um host por janela");
   if (process.env.ORLA_TEST_SPLIT === "1") {
@@ -142,6 +219,13 @@ try {
           polling: 200,
         });
         await b.waitForTimeout(750);
+        if (a !== p) {
+          await nativeVisible(true);
+          await expectContent(a, 0, 0, "splitLeft");
+          await expectContent(b, 0, 0, "splitRight");
+        } else {
+          await nativeVisible(false);
+        }
         const total = (await width(a)) + (await width(b));
         log.widths[name] = total;
         return total;

@@ -9,7 +9,7 @@ A edição de avaliação é destinada a dados de teste. Para experimentar a int
 | Iniciador, cofre e interface em português | Sim | Sim | Sim |
 | Motor incluído | ungoogled-chromium | ungoogled-chromium | Chromium com os [patches do Orla](BUILD.md) |
 | Barra de aplicativos na nova aba | Sim | Sim | Sim |
-| Faixa compacta de 46 px em sites compatíveis | Extensão | Extensão | Faixa nativa |
+| Faixa compacta de 46 px em sites compatíveis | Extensão | Extensão | Nativa à esquerda, com a extensão nas outras posições |
 | Sites dentro do painel de apps | WebView2 com [registro local](PAINEL.md) | Indisponível | Indisponível |
 | Painel e prévia local do Muse | Sim | Sim | Sim |
 | Tratamento de aliases no resolvedor C++ | Não | Não | Lista limitada |

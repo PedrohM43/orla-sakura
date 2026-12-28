@@ -164,7 +164,7 @@ O script de modelo apenas baixa componentes ausentes e valida os resumos dos byt
 | [0004](../patches/0004-blink.patch) | navigator_concurrent_hardware.cc e navigator_device_memory.cc | Valores menos específicos de CPU e RAM no Blink. |
 | [0005](../patches/0005-cname.patch) | net/dns/BUILD.gn, host_resolver_manager_job.cc e orla_alias.h | Bloqueio limitado por alias em respostas do resolvedor interno. |
 | [0006](../patches/0006-orla-url.patch) | chrome_content_browser_client.cc | Roteamento de `chrome://orla/`, `chrome://orla/privacy` e `chrome://orla/settings` à extensão habilitada. |
-| [0007](../patches/0007-native-dock.patch) | frame/BUILD.gn, browser_view.cc, browser_view_layout.h e browser_view_tabbed_layout_impl.cc | Área de 64 unidades lógicas junto aos sites para `rail.html` da extensão. |
+| [0007](../patches/0007-native-dock.patch) | frame/BUILD.gn, browser_view.cc, browser_view_layout.h e browser_view_tabbed_layout_impl.cc | Faixa de 46 pixels lógicos à esquerda dos sites. Ao ocultar ou mover os ícones, o motor devolve o espaço à página. |
 | [0008](../patches/0008-canvas.patch) | base_rendering_context_2d.cc | Experimento `OrlaCanvas2DReadbackNoise` para ruído em leituras sRGB de documentos e workers. Desligado por padrão. |
 | [0009](../patches/0009-background-network.patch) | component_updater_service.cc, network_time_tracker.cc e aim_eligibility_service_features.cc | Respeitar a opção de rede em segundo plano ao agendar consultas de componentes, solicitar hora de rede apenas sob demanda e iniciar com o modo de IA do Google desligado. |
 | [0010](../patches/0010-model-manifest.patch) | optimization_guide_on_device_model_installer.cc | Evitar que o cadastro local do catálogo de modelos inicie um download e impedir pedidos automáticos de recursos de modelos com a rede de fundo desligada. |
@@ -175,6 +175,7 @@ O script de modelo apenas baixa componentes ausentes e valida os resumos dos byt
 | [0015](../patches/0015-loopback-route.patch) | net/dns/host_resolver_manager_request_impl.cc e host_resolver_manager_service_endpoint_request_impl.cc | Evitar a sondagem de rota IPv6 para endereços literais de loopback nos dois caminhos de resolução e preservar a conclusão assíncrona dos pedidos comuns de endpoints. |
 | [0016](../patches/0016-presentation-batches.patch) | Blink, LayerTreeView | Preservar a ordem de apresentação quando a resposta do compositor demora mais de 60 quadros. Inclui teste de 181 quadros com duas notificações por quadro. |
 | [0017](../patches/0017-worker-idle.patch) | Blink, ServiceWorkerEventQueue | Guardar a duração de repouso enquanto o temporizador está cancelado, inclusive com a atividade mantida pelo navegador. Inclui cinco testes do temporizador. |
+| [0018](../patches/0018-detached-font-settings.patch) | Blink, Page | Ignorar documentos inativos quando as ferramentas de desenvolvimento restauram fontes ao fechar um painel. |
 
 Os endereços próprios são atalhos do fork para páginas internas de menor privilégio. Eles não alteram o acesso de sites a APIs internas. Para conferir as três rotas com o pacote compilado, execute `node tests/native-pages.mjs` com `ORLA_ENGINE` e `ORLA_EXTENSION` apontando para o motor e a extensão do fork. Nas edições portáteis, a mesma interface fica disponível pela nova aba e pelo painel, e o teste equivalente usa `--control`.
 

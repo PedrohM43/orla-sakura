@@ -112,7 +112,8 @@ Orla/
 │   ├── 0014-spellcheck-download.patch
 │   ├── 0015-loopback-route.patch
 │   ├── 0016-presentation-batches.patch
-│   └── 0017-worker-idle.patch
+│   ├── 0017-worker-idle.patch
+│   └── 0018-detached-font-settings.patch
 ├── scripts/
 │   ├── build-linux.sh
 │   ├── build-macos.sh
@@ -422,6 +423,7 @@ Orla/
 - [patches/0015-loopback-route.patch](../patches/0015-loopback-route.patch)
 - [patches/0016-presentation-batches.patch](../patches/0016-presentation-batches.patch)
 - [patches/0017-worker-idle.patch](../patches/0017-worker-idle.patch)
+- [patches/0018-detached-font-settings.patch](../patches/0018-detached-font-settings.patch)
 - [README.md](../README.md)
 - [scripts/build-linux.sh](../scripts/build-linux.sh)
 - [scripts/build-macos.sh](../scripts/build-macos.sh)

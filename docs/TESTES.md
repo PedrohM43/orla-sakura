@@ -155,6 +155,8 @@ node tests/native-canvas.mjs
 node tests/native-pages.mjs
 ```
 
+O roteiro da barra nativa mede a janela e o espaço efetivo do documento. Ele verifica se os ícones ocupam apenas 46 px, se a página recebe a largura de volta ao ocultar a barra e se a posição direita funciona. O teste do Muse no Linux usa dois perfis temporários. O primeiro exercita a permissão opcional. O segundo autoriza a comunicação com o auxiliar local e verifica o protocolo sem chave de API.
+
 Repita o teste de inicialização com `release/Orla-Debian/Orla` ou `release/Orla-fork/Orla` se essas distribuições existirem. Verifique `chrome://sandbox/`, `chrome://version/`, carregamento de `chrome://orla/` no fork e ausência de argumentos de desativação do sandbox. Teste o painel com a janela estreita. Revise atalhos reservados de cada sistema operacional.
 
 Com o executável portátil, rode `node tests/native-pages.mjs --control`. Ele deve recusar os três atalhos internos. Com o motor do fork, rode o comando sem esse argumento. A suíte verifica o destino de início, privacidade e ajustes. O documento deve conservar a origem da extensão, sem acesso à API interna da WebUI. Endereços com caminhos extras, fragmentos ou parâmetros ficam de fora. Outra janela sem a extensão confere a normalização de hardware em página e worker locais.

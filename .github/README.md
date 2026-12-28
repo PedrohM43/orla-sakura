@@ -58,7 +58,7 @@ Escolha o pacote, [confira o SHA-256](GUIA.md#conferir-o-download) e extraia a p
 
 **Windows** · Para abrir sites no painel, instale o .NET Desktop Runtime 8 x64 e o WebView2 Runtime. Com o navegador fechado, faça o [registro do componente para seu usuário](../docs/PAINEL.md#ativar-e-remover-no-windows) na pasta definitiva. As sessões do painel ficam separadas das abas.
 
-**Linux** · Use uma conta comum em sessão gráfica. Os sites usam as abas e a divisão de páginas. O painel de sites com WebView2 é exclusivo do Windows. As versões portáteis usam ungoogled-chromium. A edição com motor próprio traz os [17 patches do Orla](../patches/).
+**Linux** · Use uma conta comum em sessão gráfica. Os sites usam as abas e a divisão de páginas. O painel de sites com WebView2 é exclusivo do Windows. As versões portáteis usam ungoogled-chromium. A edição com motor próprio traz os [18 patches do Orla](../patches/).
 
 ## O que foi verificado
 
