@@ -1,0 +1,37 @@
+name: Sugerir uma melhoria
+description: Descreva uma tarefa que poderia ser mais fácil no Orla.
+title: "[Ideia] "
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - Nova aba e temas
+        - Barra de aplicativos e abas
+        - Muse
+        - Leitura, tradução e captura
+        - Desempenho
+        - Privacidade
+        - Compilação e documentação
+        - Outra
+    validations:
+      required: true
+  - type: textarea
+    id: necessidade
+    attributes:
+      label: O que você tenta fazer hoje?
+      description: Dê um exemplo com dados fictícios.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Como gostaria que funcionasse?
+    validations:
+      required: true
+  - type: textarea
+    id: verificacao
+    attributes:
+      label: Como saber se a melhoria resolveu o problema?
+      description: Se puder, descreva um resultado que outra pessoa consiga verificar.

@@ -1,0 +1,15 @@
+# Segurança do Orla Sakura
+
+A versão 0.1.0 é uma edição de avaliação. Use dados sintéticos e um perfil separado. Os testes publicados cobrem as versões e os cenários do [relatório](../docs/RESULTADOS.md). O projeto ainda não tem assinatura de distribuição, auditoria independente ou canal público de atualização.
+
+## Enviar um relato reservado
+
+Se identificar um problema que afete credenciais, dados privados ou a segurança do navegador, contate o responsável pelo repositório por um canal privado já combinado. Se ainda não tiver esse canal, solicite um contato reservado ao responsável pelo projeto sem expor detalhes técnicos em uma issue.
+
+Para facilitar a análise, informe a versão, o sistema operacional, o nome do pacote e o comportamento observado com dados fictícios. Inclua apenas informações necessárias para reproduzir o caso em um perfil limpo.
+
+Nunca anexe chaves de API, cookies, conversas, credenciais, diretórios de perfil, arquivos de sincronização, cofres ou registros brutos de tráfego. Se uma credencial real tiver sido exposta, revogue-a no serviço correspondente.
+
+## Verificar o pacote
+
+Use os arquivos da [página de versões](https://github.com/PedrohM43/orla-sakura/releases) e siga a [conferência de integridade](GUIA.md#conferir-o-download). Confira também o [modelo de ameaças](../docs/SEGURANCA.md), os [limites das edições](../docs/RECURSOS.md) e o [tratamento de dados do Muse](../docs/MUSE.md).

@@ -1,0 +1,48 @@
+name: Relatar um problema
+description: Mostre como reproduzir um erro no navegador com dados de teste.
+title: "[Problema] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use um perfil de demonstração. Remova dados pessoais, chaves e endereços privados. Para um assunto sensível, consulte a [orientação de segurança](https://github.com/PedrohM43/orla-sakura/blob/main/.github/SECURITY.md).
+  - type: dropdown
+    id: edicao
+    attributes:
+      label: Edição
+      options:
+        - Windows x64
+        - Linux x64 portátil
+        - Linux x64 com motor próprio
+        - Outra compilação
+    validations:
+      required: true
+  - type: input
+    id: ambiente
+    attributes:
+      label: Versão, sistema e perfil
+      placeholder: "0.1.0, Windows 11, perfil de estudo"
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      description: Comece em um perfil de teste e indique os controles usados.
+      placeholder: |
+        1. Abri uma nova aba.
+        2. Cliquei no sinal de mais na coluna esquerda.
+        3. Selecionei Manter barra ao navegar.
+    validations:
+      required: true
+  - type: textarea
+    id: comportamento
+    attributes:
+      label: O que você esperava e o que aconteceu
+    validations:
+      required: true
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Detalhes opcionais
+      description: Inclua a frequência do erro e, se for útil, uma captura sem dados pessoais.
