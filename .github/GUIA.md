@@ -93,6 +93,8 @@ Em **Meu espaço**, escolha qual página manter fixa e clique em outra aba para 
 
 **Acesso direto no Windows** · Na versão do código atual, clique na estrela ou use **Alt + Shift + M**. O site muse.ai abre no painel, sem criar outra aba ou janela. Clique na estrela novamente para recolher. O site pode pedir login e controla qual conversa aparece.
 
+[![Acesso direto ao site do Muse em um perfil de demonstração do Windows sem login](media/muse-direto.png)](media/muse-direto.png)
+
 **Ferramentas locais** · Abra um artigo de exemplo, selecione um parágrafo e escolha **Configurações da barra → Ferramentas do Muse → Resumir esta página**. Revise a prévia. Para experimentar sem enviar nada, pare aqui.
 
 **Nos pacotes 0.4.1 e no Linux**, a estrela abre as ferramentas locais. Na 0.4.1 do Windows, clique no nome **Muse** no topo do painel para ir ao site.

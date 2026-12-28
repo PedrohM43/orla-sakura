@@ -2,6 +2,19 @@
 
 Use perfis novos e dados sintéticos. Nunca selecione uma pasta de sincronização real ou envie credenciais pessoais. Execute os comandos da raiz. As verificações do navegador usam Playwright Core contra o executável local. Aponte `ORLA_ENGINE` para o motor específico quando necessário.
 
+## Acesso direto ao Muse no Windows
+
+Depois de compilar, rode `node tests/dock.mjs` e `node tests/panes.mjs`. Os dois roteiros usam um componente simulado em uma cópia temporária. Eles verificam o destino `https://muse.ai/` na nova aba e em um site de demonstração, comparam os identificadores de abas e janelas e conferem o recolhimento pelo segundo clique. O primeiro também verifica a abertura pelo teclado e o acesso separado às ferramentas locais.
+
+Para conferir o WebView2 real, use o [painel registrado](PAINEL.md#ativar-e-remover-no-windows) em um perfil de teste com internet. Essa etapa acessa o serviço e fica fora da suíte offline.
+
+1. Abra uma janela nova e confira que a barra mostra os ícones sem iniciar o chat.
+2. Clique na estrela. Confira o domínio no cabeçalho e a página do serviço no painel. Em uma sessão nova, pare na tela de entrada. Recolha o site pela estrela.
+3. Repita em uma página de demonstração com um rascunho. Mova a barra, inverta a posição do painel e alterne entre **Lado a lado** e **Sobreposição**.
+4. Recolha o painel e confirme que o rascunho e as abas continuam no lugar. Verifique separadamente **Configurações da barra → Ferramentas do Muse**.
+
+No Windows, a conferência online desta alteração alcançou a página de entrada do Muse na nova aba e no site de demonstração. A verificação terminou sem autenticação nem envio de mensagem. Os pacotes 0.4.1 mantêm o fluxo anterior.
+
 ## Orla Player 0.4.1
 
 A prévia passou pela conferência visual inicial e por testes locais no Windows. Os resultados se aplicam ao vídeo de demonstração. YouTube, Netflix, DRM, áudio real e desempenho em sessões longas continuam fora desta verificação.

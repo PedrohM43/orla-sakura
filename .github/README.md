@@ -36,19 +36,27 @@ No **Windows**, WhatsApp, Instagram, Discord, X e Telegram abrem dentro do naveg
 
 [Ver os dois lados da barra](GUIA.md#barra-de-aplicativos) · [Ativar o painel no Windows](../docs/PAINEL.md#ativar-e-remover-no-windows)
 
-## Orla Player e Muse
+## Orla Player
 
 Clique com o botão direito em um vídeo em reprodução e escolha **Enviar para o Orla Player**. O vídeo fica encaixado na lateral enquanto você navega. Mantenha a aba de origem aberta para fornecer a imagem e o som.
 
 [![Vídeo de demonstração encaixado acima das ferramentas do Muse, com o artigo e o rascunho à direita](media/041-muse.png)](media/041-muse.png)
 
-**Player minimalista.** Passe o ponteiro sobre o vídeo para ver os controles. Use **Flutuar** para arrastá-lo até um canto da página e **Encaixar** para devolvê-lo à barra. Você pode ativar **Abas** e **Capítulos** na engrenagem.
+O player começa no modo **Minimalista**. Passe o ponteiro sobre o vídeo para ver os controles. Use [**Flutuar**](media/041-flutuante.png) para arrastá-lo até um canto da página e **Encaixar** para devolvê-lo à barra. Você pode ativar **Abas** e **Capítulos** na engrenagem. [Conheça os controles e limites de reprodução](../docs/PLAYER.md).
 
-**Muse.** No código atual para Windows, a estrela violeta e <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> abrem o site muse.ai direto no painel. Em **Configurações da barra → Ferramentas do Muse**, prepare um trecho para resumir ou uma lista de abas para organizar. Revise o conteúdo antes de enviar. A integração opcional com a API do Muse Spark exige chave própria e pode ter custo.
+## Muse na lateral
 
-> Na prévia 0.4.1, a estrela abre primeiro as ferramentas mostradas acima. Para ir ao site no Windows, clique no nome **Muse** no cabeçalho. No Linux, a estrela abre as ferramentas locais.
+Na versão atual do código para Windows, clique na estrela violeta ou pressione <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd>. O site muse.ai abre direto no painel, na mesma janela. Clique de novo na estrela para recolhê-lo.
 
-[Ver o player flutuante](media/041-flutuante.png) · [Controles de vídeo](../docs/PLAYER.md) · [Como o Muse usa seus dados](../docs/MUSE.md)
+[![Site muse.ai aberto no painel esquerdo do Orla, com a paisagem Sakura e uma única aba no topo](media/muse-direto.png)](media/muse-direto.png)
+
+<p align="center"><em>Site do Muse no Windows, em um perfil de demonstração sem login.</em></p>
+
+Em **Configurações da barra → Ferramentas do Muse**, prepare um trecho para resumir ou uma lista de abas para organizar. Revise o conteúdo antes de enviar. A integração opcional com a API do Muse Spark exige chave própria e pode ter custo.
+
+> Na prévia 0.4.1, a estrela abre primeiro as ferramentas locais. Para ir ao site no Windows, clique no nome **Muse** no cabeçalho. No Linux, a estrela abre as ferramentas locais.
+
+[Como usar as ferramentas do Muse](GUIA.md#muse) · [Dados enviados e configuração da API](../docs/MUSE.md)
 
 ## Do trabalho à leitura
 
