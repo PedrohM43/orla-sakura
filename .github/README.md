@@ -46,7 +46,7 @@ No Windows, um app aberto na barra ocupa a mesma janela e fica fora da fileira d
 ## Baixar e abrir
 
 > [!IMPORTANT]
-> Esta é uma prévia para avaliação com dados de teste. A distribuição ainda precisa de assinatura, auditoria independente e canal público de atualização. Evite cadastrar senhas reais.
+> Esta é uma prévia para avaliação com dados de teste. A distribuição ainda precisa de assinatura pública, auditoria independente e canal público de atualização. Evite cadastrar senhas reais.
 
 No Windows, escolha uma das duas formas de usar a mesma versão do Orla. O instalador oferece atalhos e configura o painel. O ZIP permite abrir o navegador depois de extrair a pasta inteira. [Confira o SHA-256](GUIA.md#conferir-o-download) antes de abrir o arquivo.
 
@@ -56,6 +56,8 @@ No Windows, escolha uma das duas formas de usar a mesma versão do Orla. O insta
 | Windows x64 · portátil | [ZIP · 246,2 MB](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Windows-x64.zip) | Extraia e abra `Orla\Orla.exe` |
 | Linux x64 portátil | [TAR.GZ](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Linux-x64.tar.gz) | `./Orla/Orla` |
 | Linux x64 com motor próprio | [TAR.GZ](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Linux-fork-x64.tar.gz) | `./Orla-fork/Orla` |
+
+**Edição Dev para testes internos** · [Instalador autoassinado](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/OrlaSetup-Dev.exe) · [Portátil com executáveis autoassinados](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Windows-x64-Dev.zip) · [Verificar os arquivos](../native/setup/ASSINATURA.md). A chave é local, sem confiança pública. O Windows pode exibir avisos. Os pacotes originais continuam disponíveis acima.
 
 **Windows** · Feche o Orla antes de instalar. Se uma cópia já usa o painel, marque **Transferir o painel da outra cópia do Orla para esta** para usar os apps na nova instalação. O painel requer .NET Desktop Runtime 8 x64 e WebView2. Consulte o [guia do instalador](GUIA.md#instalar-no-windows) ou o [registro manual para o ZIP](../docs/PAINEL.md#ativar-e-remover-no-windows).
 

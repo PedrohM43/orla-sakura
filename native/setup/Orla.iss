@@ -9,6 +9,12 @@
   #define HostKey "Software\OrlaSakuraInstallerLab\NativeMessagingHosts\org.orla.painel"
   #define StartShortcut "{app}\Atalhos\Iniciar"
   #define DesktopShortcut "{app}\Atalhos\Desktop"
+#elif defined(OrlaDevSigning)
+  #define Id "OrlaSakuraDev"
+  #define Product "Orla Sakura Dev"
+  #define StartShortcut "{userprograms}\Orla Sakura Dev"
+  #define DesktopShortcut "{userdesktop}\Orla Sakura Dev"
+  #define HostKey "Software\Chromium\NativeMessagingHosts\org.orla.painel"
 #else
   #define Id "OrlaSakura"
   #define Product "Orla Sakura"
@@ -22,7 +28,13 @@ AppId={#Id}
 AppName={#Product}
 AppVersion={#OrlaVersion}
 AppVerName={#Product} {#OrlaVersion}
+#ifdef OrlaDevSigning
+AppPublisher=Orla Sakura - Desenvolvimento
+SignTool=OrlaDev
+SignedUninstaller=yes
+#else
 AppPublisher=Projeto Orla
+#endif
 AppSupportURL=https://github.com/PedrohM43/orla-sakura
 VersionInfoProductName={#Product}
 VersionInfoDescription=Instalador do {#Product}
@@ -61,7 +73,11 @@ SolidCompression=yes
 Name: "ptBR"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Messages]
+#ifdef OrlaDevSigning
+WelcomeLabel1=Orla Sakura Dev
+#else
 WelcomeLabel1=Orla Sakura
+#endif
 WelcomeLabel2=Prévia {#OrlaVersion}   ·   Windows x64%n%nAssista a vídeos, converse e trabalhe com duas páginas na mesma janela.%n%nO Orla será instalado só para sua conta do Windows. Os perfis ficam na pasta de dados do navegador.%n%nSalve seu trabalho e feche o Orla antes de avançar.
 ClickNext=
 WizardSelectDir=Onde instalar o Orla?

@@ -78,46 +78,77 @@ def unpack(archive, expected, folder):
     return app, hashes[manifest]
 
 
+def copy_new(source, dest):
+    digest = sha256(source)
+    with source.open("rb") as file, dest.open("xb") as out:
+        shutil.copyfileobj(file, out, 1024 * 1024)
+    if sha256(dest) != digest:
+        raise OSError(f"Falha ao gravar {dest.name}.")
+    print(f"{dest.name} · {dest.stat().st_size} bytes · SHA-256 {digest}")
+    return f"{digest}  {dest.name}\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--iscc", default=shutil.which("iscc.exe"), help="Inno Setup 7.1+")
     parser.add_argument("--release", type=Path, default=DIST, help="ZIP e SHA256SUMS.txt")
     parser.add_argument("--output", type=Path, help="Pasta do instalador")
     parser.add_argument("--lab", action="store_true", help="Gerar somente o instalador de laboratório")
+    parser.add_argument("--dev-certificate", metavar="SHA256", help="Identidade de desenvolvimento local")
+    parser.add_argument("--expected-zip-sha256", help="Resumo confirmado do ZIP de entrada")
+    parser.add_argument("--signtool", default=shutil.which("signtool.exe"), help="SignTool do Windows SDK")
     args = parser.parse_args()
+    dev = args.dev_certificate is not None
+    if dev and (args.lab or not args.expected_zip_sha256):
+        parser.error("Para assinar, informe --expected-zip-sha256 e não use --lab.")
+    if dev:
+        import orla_signing as signing
     if not args.iscc or not Path(args.iscc).is_file():
         parser.error("Informe o caminho do Inno Setup 7 com --iscc.")
     release = args.release.resolve()
-    out = (args.output or release).resolve()
+    out = (args.output or (release / "dev" if dev else release)).resolve()
+    if dev and out == release:
+        parser.error("A edição de desenvolvimento precisa de uma pasta separada.")
     if args.lab and (not args.output or out == release):
         parser.error("Use --output em uma pasta separada para o laboratório.")
     name = "OrlaSetup-lab.exe" if args.lab else SETUP
     out.mkdir(parents=True, exist_ok=True)
-    setup = out / name
+    if dev:
+        name = signing.DEV_INSTALLER
+    outputs = [name, signing.DEV_ZIP, signing.DEV_SUMS] if dev else [name, name + ".sha256"]
+    if any((out / item).exists() or (out / item).is_symlink() for item in outputs):
+        raise FileExistsError("Escolha outra pasta para preservar o pacote já gerado.")
     sums = (release / "SHA256SUMS.txt").read_text("ascii").splitlines()
     matches = [line[:64] for line in sums if line[64:] == "  " + ARCHIVE]
     if len(matches) != 1 or not re.fullmatch("[0-9a-f]{64}", matches[0]):
         raise ValueError("SHA-256 do pacote portátil ausente ou ambíguo.")
+    if args.expected_zip_sha256 is not None and matches[0] != args.expected_zip_sha256.lower():
+        raise ValueError("O resumo da distribuição não é o que você confirmou.")
+    compiler = Path(args.iscc).resolve()
     with tempfile.TemporaryDirectory(prefix="Orla-Sakura-") as temp:
         work = Path(temp)
         app, manifest_hash = unpack(release / ARCHIVE, matches[0], work)
-        cmd = [str(Path(args.iscc).resolve()), "/Q", f"/DOrlaRoot={app}",
+        cmd = [str(compiler), "/Q", f"/DOrlaRoot={app}",
                f"/DOrlaVersion={VERSION}", f"/DOrlaPanelHash={manifest_hash}",
-               f"/O{work}", f"/F{setup.stem}"]
+               f"/O{work}", f"/F{Path(name).stem}"]
+        if dev:
+            tool, identity = signing.validate_toolchain(args.signtool, compiler, args.dev_certificate)
+            signing.sign_programs(app, tool, identity)
+            portable = work / signing.DEV_ZIP
+            signing.repack(app, release / ARCHIVE, portable)
+            cmd.extend(signing.inno_args(tool, identity))
         if args.lab:
             cmd.append("/DOrlaLab")
         subprocess.run([*cmd, str(ROOT / "native/setup/Orla.iss")], check=True)
         built = work / name
-        digest = sha256(built)
-        if setup.exists() or (out / (name + ".sha256")).exists():
-            raise FileExistsError("Escolha outra pasta para preservar o instalador já gerado.")
-        with built.open("rb") as source, setup.open("xb") as dest:
-            shutil.copyfileobj(source, dest, 1024 * 1024)
-        if sha256(setup) != digest:
-            raise OSError("Falha ao gravar o instalador.")
-        with (out / (name + ".sha256")).open("x", encoding="ascii", newline="\n") as sums:
-            sums.write(f"{digest}  {name}\n")
-        print(f"{name} · {setup.stat().st_size} bytes · SHA-256 {digest}")
+        if dev:
+            signing.verify_pe(built, args.dev_certificate)
+            lines = copy_new(portable, out / portable.name)
+        else:
+            lines = ""
+        lines += copy_new(built, out / name)
+        with (out / outputs[-1]).open("x", encoding="ascii", newline="\n") as checksums:
+            checksums.write(lines)
 
 
 if __name__ == "__main__":

@@ -10,3 +10,7 @@ artifacts/
 __pycache__/
 *.pem
 *.key
+*.pfx
+*.p12
+*.pvk
+*.snk

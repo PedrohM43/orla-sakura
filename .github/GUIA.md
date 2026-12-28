@@ -32,7 +32,9 @@ $calculado -eq $esperado
 sha256sum --ignore-missing -c SHA256SUMS.txt
 ```
 
-Se o resultado divergir, interrompa a instalação e confira a versão e a origem do download. Um resumo igual indica que o conteúdo corresponde ao arquivo listado. A distribuição ainda não é assinada.
+Se o resultado divergir, interrompa a instalação e confira a versão e a origem do download. Um resumo igual indica que o conteúdo corresponde ao arquivo listado. Os pacotes originais do Orla continuam sem assinatura de distribuição.
+
+**Edição Dev** · Os nomes dos arquivos dessa edição terminam em `-Dev.exe` e `-Dev.zip`. Para esses dois downloads, use [SHA256SUMS-Dev.txt](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/SHA256SUMS-Dev.txt) e o [guia da assinatura de desenvolvimento](../native/setup/ASSINATURA.md). O instalador, o desinstalador e cinco arquivos próprios do Orla têm uma assinatura de teste. O Windows pode exibir avisos de confiança. A edição Dev tem nome e atalhos próprios e compartilha os perfis com a prévia original.
 
 ## Instalar no Windows
 

@@ -16,7 +16,11 @@ python scripts/windows-setup.py --iscc "C:\Ferramentas\Inno Setup 7\ISCC.exe"
 
 O [script](../../scripts/windows-setup.py) confere o SHA-256 do ZIP, valida cada caminho e verifica os inventários do motor, da extensão e do painel em `BUILD.json`. Também compara o manifesto do painel com a cópia do repositório. O Inno Setup recebe uma árvore temporária extraída do arquivo aprovado. Os bytes instalados devem corresponder aos do ZIP. O assistente e o desinstalador são adicionais.
 
-O arquivo de somas original continua cobrindo os cinco pacotes da prévia. O instalador tem um arquivo de soma próprio porque foi acrescentado após a publicação da versão. O EXE da prévia ainda não tem assinatura de distribuição.
+O arquivo de somas original continua cobrindo os cinco pacotes da prévia. O instalador tem um arquivo de soma próprio porque foi acrescentado após a publicação da versão. O EXE original continua sem assinatura de distribuição.
+
+## Edição de desenvolvimento
+
+O [guia de assinatura](ASSINATURA.md) mostra como gerar e verificar a edição Dev com um certificado local. A opção `--dev-certificate` gera o ZIP, o instalador e o arquivo de somas em uma pasta separada, mantendo os artefatos originais. Essa identidade é válida para testes internos e não tem confiança pública.
 
 ## Escopo da instalação
 

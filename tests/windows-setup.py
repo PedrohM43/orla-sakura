@@ -39,10 +39,18 @@ def check(condition, reason):
         raise RuntimeError(reason)
 
 
-def paths_checked(folder):
-    installer = folder / "OrlaSetup.exe"
-    archive = folder / "Orla-Windows-x64.zip"
-    for name, file in (("OrlaSetup.exe.sha256", installer), ("SHA256SUMS.txt", archive)):
+def paths_checked(folder, certificate):
+    if certificate:
+        import orla_signing as signing
+        installer = folder / signing.DEV_INSTALLER
+        archive = folder / signing.DEV_ZIP
+        sums = [(signing.DEV_SUMS, installer), (signing.DEV_SUMS, archive)]
+        signing.verify_pe(installer, certificate)
+    else:
+        installer = folder / "OrlaSetup.exe"
+        archive = folder / "Orla-Windows-x64.zip"
+        sums = [("OrlaSetup.exe.sha256", installer), ("SHA256SUMS.txt", archive)]
+    for name, file in sums:
         lines = (folder / name).read_text("ascii").splitlines()
         check(digest(file) + "  " + file.name in lines, f"Wrong digest for {file.name}")
     return installer, archive
@@ -61,9 +69,14 @@ def compare_zip(zipfile_path, target):
         print("Checked all", len(package.infolist()), "files from the ZIP", flush=True)
 
 
-def run(folder, launch):
-    installer, archive = paths_checked(folder)
-    check(not read_key(UNINSTALL, None), "The installer is already in use for this user")
+def run(folder, launch, certificate):
+    uninstall_key = UNINSTALL
+    if certificate:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import orla_signing as signing
+        uninstall_key = UNINSTALL.replace("OrlaSakura_is1", "OrlaSakuraDev_is1")
+    installer, archive = paths_checked(folder, certificate)
+    check(not read_key(uninstall_key, None), "The installer is already in use for this user")
     panel = read_key(PANEL)
     with tempfile.TemporaryDirectory(prefix="Orla QA instalação ") as home:
         temp = Path(home).resolve()
@@ -84,14 +97,22 @@ def run(folder, launch):
                 check(read_key(PANEL) == panel, "The panel registration changed")
                 check(marker.read_bytes() == b"keep", "An unrelated file was changed")
                 if dest != target:
-                    check(result.returncode in (7, 8) and not read_key(UNINSTALL, None)
+                    check(result.returncode in (7, 8) and not read_key(uninstall_key, None)
                           and not (dest / "Orla.exe").exists(), f"Destination check {step}: {result.returncode}")
                 else:
                     check(result.returncode == 0, f"Setup failed: {step} ({result.returncode})")
-                    check(Path(read_key(UNINSTALL, "InstallLocation")).resolve() == target,
+                    check(Path(read_key(uninstall_key, "InstallLocation")).resolve() == target,
                           "Unexpected installation directory")
-                    check(read_key(UNINSTALL, "DisplayVersion") == VERSION, "Wrong Add/Remove version")
+                    check(read_key(uninstall_key, "DisplayVersion") == VERSION, "Wrong Add/Remove version")
                     compare_zip(archive, target)
+                    if certificate:
+                        for program in signing.PROGRAMS:
+                            signing.verify_pe(target / program, certificate)
+                        signing.verify_pe(target / "unins000.exe", certificate)
+                        receipt = json.loads((target / "BUILD.json").read_bytes())
+                        meta = receipt["developmentSigning"]
+                        check(meta["certificateSHA256"].lower() == certificate.lower()
+                              and meta["files"] == list(signing.PROGRAMS), "Unexpected signing inventory")
                     if step == "install":
                         (target / "minhas-notas.txt").write_bytes(b"keep")
                 print("OK", step, flush=True)
@@ -106,7 +127,7 @@ def run(folder, launch):
                     check((target / "extension/_metadata/generated_indexed_rulesets").is_dir(),
                           "No generated rules to test")
         finally:
-            location = read_key(UNINSTALL, "InstallLocation")
+            location = read_key(uninstall_key, "InstallLocation")
             if location:
                 path = Path(location).resolve()
                 check(path in stages and path.is_relative_to(temp), "Not this temporary installation")
@@ -127,7 +148,7 @@ def run(folder, launch):
                     if time.monotonic() >= deadline:
                         raise RuntimeError("The final uninstall process did not complete")
                     time.sleep(.25)
-        check(not read_key(UNINSTALL, None) and read_key(PANEL) == panel, "Unexpected registry change")
+        check(not read_key(uninstall_key, None) and read_key(PANEL) == panel, "Unexpected registry change")
         check((target / "minhas-notas.txt").read_bytes() == b"keep", "Extra file removed")
         remaining = sorted(file.relative_to(target).as_posix() for file in target.rglob("*") if file.is_file())
         check(remaining == ["minhas-notas.txt"], f"Leftover files: {remaining}")
@@ -136,7 +157,11 @@ def run(folder, launch):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--release", type=Path, default=ROOT / "release" / f"v{VERSION}")
+    parser.add_argument("--release", type=Path)
+    parser.add_argument("--dev-certificate", help="Expected certificate SHA-256 for the Dev edition")
     parser.add_argument("--launch", action="store_true", help="Also run the three-profile smoke test")
     arguments = parser.parse_args()
-    run(arguments.release.resolve(), arguments.launch)
+    default = ROOT / "release" / f"v{VERSION}"
+    if arguments.dev_certificate:
+        default = default / "dev"
+    run((arguments.release or default).resolve(), arguments.launch, arguments.dev_certificate)
