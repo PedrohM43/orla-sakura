@@ -94,6 +94,17 @@ function setDrawer(ws: Workspace, kind: Drawer | null, app?: string) {
   if (kind) ws.hidden = false;
 }
 
+// WebView2 is available only on Windows. Never start a web session just
+// because a new tab was painted, and never create a tab as a fallback.
+async function showMuse(owner: number, ws: Workspace, toggle = false) {
+  if ((await chrome.runtime.getPlatformInfo()).os === "win") {
+    retryView(owner);
+    setDrawer(ws, "app", "muse");
+  } else {
+    setDrawer(ws, toggle && ws.drawer === "muse" && !ws.hidden ? null : "muse");
+  }
+}
+
 const signals = new Set<number>();
 function refresh(owner: number) {
   if (signals.has(owner)) return;
@@ -195,7 +206,6 @@ async function info(
         ? null
         : (ws.drawer ?? null),
     current: app ? item(app) : undefined,
-    untilChosen: ws.drawer === undefined,
     pair,
     pinned: p.panelPinned,
     width: p.panelWidth,
@@ -332,12 +342,18 @@ async function run(owner: number, sender: Sender, a: Action) {
         if (id) await chrome.tabs.update(id, { url: base + "index.html" });
       }
       break;
+    case "muse":
+      if (topSite(sender) && !apps.some((x) => x.id === "muse")) return result;
+      await showMuse(owner, ws, true);
+      break;
+    case "museTools":
+      setDrawer(ws, "muse");
+      break;
     case "panel":
     case "divide":
     case "apps":
     case "options":
     case "history":
-    case "muse":
       setDrawer(ws, ws.drawer === a.type && !result.hidden ? null : a.type);
       break;
     default:
@@ -374,8 +390,10 @@ async function handle(a: Action, sender: Sender, wanted?: number) {
 export async function openTool(owner: number, kind: "muse" | "panel") {
   await locked(owner, async () => {
     const ws = await load(owner);
-    setDrawer(ws, kind);
-    hideView(owner);
+    const old = ws.app;
+    if (kind === "muse") await showMuse(owner, ws);
+    else setDrawer(ws, kind);
+    if (!ws.app || old !== ws.app) hideView(owner);
     await save(owner, ws);
     refresh(owner);
   });

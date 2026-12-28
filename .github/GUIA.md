@@ -2,7 +2,9 @@
 
 [Voltar à apresentação](README.md) · [Baixar a versão de avaliação](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.1) · [Solução de problemas](#se-algo-não-abrir)
 
-O caminho mais curto para conhecer o Orla é abrir a nova aba, fixar um site e ler uma página ao lado dele. Use páginas públicas e dados de demonstração nesta versão.
+Use páginas públicas e dados de demonstração nesta versão. Se já instalou o Orla, escolha o que quer experimentar.
+
+[Barra e apps](#barra-de-aplicativos) · [Orla Player](#assistir-enquanto-navega) · [Tela dividida](#tela-dividida) · [Muse](#muse) · [Temas e perfis](#temas-e-perfis) · [Atalhos](#atalhos)
 
 ## Conferir o download
 
@@ -62,10 +64,16 @@ Se o Chromium perguntar **“Você quis modificar esta página?”**, confira a 
 
 ## Barra de aplicativos
 
+| Adicionar e organizar apps | Mover a barra e o painel |
+| :---: | :---: |
+| [![Botão de adição e controles de ordem dos aplicativos com a barra à esquerda](media/041-aplicativos.png)](media/041-aplicativos.png) | [![Engrenagem da barra com os ícones à direita, o app à esquerda e o modo Lado a lado](media/041-barra.png)](media/041-barra.png) |
+
 1. No Windows, a prévia 0.4.1 usa o [componente integrado do painel](../docs/PAINEL.md). Clique no **+** lateral e informe nome e endereço HTTPS ou escolha **Usar site aberto**. Confira o domínio e clique em **Adicionar à barra**.
 2. A barra começa à esquerda. A seta no topo do app alterna entre **Ícones → App → Página** e **App → Ícones → Página**. A seta na base muda a borda do conjunto. A engrenagem salva a ordem para as próximas janelas.
 3. Em **Lado a lado**, o app abre em uma área reservada. Use **Sobreposição** para posicioná-lo sobre a página. Alterne pelo alfinete. Arraste a borda ou clique no nome do app para ajustar o zoom. Outro clique no ícone recolhe o painel.
 4. Use as setas duplas na base da barra para ocultá-la. Para reabrir, clique na alça na borda da janela. Use **Alt+Shift+O** para o painel de abas do navegador.
+
+O painel de sites do Windows mantém uma sessão própria em cada perfil. Sair de uma conta em uma aba comum pode deixar a sessão do painel aberta. Para encerrar essa sessão, use o comando de sair dentro do app antes de remover o atalho. No Linux, acesse esses sites pelas abas e use a [tela dividida](#tela-dividida).
 
 ## Assistir enquanto navega
 
@@ -83,7 +91,11 @@ Em **Meu espaço**, escolha qual página manter fixa e clique em outra aba para 
 
 ## Muse
 
-Abra um artigo público, selecione um parágrafo e pressione **Alt + Shift + M**. Escolha **Resumir esta página** e revise a prévia. Para experimentar o painel sem enviar nada, pare aqui.
+**Acesso direto no Windows** · Na versão do código atual, clique na estrela ou use **Alt + Shift + M**. O site muse.ai abre no painel, sem criar outra aba ou janela. Clique na estrela novamente para recolher. O site pode pedir login e controla qual conversa aparece.
+
+**Ferramentas locais** · Abra um artigo de exemplo, selecione um parágrafo e escolha **Configurações da barra → Ferramentas do Muse → Resumir esta página**. Revise a prévia. Para experimentar sem enviar nada, pare aqui.
+
+**Nos pacotes 0.4.1 e no Linux**, a estrela abre as ferramentas locais. Na 0.4.1 do Windows, clique no nome **Muse** no topo do painel para ir ao site.
 
 [![O Player encaixado acima do Muse e a página de leitura na mesma janela](media/041-muse.png)](media/041-muse.png)
 
@@ -96,9 +108,22 @@ Consulte o [guia de configuração do Muse](../docs/MUSE.md) antes de conectar a
 
 Em **Personalizar**, escolha uma das cinco paisagens. O perfil pessoal começa com Sakura. Para uma janela noturna, experimente Luar com o tema AMOLED.
 
-[![Tema Luar com mar, céu estrelado e a barra de aplicativos à esquerda](media/luar.png)](media/luar.png)
+[![Tema Luar com céu estrelado, interface AMOLED e barra de aplicativos à direita](media/041-luar.png)](media/041-luar.png)
 
 **Pessoal** e **estudo** começam com abas horizontais. **Trabalho** começa com abas verticais. Cada perfil tem cookies, favoritos e histórico próprios. No Windows, use os atalhos `Orla - trabalho.cmd` e `Orla - estudo.cmd`. No Linux portátil, execute `./Orla/Orla trabalho` ou `./Orla/Orla estudo`.
+
+## Atalhos
+
+| Teclas | Ação |
+| --- | --- |
+| <kbd>Ctrl</kbd> + <kbd>K</kbd> | Abrir a paleta de comandos na nova aba do Orla |
+| <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> | Abrir Meu espaço para consultar abas, favoritos, histórico e downloads |
+| <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> | Abrir o Muse |
+| <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Abrir o leitor em uma página compatível |
+| <kbd>K</kbd> ou <kbd>M</kbd> | Pausar ou retomar o vídeo, ou alternar o som, com um controle do player em foco |
+| <kbd>←</kbd> ou <kbd>→</kbd> | Voltar ou avançar dez segundos com um controle do player em foco |
+
+Use **Personalizar → Atalhos, gestos e CSS** para ajustar os comandos locais. Se um atalho global já estiver em uso pelo sistema, confira os atalhos de extensões em `chrome://extensions/shortcuts`.
 
 ## Se algo não abrir
 

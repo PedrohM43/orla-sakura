@@ -1,4 +1,6 @@
-# Orla
+# Orla Sakura
+
+[Apresentação e capturas do navegador](https://github.com/PedrohM43/orla-sakura#readme) · [Primeiros passos](https://github.com/PedrohM43/orla-sakura/blob/main/.github/GUIA.md) · [Recursos de cada edição](docs/RECURSOS.md)
 
 Navegador de desktop experimental com interface em português, arte de anime, barra de aplicativos, painel do Muse, perfis separados, filtro de rede, leitura e cofre local. A versão 0.4.1 serve para avaliação com dados de teste. Ainda não passou por auditoria independente e não tem canal público de atualização. Não armazene credenciais reais nela.
 
@@ -86,7 +88,9 @@ Em janelas estreitas, o símbolo de comando à direita da busca abre a paleta qu
 
 ### Muse
 
-Clique na estrela violeta para preparar uma pergunta, **Resumir esta página** ou **Organizar minhas abas**. Na nova aba, selecione a página de origem quando solicitado. Revise o conteúdo, inclusive possíveis dados sensíveis. **Copiar e abrir o Muse** coloca o rascunho na área de transferência e abre [muse.ai](https://muse.ai/). Cole no chat e envie se quiser. Para entrar no site sem copiar, clique no nome **Muse**.
+No Windows, a estrela violeta e **Alt+Shift+M** abrem [muse.ai](https://muse.ai/) diretamente no painel integrado. Outro clique recolhe o site. Para usar as ferramentas locais, escolha **Configurações da barra → Ferramentas do Muse**. No Linux e nos pacotes 0.4.1, a estrela abre as ferramentas locais.
+
+Selecione **Resumir esta página** ou **Organizar minhas abas**. Na nova aba, escolha a página de origem quando solicitado. Revise o texto e retire possíveis dados sensíveis. **Copiar e abrir o Muse** coloca o rascunho na área de transferência e abre o site no painel do Windows. Cole no chat e envie se quiser.
 
 Para receber a resposta **no próprio painel**, ative o auxiliar local na pasta do Orla. No Windows abra `orla-muse.exe` e escolha **1**. No Linux use `./orla-muse --ativar`. Escolha **API → Conectar Muse Spark** no painel e autorize a comunicação nativa. A [API da Meta](https://dev.meta.ai/docs/authentication) exige uma chave separada e pode gerar cobrança. A chave é digitada na janela do sistema. Revise a prévia antes de clicar em **Enviar à Meta**. Veja [ativação, limites e remoção](docs/MUSE.md).
 

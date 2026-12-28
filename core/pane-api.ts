@@ -21,7 +21,6 @@ export type RailState = {
   showPanel: boolean;
   drawer: Drawer | null;
   current?: RailItem;
-  untilChosen: boolean;
   resting: string[];
   pair: boolean;
   pinned: boolean;
@@ -39,6 +38,7 @@ export type Action =
         | "home"
         | "fix"
         | "fallback"
+        | "museTools"
         | Exclude<Drawer, "app">;
     }
   | { type: "app"; id: string; reveal?: boolean }
@@ -47,6 +47,19 @@ export type Action =
   | { type: "width"; width: number }
   | { type: "navigate"; op: BrowserControl }
   | { type: "place"; id: string; box?: Box };
+
+// The site rail and the new tab must agree even when the optional local
+// tools are open. Only the actual web app is toggled by a second click.
+export function appButton(s: RailState, id: string) {
+  const active = s.drawer === "app" && s.current?.id === id;
+  const muse = id === "muse";
+  const action: Action = active
+    ? { type: "hide" }
+    : muse
+      ? { type: "muse" }
+      : { type: "app", id };
+  return { action, pressed: active || (muse && s.drawer === "muse") };
+}
 
 export const paneKey = (owner: number) => "drawer:" + owner;
 export class PaneUnavailable extends Error {

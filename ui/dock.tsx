@@ -37,6 +37,7 @@ import {
   Globe,
   LoaderCircle,
   PictureInPicture2,
+  Sparkles,
 } from "lucide-react";
 import {
   appOrigins,
@@ -48,6 +49,7 @@ import {
   socialApps,
 } from "../core/apps";
 import {
+  appButton,
   controlPane,
   PaneUnavailable,
   paneKey,
@@ -615,6 +617,10 @@ function Body({
               </Row>
             )}
             <h3>Atalhos</h3>
+            <Row action={() => void act({ type: "museTools" })}>
+              <Sparkles />
+              Ferramentas do Muse
+            </Row>
             <Row action={() => void act({ type: "apps" })}>
               <Plus />
               Editar aplicativos
@@ -770,9 +776,7 @@ function Bar({
           !!s.player,
         )}
         {s.apps.map((app) => {
-          const active = s.drawer === "app" && s.current?.id === app.id;
-          const muse = app.id === "muse";
-          const selected = active || (muse && s.drawer === "muse");
+          const { action, pressed } = appButton(s, app.id);
           return (
             <button
               key={app.id}
@@ -782,16 +786,8 @@ function Bar({
               className={
                 "social-button" + (s.resting.includes(app.id) ? " resting" : "")
               }
-              aria-pressed={selected}
-              onClick={() =>
-                void act(
-                  selected
-                    ? { type: "hide" }
-                    : muse
-                      ? { type: "muse" }
-                      : { type: "app", id: app.id },
-                )
-              }
+              aria-pressed={pressed}
+              onClick={() => void act(action)}
               onContextMenu={(e) => {
                 e.preventDefault();
                 void act({ type: "apps" });
@@ -959,17 +955,7 @@ export function Dock({
     return null;
   }
   if (state.role === "off") return null;
-  const initial =
-    state.role === "site" &&
-    !rail &&
-    !sidebar &&
-    !state.hidden &&
-    !state.pair &&
-    !state.player &&
-    state.untilChosen &&
-    (location.hash === "#muse" ||
-      (!location.hash && vw >= 815 && state.apps.some((a) => a.id === "muse")));
-  const s: RailState = { ...state, drawer: initial ? "muse" : state.drawer };
+  const s = state;
   const edge = s.side;
   const size =
     sidebar || rail
@@ -1030,7 +1016,6 @@ export function Dock({
           className={
             "orla-drawer " +
             edge +
-            (initial && !location.hash ? " auto-muse" : "") +
             (!showDrawer ? " film-only" : "") +
             (!showDrawer && movie?.minimal && !movie.tabs && !movie.chapters
               ? " snug"

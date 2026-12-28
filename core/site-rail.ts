@@ -3,6 +3,7 @@ import { arrange, floatingMovie, measure, headerHeight } from "./pane-layout";
 import { createPlayer } from "./player-view";
 import { chooseVideo, commandPlayer } from "./player-api";
 import {
+  appButton,
   PaneUnavailable,
   requestPane,
   type Action,
@@ -407,15 +408,8 @@ function install() {
         ),
       );
       for (const app of s.apps) {
-        const active = s.drawer === "app" && s.current?.id === app.id;
-        const muse = app.id === "muse";
-        const b = button(
-          app.name,
-          "app-" + app.id,
-          muse && !active ? { type: "muse" } : { type: "app", id: app.id },
-          active || (muse && s.drawer === "muse"),
-          app.name,
-        );
+        const { action, pressed } = appButton(s, app.id);
+        const b = button(app.name, "app-" + app.id, action, pressed, app.name);
         b.title = app.name + " · " + app.host;
         b.className = "social" + (s.resting.includes(app.id) ? " resting" : "");
         b.addEventListener("contextmenu", (e) => {

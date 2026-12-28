@@ -1,6 +1,14 @@
 # Usar o Muse no Orla
 
-Abra a estrela violeta na nova aba ou no painel. Em um site, use **Alt+Shift+M** para abrir o assistente diretamente ou **Alt+Shift+O** e selecione a estrela. Para começar, digite uma pergunta ou escolha **Resumir esta página** ou **Organizar minhas abas**.
+## Abrir o site
+
+No Windows com o [painel integrado](PAINEL.md), clique na estrela violeta ou use **Alt+Shift+M**. O Orla abre [muse.ai](https://muse.ai/) diretamente ao lado da página. Clique na estrela outra vez para recolher o site. A abertura usa a sessão do painel e pode pedir login. O site decide qual conversa exibir.
+
+Uma nova janela começa com os ícones visíveis e o painel fechado. Abrir o site não copia o texto da página, não envia um resumo e não exige uma chave de API. No Linux, a estrela continua abrindo as ferramentas locais.
+
+## Preparar um resumo ou organizar abas
+
+Abra a engrenagem **Configurações da barra → Ferramentas do Muse**. Digite uma pergunta ou escolha **Resumir esta página** ou **Organizar minhas abas**. Na prévia 0.4.1, a estrela já abre essas ferramentas e o nome **Muse** no cabeçalho dá acesso ao site no Windows.
 
 O Orla prepara uma prévia local. Ao resumir, ele dá preferência ao trecho selecionado. Quando necessário, pede que você escolha uma aba. Ao organizar, usa no máximo 50 títulos de páginas web da janela atual e omite as abas anônimas. Confira o texto antes de continuar. Mesmo um título ou seleção pode incluir nomes, informações privadas ou instruções enganosas.
 

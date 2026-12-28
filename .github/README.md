@@ -1,75 +1,103 @@
 <div align="center">
-  <img src="../assets/mark.svg" width="62" height="62" alt="">
+  <img src="../assets/mark.svg" width="64" height="64" alt="">
   <h1>Orla Sakura</h1>
-  <p><strong>Assista a um vídeo, converse e trabalhe com duas páginas na mesma janela.</strong></p>
-  <p>Prévia 0.4.1 &nbsp;·&nbsp; Windows e Linux x64 &nbsp;·&nbsp; Chromium 159 &nbsp;·&nbsp; Português</p>
+  <p><strong>O navegador de quem vive trocando de aba.</strong></p>
+  <p>Deixe uma página fixa, troque a outra e acompanhe um vídeo na mesma janela.</p>
   <p>
-    <a href="https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.1"><strong>Baixar a 0.4.1</strong></a>
-    &nbsp; · &nbsp; <a href="GUIA.md">Guia visual</a>
-    &nbsp; · &nbsp; <a href="../docs/PLAYER.md">Player</a>
-    &nbsp; · &nbsp; <a href="../docs/PAINEL.md">Painel</a>
-    &nbsp; · &nbsp; <a href="../docs/TESTES.md">Testes</a>
-    &nbsp; · &nbsp; <a href="../docs/BUILD.md">Compilar</a>
+    <a href="#baixar-a-prévia"><strong>Baixar a prévia</strong></a>
+    &nbsp; · &nbsp; <a href="GUIA.md">Guia rápido</a>
+    &nbsp; · &nbsp; <a href="../docs/RECURSOS.md">Recursos</a>
   </p>
 </div>
 
-[![Nova aba Sakura com a paisagem de Tóquio e a barra lateral do Orla](media/041-sakura.png)](media/041-sakura.png)
+[![Nova aba do Orla Sakura com paisagem de Tóquio ao entardecer, pesquisa, atalhos e barra de apps à esquerda](media/041-inicio.png)](media/041-inicio.png)
 
-<p align="center"><em>Sakura ao entardecer</em> &nbsp; · &nbsp; <a href="media/luar.png">Paisagem Luar</a> &nbsp; · &nbsp; <a href="../docs/RECURSOS.md">Comparar as edições</a></p>
+<p align="center"><em>Sakura ao entardecer</em> &nbsp; · &nbsp; <a href="media/041-luar.png">Ver o tema Luar</a></p>
 
-## Assistir enquanto navega
+O **Orla Sakura** é um navegador em português para **Windows e Linux**, baseado no Chromium 159. A interface combina paisagens de anime com uma barra lateral que acompanha a navegação. Você escolhe onde ficam os aplicativos, quais páginas aparecem juntas e quanto espaço sobra para ler.
 
-Clique com o botão direito em um vídeo em reprodução e escolha **Enviar para o Orla Player**. Mantenha a aba de origem aberta. O vídeo acompanha a leitura e o áudio continua na aba original. Os controles aparecem ao passar o ponteiro sobre o vídeo. As listas de **Abas** e **Capítulos** começam desligadas.
+## Duas páginas, uma referência fixa
 
-[![Vídeo encaixado acima do Muse, ao lado de uma página de leitura com uma anotação](media/041-muse.png)](media/041-muse.png)
+Quem estuda com um artigo aberto sabe como é perder o trecho certo ao trocar para o caderno. No Orla, abra **Dividir páginas**, escolha a segunda aba e fixe a que quer manter à vista. Em **Meu espaço**, um clique em outra aba troca apenas o lado livre.
 
-Escolha **Flutuar** para arrastar o vídeo dentro da página. **Encaixar** devolve o vídeo à barra. Se a imagem estiver indisponível, use a divisão para manter o vídeo no site original.
-
-[Ver modo flutuante](media/041-flutuante.png) · [Controles e limites do player](../docs/PLAYER.md)
-
-## Manter uma página fixa e trocar a outra
-
-Abra os sites em abas comuns, clique em **Dividir páginas** e escolha a segunda aba. Em **Meu espaço**, mantenha a estante fixa e troque o artigo por um caderno de anotações. Use **Inverter páginas** para trocar os lados ou **Desfazer divisão** para voltar à navegação comum.
-
-| Estante e leitura | Estante e anotações |
+| 1 · Escolha uma leitura | 2 · Troque a leitura pelas notas |
 | :---: | :---: |
-| [![Duas páginas lado a lado](media/041-divisao.png)](media/041-divisao.png) | [![Página fixa preservada ao trocar a página livre](media/041-troca.png)](media/041-troca.png) |
+| [![A estante e a crônica A última travessia em duas áreas da mesma janela](media/041-divisao.png)](media/041-divisao.png) | [![A mesma estante à esquerda e o caderno Notas de viagem à direita](media/041-troca.png)](media/041-troca.png) |
 
-## Personalizar a barra
+Experimente também com uma planilha e os sites que você consulta para preenchê-la. Cada dupla reúne duas abas comuns da mesma janela. Você pode [inverter os lados, trocar uma página ou desfazer a divisão](GUIA.md#tela-dividida).
 
-No Windows, um app aberto na barra ocupa a mesma janela e fica fora da fileira de abas. A ordem inicial é **Ícones → App → Página**. A seta no topo do app troca sua posição em relação aos ícones. A seta na base da barra move o conjunto para a outra borda.
+## Aplicativos na barra lateral
 
-**Lado a lado** reserva espaço para o app. O alfinete alterna para **Sobreposição**. Para ajustar a largura, arraste a borda do painel. Para ajustar o zoom, clique no nome do serviço.
+No **Windows**, WhatsApp, Instagram, Discord, X e Telegram abrem dentro do navegador, sem criar outra janela nem ocupar a fileira de abas. Use **+** para adicionar um endereço HTTPS ou aproveitar um site aberto. No Linux, use as abas comuns e a tela dividida para esses sites.
 
-[Configurar os apps](GUIA.md#barra-de-aplicativos) · [Ativar o painel no Windows](../docs/PAINEL.md#ativar-e-remover-no-windows) · [Usar o Muse](../docs/MUSE.md)
+- **Lado a lado** reserva espaço para o app e mantém o conteúdo da página à vista. É o padrão.
+- **Sobreposição** coloca o painel sobre a página. Alterne com o alfinete e arraste a borda para ajustar a largura.
+- **Posição independente** permite mover os ícones para a direita ou para a esquerda e escolher de que lado o app abre. Nos sites compatíveis, a barra mede 46 px e pode ser ocultada.
 
-## Baixar e abrir
+[Ver os dois lados da barra](GUIA.md#barra-de-aplicativos) · [Ativar o painel no Windows](../docs/PAINEL.md#ativar-e-remover-no-windows)
+
+## Orla Player e Muse
+
+Clique com o botão direito em um vídeo em reprodução e escolha **Enviar para o Orla Player**. O vídeo fica encaixado na lateral enquanto você navega. Mantenha a aba de origem aberta para fornecer a imagem e o som.
+
+[![Vídeo de demonstração encaixado acima das ferramentas do Muse, com o artigo e o rascunho à direita](media/041-muse.png)](media/041-muse.png)
+
+**Player minimalista.** Passe o ponteiro sobre o vídeo para ver os controles. Use **Flutuar** para arrastá-lo até um canto da página e **Encaixar** para devolvê-lo à barra. Você pode ativar **Abas** e **Capítulos** na engrenagem.
+
+**Muse.** No código atual para Windows, a estrela violeta e <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> abrem o site muse.ai direto no painel. Em **Configurações da barra → Ferramentas do Muse**, prepare um trecho para resumir ou uma lista de abas para organizar. Revise o conteúdo antes de enviar. A integração opcional com a API do Muse Spark exige chave própria e pode ter custo.
+
+> Na prévia 0.4.1, a estrela abre primeiro as ferramentas mostradas acima. Para ir ao site no Windows, clique no nome **Muse** no cabeçalho. No Linux, a estrela abre as ferramentas locais.
+
+[Ver o player flutuante](media/041-flutuante.png) · [Controles de vídeo](../docs/PLAYER.md) · [Como o Muse usa seus dados](../docs/MUSE.md)
+
+## Do trabalho à leitura
+
+[![Nova aba na paisagem Luar, com céu estrelado, tema AMOLED e ícones à direita](media/041-luar.png)](media/041-luar.png)
+
+| Recurso | O que você pode fazer |
+| --- | --- |
+| **Aparência** | Escolha entre cinco paisagens, alterne entre Claro, Escuro e AMOLED e personalize cores, atalhos e gestos do mouse. |
+| **Perfis** | Separe cookies, favoritos e histórico em Pessoal, Trabalho e Estudo. Trabalho começa com abas verticais. |
+| **Meu espaço** | Encontre abas, links fixados, favoritos, downloads e histórico com <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd>. |
+| **Leitura** | Use o modo Foco, traduza do inglês para o português localmente ou capture uma página compatível inteira ou em parte. |
+| **Privacidade** | Ajuste o filtro de anúncios e rastreadores, revise permissões por site e escolha o que limpar ao sair. |
+| **Desempenho** | Suspenda abas ociosas e adicione exceções em **Nunca suspender** para manter sites em atividade. |
+| **Cofre local** | Experimente a transferência manual de dados em arquivo criptografado usando apenas dados fictícios. |
+
+[Personalizar o Orla](GUIA.md#temas-e-perfis) · [Atalhos de teclado](GUIA.md#atalhos) · [Comparar os recursos por sistema](../docs/RECURSOS.md)
+
+## Baixar a prévia
 
 > [!IMPORTANT]
-> Esta é uma prévia para avaliação com dados de teste. A distribuição ainda precisa de assinatura pública, auditoria independente e canal público de atualização. Evite cadastrar senhas reais.
+> A versão **0.4.1** é experimental. Use um perfil de teste e evite senhas reais. Ainda faltam assinatura pública de distribuição, auditoria independente e um canal de atualizações de produção. [Confira o SHA-256](GUIA.md#conferir-o-download) antes de abrir o pacote.
 
-No Windows, escolha uma das duas formas de usar a mesma versão do Orla. O instalador oferece atalhos e configura o painel. O ZIP permite abrir o navegador depois de extrair a pasta inteira. [Confira o SHA-256](GUIA.md#conferir-o-download) antes de abrir o arquivo.
-
-| Edição | Download | Abrir |
+| Sistema x64 | Download | Primeiros passos |
 | --- | --- | --- |
-| Windows x64 · instalador | [EXE · 191,9 MB](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/OrlaSetup.exe) | Execute `OrlaSetup.exe` |
-| Windows x64 · portátil | [ZIP · 246,2 MB](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Windows-x64.zip) | Extraia e abra `Orla\Orla.exe` |
-| Linux x64 portátil | [TAR.GZ](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Linux-x64.tar.gz) | `./Orla/Orla` |
-| Linux x64 com motor próprio | [TAR.GZ](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Linux-fork-x64.tar.gz) | `./Orla-fork/Orla` |
+| Windows | [Instalador EXE · 191,9 MB](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/OrlaSetup.exe) | Execute o [assistente em português](GUIA.md#instalar-no-windows). |
+| Windows | [Portátil ZIP · 246,2 MB](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Windows-x64.zip) | Extraia a pasta inteira e abra `Orla\Orla.exe`. |
+| Linux | [Portátil · 313,7 MB](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Linux-x64.tar.gz) | Extraia e execute `./Orla/Orla`. |
+| Linux | [Motor próprio · 367,1 MB](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Linux-fork-x64.tar.gz) | Extraia e execute `./Orla-fork/Orla`. |
 
-**Edição Dev para testes internos** · [Instalador autoassinado](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/OrlaSetup-Dev.exe) · [Portátil com executáveis autoassinados](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Windows-x64-Dev.zip) · [Verificar os arquivos](../native/setup/ASSINATURA.md). A chave é local, sem confiança pública. O Windows pode exibir avisos. Os pacotes originais continuam disponíveis acima.
+No Windows, feche o Orla antes de instalar. O painel de apps usa **.NET Desktop Runtime 8 x64** e **WebView2**. O instalador oferece o registro e a transferência do painel. Na versão portátil, siga o [registro manual](../docs/PAINEL.md#ativar-e-remover-no-windows). No Linux, use uma conta comum em sessão gráfica.
 
-**Windows** · Feche o Orla antes de instalar. Se uma cópia já usa o painel, marque **Transferir o painel da outra cópia do Orla para esta** para usar os apps na nova instalação. O painel requer .NET Desktop Runtime 8 x64 e WebView2. Consulte o [guia do instalador](GUIA.md#instalar-no-windows) ou o [registro manual para o ZIP](../docs/PAINEL.md#ativar-e-remover-no-windows).
+<details>
+<summary><strong>Edição Dev para Windows e verificação de assinatura</strong></summary>
 
-**Linux** · Use uma conta comum em sessão gráfica. Os sites usam as abas e a divisão de páginas. O painel de sites com WebView2 é exclusivo do Windows. As versões portáteis usam ungoogled-chromium. A edição com motor próprio traz os [18 patches do Orla](../patches/).
+[Instalador Dev](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/OrlaSetup-Dev.exe) · [Portátil Dev](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Windows-x64-Dev.zip) · [Somas SHA-256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/SHA256SUMS-Dev.txt)
+
+Os executáveis próprios da edição Dev usam uma assinatura de teste. O Windows pode exibir avisos de confiança. As cópias compartilham perfis. Feche uma antes de abrir a outra. Consulte o [guia de verificação](../native/setup/ASSINATURA.md).
+
+</details>
+
+[Ver todos os arquivos da 0.4.1](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.1) · [Solução de problemas](GUIA.md#se-algo-não-abrir) · [Relatar um problema ou sugerir uma melhoria](https://github.com/PedrohM43/orla-sakura/issues/new/choose)
 
 ## O que foi verificado
 
-Na prévia do Windows passaram **36 testes unitários**, **20 roteiros de integração**, **11 verificações da janela** e **6 aberturas dos perfis**. Em 12 repetições, a troca de páginas preservou os rascunhos da demonstração.
+A prévia 0.4.1 do Windows passou por **36 testes unitários**, **20 roteiros de integração**, **11 verificações da janela** e **6 aberturas de perfis**. Em 12 repetições da troca de páginas, o rascunho de demonstração permaneceu intacto.
 
-As capturas mostram conteúdo de teste. A faixa de aviso em algumas imagens corresponde à configuração de rede do laboratório. Foram usados vídeo local silencioso, páginas de demonstração e respostas simuladas do Muse. Áudio real, serviços com login, YouTube, Netflix e reprodução protegida ainda precisam de validação.
+As capturas usam páginas de exemplo. Os testes usaram vídeo local silencioso e respostas simuladas do Muse. Áudio real, serviços com login, YouTube, Netflix e conteúdo protegido ainda precisam de validação.
 
-[Baixar as evidências](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-evidencias.zip) e abrir `artifacts/resultado.html` · [Repetir os testes](../docs/TESTES.md) · [Medições históricas de 0.1.0](../docs/RESULTADOS.md)
+[Resultados e evidências](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-evidencias.zip) · [Como repetir os testes](../docs/TESTES.md) · [Resultados históricos da 0.1.0](../docs/RESULTADOS.md)
 
 ## Para quem desenvolve
 
@@ -81,3 +109,5 @@ As capturas mostram conteúdo de teste. A faixa de aviso em algumas imagens corr
 | Como o navegador exibe o vídeo | [Origem](../core/player-source.ts) · [Player](../core/player-view.ts) · [Testes](../tests/player.mjs) |
 | Como o Muse trata uma seleção | [Guia do Muse](../docs/MUSE.md) · [Interface](../ui/muse.tsx) · [Seleção](../core/muse.ts) |
 | Como revisar uma mudança | [Contribuir](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Avisos de terceiros](../NOTICE.md) |
+
+<p align="center"><a href="#orla-sakura">Voltar ao início</a></p>

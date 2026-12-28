@@ -88,14 +88,21 @@ try {
   await click(site, "WhatsApp", false);
   assert.equal(counts.size, 1);
   console.log("OK fixed compact rail, closed shadow, CSP, hide, reload, show");
+  assert.deepEqual(await log(), []);
   await click(site, "Muse");
   const muse = await frame(site);
-  await muse.locator(".muse-panel").waitFor();
+  await tool(muse, "Ajustar zoom de Muse").waitFor();
+  assert.equal((await command("show", "muse")).url, "https://muse.ai/");
+  assert.equal(await muse.locator(".muse-panel").count(), 0);
   await geometry(site, 396, 0);
-  await tool(muse, "Fechar o Muse").click();
+  assert.deepEqual(await snapshot(), before);
+  await click(site, "Muse");
+  await command("hide");
   await geometry(site, 46, 0);
   assert.deepEqual(await snapshot(), before);
-  assert.deepEqual(await log(), []);
+  console.log(
+    "OK muse.ai diretamente na barra dos sites, sem aba nem janela extra",
+  );
   await site.getByLabel("Mensagem").fill("Rascunho da leitura");
   const books = await ctx.newPage();
   await books.goto(other);

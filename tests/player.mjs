@@ -299,10 +299,13 @@ export async function exercisePlayer(ctx, home, hooks = {}) {
     await railButton(reader, "Mostrar barra do Orla");
     await movingPicture(reader);
     progress("Troca da barra de lado, ocultação e retomada da imagem.");
-    await railButton(reader, "Muse");
+    // Use the offline tools here. The star now opens a live web app on Windows.
+    await railButton(reader, "Configurações da barra");
     const frame = await untilFrame(reader);
     const surface = await frame.frameElement();
     const tool = (name) => frame.getByRole("button", { name, exact: true });
+    await tool("Ferramentas do Muse").click();
+    await frame.locator(".muse-panel").waitFor({ timeout: 5000 });
     const beside = "Lado a lado · Mudar para sobreposição";
     const overlay = "Sobreposição · Mudar para lado a lado";
     await tool(beside).waitFor({ timeout: 5000 });

@@ -45,7 +45,7 @@ try {
     });
   });
 
-  await p.locator(".muse-panel").waitFor();
+  await rail("Muse").waitFor();
   await until(
     p,
     async () => !!(await chrome.storage.session.get("started")).started,
@@ -55,19 +55,29 @@ try {
   await p.screenshot({ path: "artifacts/sakura.png", animations: "disabled" });
   assert.equal(await p.locator(".app-rail .social-button").count(), 6);
   assert.equal(requests.length, 0);
-  pass("Painel local e seis apps sem consulta externa na abertura");
+  assert.equal(await p.locator(".muse-panel,.webview-slot").count(), 0);
+  pass("Seis apps sem abrir o Muse ou consultar serviços na nova aba");
   assert.deepEqual(await log(), []);
   await p.setViewportSize({ width: 390, height: 640 });
   await p.locator(".muse-panel").waitFor({ state: "hidden" });
   await rail("Muse").focus();
   await p.keyboard.press("Enter");
-  await p.getByLabel("Pergunte ao Muse").waitFor();
+  await button("Ajustar zoom de Muse").waitFor();
+  assert.equal((await command("show", "muse")).url, "https://muse.ai/");
+  assert.equal(await p.locator(".muse-panel").count(), 0);
+  assert.deepEqual(await snapshot(), initial);
   const main = await p.locator(".home-canvas").boundingBox();
   const drawer = await p.locator(".orla-drawer").boundingBox();
   assert.ok(main.width > 0 && main.x >= drawer.x + drawer.width - 1);
   await p.setViewportSize({ width: 1672, height: 834 });
-  pass("O Muse inicia recolhido em largura compacta e abre pelo teclado");
-  await button("Fechar o Muse").click();
+  await rail("Muse").click();
+  await command("hide");
+  await p.locator(".webview-slot").waitFor({ state: "hidden" });
+  await show("Muse", "muse", "https://muse.ai/");
+  await dismiss();
+  pass(
+    "A estrela abre muse.ai diretamente pelo teclado e pelo clique na mesma janela",
+  );
   await p.screenshot({
     path: "artifacts/sakura-home.png",
     animations: "disabled",
@@ -236,7 +246,9 @@ try {
   await button("Recolher painel").click();
   await rail("Orla Lab").waitFor({ state: "detached", timeout: 4000 });
   pass("App HTTPS adicionado, movido, mantido na recarga e removido");
-  await rail("Muse").click();
+  const beforeTools = await log();
+  await rail("Configurações da barra").click();
+  await button("Ferramentas do Muse").click();
   await p.getByLabel("Pergunte ao Muse").fill("Rascunho local");
   await button("Fechar o Muse").click();
   const local = await p.evaluate(async () =>
@@ -248,10 +260,7 @@ try {
   assert.ok(
     !local.includes("Rascunho local") && !session.includes("Rascunho local"),
   );
-  assert.equal(
-    (await log()).some((m) => m.url?.includes("muse.ai")),
-    false,
-  );
+  assert.deepEqual(await log(), beforeTools);
   assert.deepEqual(requests, ["lab.orla.test"]);
   assert.deepEqual(await snapshot(), initial);
   pass(

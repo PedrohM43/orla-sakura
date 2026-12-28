@@ -22,7 +22,14 @@ npm test
 cargo test --locked --release
 ```
 
-O repositório é privado. A clonagem usa uma conta com acesso. O nome de branch acima é um exemplo.
+O nome da branch acima é um exemplo. Para enviar uma mudança sem acesso de escrita, crie um fork e adicione-o como destino do envio. Substitua `SEU-USUARIO` pelo seu nome no GitHub.
+
+```sh
+git remote add meu-fork https://github.com/SEU-USUARIO/orla-sakura.git
+git push -u meu-fork HEAD
+```
+
+Abra um pull request da sua branch para a `main` de `PedrohM43/orla-sakura`.
 
 ## Encontrar o módulo e o teste
 

@@ -146,17 +146,6 @@
     display: none;
   }
 }
-/* A viewport resize can reach CSS one frame before React. An automatic
-   welcome panel must never squeeze the new tab to zero during that frame.
-   Keep an explicitly requested Muse open even on compact screens. */
-@media (width < 815px) {
-  .root > .orla-drawer.auto-muse {
-    display: none;
-  }
-  .root:has(> .orla-drawer.auto-muse) > .app-rail.integrated {
-    inset-inline: auto !important;
-  }
-}
 @media (max-width: 600px) {
   .root:not(.sidebar, .rail-only) .app-rail.integrated {
     flex-basis: 50px;
