@@ -1,0 +1,170 @@
+import { defaultKeys, defaultGestures } from "./customize";
+export type Mode = "standard" | "strict" | "aggressive";
+export type Link = { title: string; url: string; icon?: string };
+export const starters: Link[] = [
+  { title: "YouTube", url: "https://www.youtube.com/", icon: "youtube" },
+  { title: "Gmail", url: "https://mail.google.com/", icon: "gmail" },
+  { title: "GitHub", url: "https://github.com/", icon: "github" },
+  { title: "Reddit", url: "https://www.reddit.com/", icon: "reddit" },
+];
+// Stable indexes preserve landscapes chosen in an earlier profile.
+export const scenes = [
+  { label: "Enseada", caption: "Farol da Enseada", style: "" },
+  { label: "Crepúsculo", caption: "Crepúsculo", style: "" },
+  { label: "Neblina", caption: "Neblina", style: "" },
+  { label: "Sakura", caption: "Sakura", style: " sakura" },
+  { label: "Luar", caption: "Luar", style: " sakura luar" },
+] as const;
+export const defaults = {
+  mode: "standard" as Mode,
+  theme: "dark",
+  scene: 3,
+  dock: true,
+  sideApps: true,
+  links: starters,
+  clock: true,
+  showLinks: true,
+  format24: true,
+  engine: "DuckDuckGo",
+  sleep: 30,
+  exclude: [] as string[],
+  trusted: [] as string[],
+  pins: [] as Link[],
+  clear: { history: false, cache: false, cookies: false, site: false },
+  preload: false,
+  gestures: false,
+  motions: defaultGestures,
+  keys: defaultKeys,
+  css: "",
+  translation: "local",
+  accent: "#9653d8",
+  round: 18,
+  blocked: [] as string[],
+  maxTabs: 0,
+  heapLimit: 0,
+  monitor: false,
+  ramLimit: 0,
+  processLimit: 0,
+  fingerprint: true,
+  threatProtection: true,
+};
+export type Settings = typeof defaults;
+// Only these settings change the network rules, privacy APIs or registered
+// scripts. An appearance edit should not reconfigure every browser process.
+export function changesPolicy(
+  oldPrefs?: Partial<Settings>,
+  newPrefs?: Partial<Settings>,
+) {
+  if (!newPrefs) return true;
+  const before = { ...defaults, ...oldPrefs };
+  const after = { ...defaults, ...newPrefs };
+  for (const key of [
+    "mode",
+    "preload",
+    "threatProtection",
+    "fingerprint",
+    "gestures",
+  ] as const)
+    if (before[key] !== after[key]) return true;
+  for (const key of ["trusted", "blocked"] as const)
+    if (
+      !Array.isArray(before[key]) ||
+      !Array.isArray(after[key]) ||
+      before[key].length !== after[key].length ||
+      before[key].some((v, i) => v !== after[key][i])
+    )
+      return true;
+  return false;
+}
+export async function settings(): Promise<Settings> {
+  const { prefs } = await chrome.storage.local.get("prefs");
+  const result = { ...defaults, ...(prefs as Partial<Settings>) };
+  if (!Number.isInteger(result.scene) || !scenes[result.scene])
+    result.scene = defaults.scene;
+  return result;
+}
+// Resolve edits to a nested setting under the same lock as the write. Two
+// panels may have rendered from older snapshots of the same preference.
+export async function change(
+  update: Partial<Settings> | ((latest: Settings) => Partial<Settings>),
+) {
+  await navigator.locks.request("orla-prefs", async () => {
+    const latest = await settings();
+    const patch = typeof update === "function" ? update(latest) : update;
+    const prefs = { ...latest, ...patch };
+    await chrome.storage.local.set({
+      prefs,
+      ...(patch.clear ? { clearPending: prefs.clear } : {}),
+    });
+  });
+}
+export function validLink(input: string) {
+  const raw = input.trim();
+  if (!raw || /\s/.test(raw)) throw Error("Informe um endereço válido.");
+  const u = new URL(/^[a-z]+:\/\//i.test(raw) ? raw : "https://" + raw);
+  if (
+    !/^https?:$/.test(u.protocol) ||
+    u.username ||
+    u.password ||
+    (!u.hostname.includes(".") &&
+      u.hostname !== "localhost" &&
+      !u.hostname.startsWith("["))
+  )
+    throw Error("Use um endereço HTTP ou HTTPS.");
+  return u.href;
+}
+export function matches(host: string, list: string[]) {
+  return list.some((x) => x === host || host.endsWith("." + x));
+}
+export const engines: Record<string, string> = {
+  DuckDuckGo: "https://duckduckgo.com/?q=",
+  Google: "https://www.google.com/search?q=",
+  Bing: "https://www.bing.com/search?q=",
+  Brave: "https://search.brave.com/search?q=",
+  Startpage: "https://www.startpage.com/sp/search?query=",
+};
+export function destination(query: string, engine: string) {
+  query = query.trim();
+  if (!query) return "";
+  try {
+    return validLink(query);
+  } catch {
+    if (/^[a-z]+:/i.test(query) && !/^localhost:\d+/i.test(query))
+      throw Error("Endereço inválido ou protocolo não permitido.");
+    return (engines[engine] || engines.DuckDuckGo) + encodeURIComponent(query);
+  }
+}
+export function overBudget(bytes: unknown, limitMiB: number) {
+  return (
+    typeof bytes === "number" &&
+    Number.isFinite(bytes) &&
+    limitMiB > 0 &&
+    bytes >= limitMiB * 1048576
+  );
+}
+export function canSleep(
+  t: Partial<chrome.tabs.Tab>,
+  s: Settings,
+  now: number,
+  early = false,
+) {
+  if (
+    !s.sleep ||
+    t.active ||
+    t.pinned ||
+    t.audible ||
+    t.discarded ||
+    t.highlighted ||
+    t.autoDiscardable === false ||
+    t.status !== "complete" ||
+    !t.lastAccessed ||
+    !t.url ||
+    !/^https?:/.test(t.url) ||
+    (t.splitViewId ?? -1) >= 0
+  )
+    return false;
+  return (
+    !matches(new URL(t.url).hostname, s.exclude) &&
+    now - t.lastAccessed >= (early ? 2 : s.sleep) * 60000
+  );
+}

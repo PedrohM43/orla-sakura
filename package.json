@@ -1,0 +1,38 @@
+{
+  "name": "orla-browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "smoke": "node tests/smoke.mjs",
+    "integration": "node tests/integration.mjs",
+    "start": "node scripts/start.mjs"
+  },
+  "dependencies": {
+    "@browsermt/bergamot-translator": "0.4.9",
+    "@fontsource-variable/inter": "6.0.0",
+    "@fontsource-variable/manrope": "6.0.0",
+    "@mozilla/readability": "0.6.0",
+    "hash-wasm": "4.13.0",
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "@types/chrome": "0.3.10",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@zxcvbn-ts/language-common": "4.2.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "png-to-ico": "3.0.2",
+    "prettier": "3.10.3",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2"
+  }
+}

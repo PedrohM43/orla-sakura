@@ -1,0 +1,85 @@
+{
+  "manifest_version": 3,
+  "name": "Orla",
+  "version": "0.1.0",
+  "minimum_chrome_version": "155",
+  "description": "Abas, privacidade e ferramentas de leitura do navegador Orla.",
+  "optional_permissions": ["processes", "nativeMessaging"],
+  "permissions": [
+    "activeTab",
+    "contentSettings",
+    "storage",
+    "tabs",
+    "tabGroups",
+    "sidePanel",
+    "bookmarks",
+    "history",
+    "downloads",
+    "scripting",
+    "browsingData",
+    "privacy",
+    "alarms",
+    "management",
+    "webNavigation",
+    "declarativeNetRequest",
+    "declarativeNetRequestFeedback"
+  ],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": { "default_title": "Abrir painel do Orla" },
+  "side_panel": { "default_path": "panel.html" },
+  "chrome_settings_overrides": {
+    "search_provider": {
+      "name": "DuckDuckGo",
+      "keyword": "duckduckgo.com",
+      "favicon_url": "https://duckduckgo.com/favicon.ico",
+      "search_url": "https://duckduckgo.com/?q={searchTerms}",
+      "encoding": "UTF-8",
+      "is_default": true
+    }
+  },
+  "chrome_url_overrides": { "newtab": "index.html" },
+  "background": { "service_worker": "worker.js" },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "js": ["content.js"]
+    }
+  ],
+  "commands": {
+    "panel": {
+      "suggested_key": { "default": "Alt+Shift+O" },
+      "description": "Painel de abas e favoritos"
+    },
+    "muse": {
+      "suggested_key": { "default": "Alt+Shift+M" },
+      "description": "Abrir o Muse ao lado da página"
+    },
+    "palette": {
+      "suggested_key": { "default": "Ctrl+Shift+K", "mac": "Command+Shift+K" },
+      "description": "Paleta de comandos"
+    },
+    "options": { "description": "Personalizar o Orla" },
+    "controls": { "description": "Atalhos, gestos e CSS" },
+    "privacy": { "description": "Privacidade e filtros" },
+    "performance": { "description": "Desempenho e monitor" },
+    "permissions": { "description": "Permissões por site" },
+    "extensions": { "description": "Extensões e permissões" },
+    "clear": { "description": "Abrir o menu de limpeza" },
+    "vault": { "description": "Abrir a tela do cofre" },
+    "reader": {
+      "suggested_key": { "default": "Alt+Shift+L" },
+      "description": "Modo de leitura"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; frame-src 'none'; form-action 'none'"
+  }
+}

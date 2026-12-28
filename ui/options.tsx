@@ -1,0 +1,437 @@
+import { monitor } from "../core/processes";
+import { change, engines, scenes, type Mode } from "../core/settings";
+import { Chooser, Toggle, Row, DomainList, launch, type Props } from "./common";
+import {
+  ShieldCheck,
+  KeyRound,
+  Puzzle,
+  Gauge,
+  Settings2,
+  Trash2,
+  Keyboard,
+  Shield,
+  Globe,
+  Monitor,
+  LayoutGrid,
+  Sun,
+  Moon,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+export const level = {
+  standard: "Padrão",
+  strict: "Rigoroso",
+  aggressive: "Agressivo",
+};
+export function Privacy({ p, toast, show }: Props) {
+  const [hits, num] = useState(0);
+  useEffect(() => {
+    const update = () =>
+      chrome.storage.local.get("hits").then((d) => num(Number(d.hits) || 0));
+    void update();
+    chrome.storage.local.onChanged.addListener(update);
+    return () => chrome.storage.local.onChanged.removeListener(update);
+  }, []);
+  return (
+    <>
+      <div className="banner">
+        <ShieldCheck size={30} />
+        <div>
+          <b>{hits.toLocaleString("pt-BR")}</b>
+          <small>Correspondências de filtros neste perfil</small>
+        </div>
+      </div>
+      <h3>Nível de proteção</h3>
+      <Chooser
+        options={level}
+        value={p.mode}
+        set={(mode) => change({ mode: mode as Mode })}
+      />
+      <p>
+        {p.mode === "standard"
+          ? "Bloqueia anúncios e rastreadores com EasyList e EasyPrivacy. Remove parâmetros de campanha."
+          : p.mode === "strict"
+            ? "Oculta espaços de anúncio e limita telemetria, fontes locais e dados do dispositivo. Recarregue as abas após mudar."
+            : "Também bloqueia quadros, fontes e WebSockets de terceiros. Pode interromper vídeos ou pagamentos."}
+      </p>
+      <Toggle
+        label="Reduzir identificação"
+        sub="Normalização adicional nas próximas páginas."
+        value={p.fingerprint}
+        set={(fingerprint) => change({ fingerprint })}
+      />
+      <Toggle
+        label="Domínios perigosos"
+        sub="Lista local HaGeZi TIF Mini. Vale também nas exceções do bloqueador de anúncios."
+        value={p.threatProtection}
+        set={(threatProtection) => change({ threatProtection })}
+      />
+      <Row action={() => launch("chrome://settings/security")}>
+        <Globe />
+        DNS seguro e HTTPS
+      </Row>
+      <Row action={() => show("permissions")}>
+        <Shield />
+        Permissões por site
+      </Row>
+      <Row action={() => launch("chrome://settings/content/v8")}>
+        <Settings2 />
+        Otimização JavaScript por site
+      </Row>
+      <Row action={() => show("clear")}>
+        <Trash2 />
+        Limpar dados
+      </Row>
+      <h3>Sites sem filtro de rede</h3>
+      <p>
+        A exceção vale para os filtros de rede após recarregar. A proteção do
+        dispositivo continua ativa.
+      </p>
+      <DomainList p={p} field="trusted" toast={toast} />
+      <h3>Bloquear domínios</h3>
+      <DomainList p={p} field="blocked" toast={toast} />
+    </>
+  );
+}
+export function Clear({ p, toast }: Props) {
+  return (
+    <>
+      <h3>Limpar ao fechar a última janela</h3>
+      {Object.entries({
+        history: "Histórico",
+        cookies: "Cookies",
+        cache: "Cache",
+        site: "Armazenamento de sites",
+      }).map(([k, v]) => (
+        <Toggle
+          key={k}
+          label={v}
+          value={p.clear[k as keyof typeof p.clear]}
+          set={() =>
+            change(({ clear }) => ({
+              clear: { ...clear, [k]: !clear[k as keyof typeof clear] },
+            }))
+          }
+        />
+      ))}
+      <p>
+        Se o fechamento for interrompido, o Orla tentará novamente na próxima
+        abertura. O cofre e os favoritos permanecem.
+      </p>
+      <button
+        className="solid"
+        disabled={!Object.values(p.clear).some(Boolean)}
+        onClick={async () => {
+          if (confirm("Apagar agora os dados selecionados deste perfil?"))
+            toast(
+              (await chrome.runtime.sendMessage({
+                cmd: "clean",
+                data: p.clear,
+              }))
+                ? "Limpeza concluída."
+                : "Erro ao limpar dados.",
+            );
+        }}
+      >
+        Limpar seleção agora
+      </button>
+    </>
+  );
+}
+export function Performance({ p, toast }: Props) {
+  return (
+    <>
+      <h3>Monitor de recursos</h3>
+      <Toggle
+        label="Medição por processo"
+        value={p.monitor}
+        sub="CPU, RAM e rede no painel da aba ativa. Requer permissão adicional."
+        set={(v) =>
+          void monitor(v).catch((err) =>
+            toast(err instanceof Error ? err.message : "Monitor indisponível."),
+          )
+        }
+      />
+      {p.monitor && (
+        <>
+          <label className="row">
+            Meta de RAM privada por aba
+            <select
+              value={p.ramLimit}
+              onChange={(e) => change({ ramLimit: +e.target.value })}
+            >
+              {[0, 64, 128, 256, 512, 1024, 2048].map((n) => (
+                <option key={n} value={n}>
+                  {n ? n + " MiB" : "Sem meta"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="row">
+            Meta de processos por aba
+            <select
+              value={p.processLimit}
+              onChange={(e) => change({ processLimit: +e.target.value })}
+            >
+              {[0, 1, 2, 3, 4, 6, 8].map((n) => (
+                <option key={n} value={n}>
+                  {n || "Sem meta"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p>
+            Só processos de renderização associados exclusivamente à aba contam
+            para essas metas. O Orla nunca encerra processos à força.
+          </p>
+        </>
+      )}
+      <h3>Suspender abas inativas</h3>
+      <Chooser
+        value={String(p.sleep)}
+        options={{
+          "0": "Não",
+          "5": "5 min",
+          "15": "15 min",
+          "30": "30 min",
+          "60": "1 h",
+        }}
+        set={(v) => change({ sleep: +v })}
+      />
+      <p>
+        Abas fixadas, em uso, com mídia ou com edições detectadas ficam abertas.
+      </p>
+      <label className="row">
+        Meta de abas em memória
+        <select
+          value={p.maxTabs}
+          onChange={(e) => change({ maxTabs: +e.target.value })}
+        >
+          {[0, 5, 10, 20, 30].map((n) => (
+            <option key={n} value={n}>
+              {n || "Sem meta"}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="row">
+        Meta de heap JS por aba
+        <select
+          value={p.heapLimit}
+          onChange={(e) => change({ heapLimit: +e.target.value })}
+        >
+          {[0, 64, 128, 256, 512, 1024].map((n) => (
+            <option key={n} value={n}>
+              {n ? n + " MiB" : "Sem meta"}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p>
+        Acima de uma meta, abas inativas há dois minutos podem ser suspensas. O
+        heap de JavaScript é uma estimativa e pode ser compartilhado por abas.
+        As metas não limitam a RAM total do processo.
+      </p>
+      <Toggle
+        label="Pré-carregar páginas"
+        sub="Pode conectar a sites antes de você visitá-los."
+        value={p.preload}
+        set={(preload) => change({ preload })}
+      />
+      <Row
+        action={async () =>
+          toast(
+            "Abas suspensas agora · " +
+              (await chrome.runtime.sendMessage({ cmd: "sweep" })),
+          )
+        }
+      >
+        Verificar abas agora
+      </Row>
+      <Row action={() => launch("chrome://discards/")}>Diagnóstico de abas</Row>
+      <p>
+        Use Shift + Esc para ver memória, CPU e rede por processo no gerenciador
+        do navegador.
+      </p>
+      <h3>Nunca suspender</h3>
+      <DomainList p={p} field="exclude" toast={toast} />
+    </>
+  );
+}
+export function Options({ p, show }: Props) {
+  return (
+    <>
+      <h3>Plano de fundo</h3>
+      <div className="scenes">
+        {scenes.map(({ label: t }, i) => (
+          <button
+            key={t}
+            aria-pressed={p.scene === i}
+            onClick={() => change({ scene: i })}
+          >
+            <i className={"scene" + i} />
+            {t}
+          </button>
+        ))}
+      </div>
+      <Row action={() => show("apps")}>
+        <LayoutGrid />
+        Barra de aplicativos
+      </Row>
+      <h3>Interface</h3>
+      <Chooser
+        options={{
+          auto: "Sistema",
+          light: "Claro",
+          dark: "Escuro",
+          black: "AMOLED",
+        }}
+        value={p.theme}
+        set={(theme) => change({ theme })}
+      />
+      <label className="row">
+        Cor de destaque
+        <input
+          type="color"
+          aria-label="Cor de destaque"
+          value={p.accent}
+          onChange={(e) => change({ accent: e.target.value })}
+        />
+      </label>
+      <label className="row">
+        Cantos
+        <input
+          type="range"
+          aria-label="Cantos"
+          min="4"
+          max="28"
+          value={p.round}
+          onChange={(e) => change({ round: +e.target.value })}
+        />
+      </label>
+      <Toggle
+        label="Relógio e data"
+        value={p.clock}
+        set={(clock) => change({ clock })}
+      />
+      <Toggle
+        label="Formato de 24 horas"
+        value={p.format24}
+        set={(format24) => change({ format24 })}
+      />
+      <Toggle
+        label="Atalhos da nova aba"
+        value={p.showLinks}
+        set={(showLinks) => change({ showLinks })}
+      />
+      <label className="row">
+        Busca na nova aba
+        <select
+          value={p.engine}
+          onChange={(e) => change({ engine: e.target.value })}
+        >
+          {Object.keys(engines).map((key) => (
+            <option key={key}>{key}</option>
+          ))}
+        </select>
+      </label>
+      <label className="row">
+        Tradução
+        <select
+          value={p.translation}
+          onChange={(e) => change({ translation: e.target.value })}
+        >
+          <option value="local">Local · EN → PT</option>
+          <option value="online">Google · online</option>
+        </select>
+      </label>
+      <p>
+        {p.translation === "local"
+          ? "No painel, traduza a seleção ou o texto da página sem enviar dados."
+          : "O envio da URL ao tradutor exige confirmação a cada vez."}
+      </p>
+      <h3>Navegação</h3>
+      <Toggle
+        label="Gestos com botão direito"
+        value={p.gestures}
+        set={(gestures) => change({ gestures })}
+        sub="Personalize os quatro movimentos em Atalhos, gestos e CSS."
+      />
+      <Row action={() => show("privacy")}>
+        <ShieldCheck />
+        Privacidade
+      </Row>
+      <Row action={() => show("performance")}>
+        <Gauge />
+        Desempenho
+      </Row>
+      <Row action={() => show("vault")}>
+        <KeyRound />
+        Cofre e sincronização
+      </Row>
+      <Row action={() => show("extensions")}>
+        <Puzzle />
+        Extensões
+      </Row>
+      <Row action={() => show("controls")}>
+        <Keyboard />
+        Atalhos, gestos e CSS
+      </Row>
+      <Row action={() => launch("chrome://settings/")}>
+        <Settings2 />
+        Configurações do Chromium
+      </Row>
+      <p>Orla 0.1.0 · Edição de desenvolvimento</p>
+    </>
+  );
+}
+export function Inventory() {
+  const [apps, list] = useState<chrome.management.ExtensionInfo[]>([]);
+  const [archive, restored] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    void chrome.management.getAll().then(list);
+    void chrome.storage.local
+      .get("extensionList")
+      .then((d) => restored((d.extensionList || []) as any));
+  }, []);
+  return (
+    <>
+      <Row action={() => launch("chrome://extensions/")}>
+        Gerenciar extensões
+      </Row>
+      <Row action={() => launch("https://chromewebstore.google.com/")}>
+        Abrir catálogo do Chrome
+      </Row>
+      <p>
+        A instalação direta depende da distribuição do Chromium. Examine as
+        permissões antes de instalar.
+      </p>
+      {apps.map((a) => (
+        <details key={a.id}>
+          <summary>
+            {a.name} · {a.enabled ? "Ativa" : "Desativada"}
+          </summary>
+          <small>Versão {a.version}</small>
+          <p>
+            {[...(a.permissions || []), ...(a.hostPermissions || [])].join(
+              ", ",
+            ) || "Sem permissões declaradas"}
+          </p>
+          <Row action={() => launch("chrome://extensions/?id=" + a.id)}>
+            Detalhes
+          </Row>
+        </details>
+      ))}
+      {archive.length > 0 && <h3>Do arquivo sincronizado</h3>}
+      {archive.map((x) => (
+        <Row
+          key={x.id}
+          action={() =>
+            launch("https://chromewebstore.google.com/detail/" + x.id)
+          }
+        >
+          {x.name}
+        </Row>
+      ))}
+    </>
+  );
+}

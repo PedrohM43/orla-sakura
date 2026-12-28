@@ -1,0 +1,11 @@
+{
+  "user_experience_metrics": {
+    "reporting_enabled": false
+  },
+  "dns_over_https": {
+    "mode": "automatic"
+  },
+  "background_mode": {
+    "enabled": false
+  }
+}

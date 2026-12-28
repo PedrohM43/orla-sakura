@@ -1,0 +1,191 @@
+"""Start the packaged launcher with a fresh temporary profile, check its window, close that instance only."""
+import ctypes
+from ctypes import wintypes as wt
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+import sys
+from netlog import summarize, seconds, inventory
+import psutil
+import service
+from PIL import Image
+def snapshot(handle, filename):
+    # Capture the client area of this test's Chromium window, never the desktop.
+    gdi=ctypes.WinDLL("gdi32",use_last_error=True)
+    gdi.CreateCompatibleDC.restype=wt.HDC
+    gdi.CreateCompatibleBitmap.restype=wt.HBITMAP
+    gdi.SelectObject.restype=wt.HANDLE
+    ui.GetDC.restype=wt.HDC
+    rect=wt.RECT()
+    ui.GetClientRect(wt.HWND(handle),ctypes.byref(rect))
+    width=rect.right
+    height=rect.bottom
+    assert 0<width<=8192 and 0<height<=8192
+    source=wt.HDC(ui.GetDC(wt.HWND(handle)))
+    dest=wt.HDC(gdi.CreateCompatibleDC(source))
+    bitmap=wt.HBITMAP(gdi.CreateCompatibleBitmap(source,width,height))
+    prev=gdi.SelectObject(dest,bitmap)
+    try:
+        if not ui.PrintWindow(wt.HWND(handle),dest,3):raise RuntimeError('PrintWindow failed')
+        mem=ctypes.create_string_buffer(width*height*4)
+        gdi.GetBitmapBits(bitmap,len(mem),mem)
+        img=Image.frombytes("RGB",(width,height),mem.raw,"raw","BGRX")
+        img.thumbnail((1440,1000))
+        if img.entropy()<4:return False
+        img.save(filename)
+        return True
+    finally:
+        gdi.SelectObject(dest,wt.HANDLE(prev))
+        gdi.DeleteObject(bitmap)
+        gdi.DeleteDC(dest)
+        ui.ReleaseDC(wt.HWND(handle),source)
+
+root=Path("release/Orla-Windows-x64" if "--distribution" in sys.argv else "release/Orla-Sakura" if "--sakura" in sys.argv else "release/Orla").resolve()
+exe=root/"Orla.exe"
+ui=ctypes.WinDLL("user32",use_last_error=True)
+callback=ctypes.WINFUNCTYPE(wt.BOOL,wt.HWND,wt.LPARAM)
+ui.GetWindowThreadProcessId.argtypes=[wt.HWND,ctypes.POINTER(wt.DWORD)]
+ui.GetWindowTextW.argtypes=[wt.HWND,wt.LPWSTR,ctypes.c_int]
+ui.PostMessageW.argtypes=[wt.HWND,wt.UINT,wt.WPARAM,wt.LPARAM]
+ui.EnumWindows.argtypes=[callback,wt.LPARAM]
+
+def create_test_desktop(name):
+    # A null SECURITY_ATTRIBUTES inherits the window station's DACL, which
+    # can exclude AppContainer. Reuse only the access policy of this thread's
+    # desktop at creation. No changes are made to the interactive desktop.
+    class SecurityAttributes(ctypes.Structure):
+        _fields_ = [("length",wt.DWORD),("descriptor",wt.LPVOID),("inherit",wt.BOOL)]
+    ui.GetThreadDesktop.argtypes=[wt.DWORD]
+    ui.GetThreadDesktop.restype=wt.HANDLE
+    ui.GetUserObjectSecurity.argtypes=[wt.HANDLE,ctypes.POINTER(wt.DWORD),wt.LPVOID,wt.DWORD,ctypes.POINTER(wt.DWORD)]
+    ui.CreateDesktopW.argtypes=[wt.LPCWSTR,wt.LPCWSTR,wt.LPVOID,wt.DWORD,wt.DWORD,ctypes.POINTER(SecurityAttributes)]
+    kernel=ctypes.WinDLL("kernel32",use_last_error=True)
+    src=ui.GetThreadDesktop(kernel.GetCurrentThreadId())
+    if not src:raise ctypes.WinError(ctypes.get_last_error())
+    field=wt.DWORD(4) # DACL_SECURITY_INFORMATION
+    length=wt.DWORD()
+    ui.GetUserObjectSecurity(src,ctypes.byref(field),None,0,ctypes.byref(length))
+    if not 20<=length.value<=1048576:raise ctypes.WinError(ctypes.get_last_error())
+    data=ctypes.create_string_buffer(length.value)
+    if not ui.GetUserObjectSecurity(src,ctypes.byref(field),data,len(data),ctypes.byref(length)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    attrs=SecurityAttributes(ctypes.sizeof(SecurityAttributes),ctypes.cast(data,wt.LPVOID),False)
+    return ui.CreateDesktopW(name,None,None,0,0x01FF,ctypes.byref(attrs))
+
+def check(home,profile,desk,name):
+    folder=home/'Orla'/profile
+    pref=folder/'Default'/'Preferences'
+    audit='--audit' in sys.argv
+    inspect='--verify-network' in sys.argv
+    network=[]
+    duration=seconds() if audit else 0
+    command=[str(exe),profile]
+    if audit:
+        before = inventory(root)
+        pref.parent.mkdir(parents=True)
+        pref.write_bytes(Path("core/preferences.json").read_bytes())
+        (folder/'Local State').write_bytes(Path("core/local-state.json").read_bytes())
+        netlog=home/'netlog.json'
+        command=[str(root/'runtime'/'chrome.exe'),'--user-data-dir='+str(folder),'--load-extension='+str(root/'extension'),
+          *json.loads(Path("core/flags.json").read_text()),'--log-net-log='+str(netlog)]
+    class StartupInfo(ctypes.Structure):
+        _fields_=[('cb',wt.DWORD),('lpReserved',wt.LPWSTR),('lpDesktop',wt.LPWSTR),('lpTitle',wt.LPWSTR),
+                  ('dims',wt.DWORD*7),('dwFlags',wt.DWORD),('wShowWindow',wt.WORD),
+                  ('cbReserved2',wt.WORD),('lpReserved2',ctypes.c_void_p),('handles',wt.HANDLE*3)]
+    class ProcessInfo(ctypes.Structure):
+        _fields_=[('process',wt.HANDLE),('thread',wt.HANDLE),('pid',wt.DWORD),('tid',wt.DWORD)]
+    kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+    startup=StartupInfo()
+    startup.cb=ctypes.sizeof(StartupInfo)
+    startup.lpDesktop="WinSta0\\"+name
+    pi=ProcessInfo()
+    env=dict(os.environ,LOCALAPPDATA=str(home))
+    environment=ctypes.create_unicode_buffer('\0'.join(key+'='+value for key,value in sorted(env.items()))+'\0')
+    args=ctypes.create_unicode_buffer(subprocess.list2cmdline(command))
+    if not kernel.CreateProcessW(command[0],args,None,None,False,0x400,environment,str(root/"runtime" if audit else root),ctypes.byref(startup),ctypes.byref(pi)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    kernel.CloseHandle(wt.HANDLE(pi.thread))
+    if not audit:assert kernel.WaitForSingleObject(wt.HANDLE(pi.process),20000)==0
+    kernel.CloseHandle(wt.HANDLE(pi.process))
+    assert pref.exists()
+    p=None
+    for _ in range(45):
+        for item in psutil.process_iter(['name','cmdline','exe']):
+            if item.info['name']!='chrome.exe' or not item.info['exe']:continue
+            if Path(item.info['exe'])!=root/'runtime'/'chrome.exe':continue
+            args=item.info["cmdline"] or []
+            if '--user-data-dir='+str(folder) in args and not any(x.startswith('--type=') for x in args):
+                p=item
+                break
+        if p:break
+        time.sleep(.25)
+    assert p is not None,'Launcher did not start the expected browser process'
+    started=p.create_time()
+    assert '--no-sandbox' not in p.cmdline()
+    assert '--site-per-process' in p.cmdline()
+    handles={}
+    @callback
+    def collect(hwnd,_):
+        pid=wt.DWORD()
+        ui.GetWindowThreadProcessId(hwnd,ctypes.byref(pid))
+        if pid.value==p.pid:
+            buf=ctypes.create_unicode_buffer(1024)
+            ui.GetWindowTextW(hwnd,buf,len(buf))
+            if buf.value:handles[hwnd]=buf.value
+        return True
+    try:
+        start=time.monotonic()
+        while time.monotonic()-start<45:
+            ui.EnumDesktopWindows(desk,collect,0)
+            ui.EnumWindows(collect,0)
+            if time.monotonic()-start>=4 and any('Nova aba · Orla' in title for title in handles.values()):break
+            time.sleep(.25)
+        print(profile,list(handles.values()),flush=True)
+        window=next(h for h,t in handles.items() if 'Chromium' in t or 'Orla' in t)
+        assert "Nova aba · Orla" in handles[window]
+        if inspect:
+            assert any(arg.startswith('--enable-features=') and 'NetworkServiceSandbox' in arg.split('=',1)[1].split(',')
+                       for arg in p.cmdline())
+            network.append(service.check(p.pid))
+        if audit:
+            time.sleep(duration)
+            assert p.is_running() and p.create_time()==started
+            if inspect:network.append(service.check(p.pid))
+        else:
+            for attempt in range(15):
+                if snapshot(window,'artifacts/window-'+profile+'.png'):break
+                time.sleep(.5)
+            else:raise RuntimeError('The new tab did not paint')
+    finally:
+        for h,title in handles.items():
+            if 'Chromium' in title or 'Orla' in title:ui.PostMessageW(h,0x10,0,0)
+        try:p.wait(timeout=15)
+        except psutil.TimeoutExpired:
+            if p.is_running() and '--user-data-dir='+str(folder) in p.cmdline():p.terminate()
+            raise
+    if audit:
+        summary=summarize(netlog,"Windows",handles[window],root,duration,before)
+        if inspect:service.attach(summary,network,duration,root,__file__)
+    settings=json.loads(pref.read_text(encoding='utf-8'))
+    result=dict(profile=profile,title=handles[window],vertical=settings.get('vertical_tabs',{}).get('enabled',False),https=settings.get('https_only_mode_enabled'),preload=settings.get('net',{}).get('network_prediction_options'),colorScheme=settings.get('browser',{}).get('theme',{}).get('color_scheme2'))
+    assert result['vertical']==(profile=='trabalho') and result['https'] and result['preload']==2,result
+    if inspect:result["service"]=network[0]
+    return result
+
+if __name__=='__main__':
+    Path('artifacts').mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='orla-gui-',ignore_cleanup_errors=True) as d:
+        name="OrlaQA"+os.urandom(16).hex()
+        ui.CreateDesktopW.restype=wt.HANDLE
+        ui.EnumDesktopWindows.argtypes=[wt.HANDLE,callback,wt.LPARAM]
+        ui.CloseDesktop.argtypes=[wt.HANDLE]
+        desktop=create_test_desktop(name)
+        if not desktop:raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            result=[check(Path(d),item,desktop,name) for item in (['pessoal'] if '--audit' in sys.argv else ['pessoal','trabalho','estudo'])]
+        finally:ui.CloseDesktop(desktop)
+        if '--audit' not in sys.argv:Path('artifacts/launcher.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf8')
+        print(result)

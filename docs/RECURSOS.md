@@ -1,0 +1,52 @@
+# O que dá para testar no Orla
+
+A edição de avaliação é destinada a dados de teste. Para experimentar a interface, abra o guia `COMECE-AQUI.html` que fica ao lado do executável. Para acompanhar a implementação, abra este documento na cópia extraída de `Orla-fontes.zip`. Os links para o código e os testes apontam para a árvore de fontes.
+
+## Escolha de edição
+
+| Recurso | Windows x64 | Linux x64 portátil | Linux x64 com motor próprio |
+| --- | --- | --- | --- |
+| Iniciador, cofre e interface em português | Sim | Sim | Sim |
+| Motor incluído | ungoogled-chromium | ungoogled-chromium | Chromium com os [patches do Orla](BUILD.md) |
+| Barra de apps na nova aba e opção de mantê-la aberta | Sim | Sim | Sim |
+| Faixa de 64 px no próprio navegador em páginas elegíveis | Não | Não | Sim |
+| Painel e prévia local do Muse | Sim | Sim | Sim |
+| Tratamento de aliases no resolvedor C++ | Não | Não | Lista limitada |
+| Normalização de núcleos e memória também nos workers pelo Blink | Não aplicada pelo Orla | Não aplicada pelo Orla | Sim |
+| Canal de atualizações de produção | Pendente | Pendente | Pendente |
+
+Para o macOS há [instruções de compilação](BUILD.md) e um [script](../scripts/build-macos.sh). Esta avaliação não validou o aplicativo em um Mac. A alternativa Debian pode usar o Chromium do próprio sistema. Os resultados das outras edições não se transferem automaticamente para ela.
+
+## Aplicativos, navegação e aparência
+
+No Windows, o aviso **Você quis modificar esta página?** pode aparecer ao abrir a nova aba. Verifique a origem da instalação e o nome da extensão. Escolha **Manter assim** para usar a página do Orla ou **Mudar para configuração anterior** se preferir restaurar a anterior.
+
+| Para experimentar | Como funciona e onde estão os limites | Implementação e teste |
+| --- | --- | --- |
+| WhatsApp, Instagram, Discord, X e Telegram | Abra pelo ícone. O site entra à esquerda quando a divisão é possível. Use **Encerrar divisão do app** para voltar à página original mantendo o aplicativo aberto. Cada serviço controla sua autenticação e a permanência dos rascunhos. | [Abertura e reaproveitamento](../core/apps.ts) · [Duas janelas](../tests/app-windows.mjs) |
+| Adicionar um app | Use **+ → Adicionar aplicativo** e informe um endereço HTTPS. Ao escolher um site aberto, confira o endereço sugerido. O Orla sugere a origem para evitar salvar dados privados do caminho. Gerencie a posição na mesma tela. | [Barra e edição](../ui/dock.tsx) · [Atalhos personalizados](../tests/dock.mjs) |
+| Manter a barra | Escolha **Manter barra ao navegar**. Para chamar o painel, use **Alt+Shift+O**. No Linux com motor próprio, a faixa nativa é independente da opção da nova aba. | [Painel](../core/side-panel.ts) · [Faixa nativa](../patches/0007-native-dock.patch) · [Janela](../tests/sidebar-window.mjs) |
+| Muse | Pressione **Alt+Shift+M**. Prepare uma pergunta ou selecione um trecho do artigo. Confira a prévia antes de copiar para o site ou enviar pela integração opcional. [Como configurar a API](MUSE.md). As respostas autenticadas não foram testadas. | [Interface](../ui/muse.tsx) · [Coleta do texto](../core/muse.ts) · [Auxiliar](../native/muse/main.rs) · [Seleção na tela dividida](../tests/panel-workflow.mjs) |
+| Abas verticais, grupos e espaços | O perfil trabalho novo usa abas verticais do Chromium. **Espaço de trabalho** filtra grupos na janela. Para separar dados entre contas, use perfis diferentes. Duas janelas do mesmo perfil compartilham armazenamento. Não há contêiner por aba. | [Perfis](../native/src/main.rs) · [Painel de abas](../ui/panel.tsx) · [Divisão](../core/split.ts) |
+| Favoritos, histórico, downloads e fixados | Use o painel para filtrar a coleção escolhida ou abrir um link fixado ao lado da página. | [Painel](../ui/panel.tsx) · [Integração](../tests/features.mjs) |
+| Paisagens, temas e teclas | Em **Personalizar**, alterne Claro, Escuro e AMOLED. Escolha Sakura ou Luar, configure gestos e ajuste variáveis CSS aceitas. A paleta usa **Ctrl+K** nas páginas do Orla. Dez ações locais são remapeáveis. Comandos globais dependem do Chromium e do sistema. | [Nova aba](../ui/app.tsx) · [Gestos](../core/gestures.ts) · [Teclas e CSS](../core/customize.ts) · [Teste](../tests/customize.mjs) |
+| Leitura, foco, tradução e captura | Use **Alt+Shift+L** para o leitor ou selecione **Foco**. Tradução local de inglês para português, com alternativa online que exige confirmação. A captura de página inteira une vários trechos. Recorte e captura exigem uma aba compatível fora da divisão. | [Leitor](../core/reader.ts) · [Tradução](../core/translate.ts) · [Captura](../core/capture.ts) · [Teste local](../tests/translation.mjs) |
+
+## Privacidade, segurança e desempenho
+
+| Controle | O que a versão oferece | Implementação e teste |
+| --- | --- | --- |
+| Anúncios e rastreadores | O compilador Rust converte o subconjunto aceito de EasyList e EasyPrivacy. O motor nativo do Chromium aplica as regras de rede. Há modos Padrão, Rigoroso e Agressivo. A cobertura da sintaxe de outros bloqueadores é parcial. | [Compilador](../shields/compiler.rs) · [Regras](../shields/policy.ts) · [Exceções](../tests/exceptions.mjs) |
+| Parâmetros, redirecionamentos e CNAME | Filtra parâmetros de campanha em requisições e links elegíveis. A mitigação de redirecionamentos depende do Chromium. O motor próprio também examina aliases DNS disponíveis. Listas e heurísticas têm limites. | [Parâmetros](../shields/params.ts) · [Aliases](../shields/orla_alias.h) · [Redirecionamento](../tests/bounce.mjs) · [DNS](../tests/dns-local.py) |
+| Identificação digital | O script reduz alguns sinais de WebGL, Client Hints, hardware e áudio. A cobertura de fontes, fuso e workers varia. No motor próprio, a alteração da leitura de pixels no Canvas 2D é um experimento desativado inicialmente. Não há prova de redução da unicidade em população real. | [Script](../shields/fingerprint.ts) · [Canvas](../patches/0008-canvas.patch) · [Teste local](../tests/fingerprint.mjs) |
+| Estado dos sites e limpeza | Cookies de terceiros bloqueados. O Chromium particiona recursos de armazenamento e cache. Em **Limpar dados**, escolha as categorias removidas ao fechar a última janela. Encerramentos forçados podem interromper a operação. | [Política do perfil](../core/worker.ts) · [Isolamento](../tests/isolation.mjs) · [Reabertura](../tests/restart.mjs) |
+| DNS seguro, HTTPS e JavaScript | Use os controles do Chromium acessíveis por **Proteção ativa**. O modo automático de DNS pode aceitar retorno ao DNS comum. O modo estrito de DoH foi testado localmente no Linux. Não há implementação própria de DoT. O controle de otimização JavaScript por site também depende do motor. | [Opções](../ui/options.tsx) · [HTTPS](../tests/https-local.py) · [Padrões](../core/preferences.json) |
+| Suspensão e pré-carregamento | A suspensão normal usa 30 minutos. **Nunca suspender** protege sites escolhidos. As metas de RAM, processos e heap podem antecipar a suspensão de abas elegíveis. Não há cota rígida. A previsão de rede é opcional e começa desligada. | [Preferências](../core/settings.ts) · [Verificação de atividade](../core/content.ts) · [Repouso real](../tests/sidebar-idle.mjs) |
+| CPU, rede e RAM | A medição por processo pede permissão e depende do canal do Chromium. Um processo pode servir a mais de uma aba. Sem essa API, o painel exibe somente as medidas locais disponíveis. | [Medição](../core/processes.ts) · [Teste](../tests/processes.mjs) · [Comparação com o Brave](../tests/bench-session.py) |
+| Cofre e transferência cifrada | A frase protege o cofre com Argon2id e AES-256-GCM. O arquivo de transferência usa outra frase. A união de favoritos, histórico, senhas e lista de extensões é manual. A restauração não instala extensões. Não há serviço de sincronização hospedado. | [Criptografia](../sync/crypto.ts) · [Cofre](../sync/vault.ts) · [Arquivo](../sync/archive.ts) · [Pasta](../sync/folder.ts) · [Transferência](../tests/transfer.mjs) |
+| Reputação e permissões | Lista local de domínios perigosos e verificação local de senhas comuns. Não há consulta de vazamentos ou serviço completo de Safe Browsing. As regras temporárias por origem permitem bloquear ou perguntar. A pessoa continua responsável por conceder acesso. | [Verificação local](../sync/check.ts) · [Permissões](../core/permissions.ts) · [Expiração](../tests/permissions.mjs) |
+| Extensões | A tela lista extensões, versões, estado e permissões declaradas. A instalação pelo catálogo depende do motor. A listagem não audita o comportamento do código de terceiros. | [Interface](../ui/options.tsx) · [Permissões usadas pelo Orla](../extensions/manifest.json) |
+| Isolamento e métricas | O iniciador solicita isolamento de sites e sandbox. No motor próprio, `orla_enable_metrics = false` desativa o envio coberto pelo patch. Os ensaios limitam-se às janelas observadas. | [Opções de execução](../core/flags.json) · [Métricas](../patches/0003-metrics.patch) · [Serviço de rede](../tests/network-sandbox.mjs) |
+| Atualizações | Há verificação de pacotes assinados e recuperação da versão anterior se a integridade falhar. O canal de produção não está configurado. Os testes usam uma chave temporária. | [Verificador](../updater/release.rs) · [Teste de instalação](../tests/updater.rs) |
+
+Consulte os [resultados medidos](RESULTADOS.md), o [protocolo de reprodução](TESTES.md), o [modelo de ameaças e as verificações pendentes](SEGURANCA.md) e a [árvore completa](ARVORE.md).

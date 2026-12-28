@@ -1,0 +1,28 @@
+diff --git a/chrome/browser/component_updater/optimization_guide_on_device_model_installer.cc b/chrome/browser/component_updater/optimization_guide_on_device_model_installer.cc
+index 23bcf68..783e6d2 100644
+--- a/chrome/browser/component_updater/optimization_guide_on_device_model_installer.cc
++++ b/chrome/browser/component_updater/optimization_guide_on_device_model_installer.cc
+@@ -477,7 +477,11 @@ class ManifestProviderImpl final : public optimization_guide::ManifestProvider {
+     installer->Register(
+         cus, base::BindOnce(
+                  [](std::optional<OnDemandUpdater::Priority> priority) {
+-                   if (priority) {
++                   // Registration can discover an installed manifest locally.
++                   // Its callback is automatic even with foreground priority.
++                   if (priority &&
++                       !base::CommandLine::ForCurrentProcess()->HasSwitch(
++                           "disable-background-networking")) {
+                      OnDeviceModelUpdater::OnDemandInstall(
+                          crx_file::id_util::GenerateIdFromHash(
+                              kManifestPublicKeySHA256),
+@@ -585,7 +589,9 @@ class ManifestAssetManagerDelegateImpl final
+   void RequestUpdate(const std::string& public_key_hex,
+                      bool is_background) override {
+     CHECK_CURRENTLY_ON(content::BrowserThread::UI, base::NotFatalUntil::M161);
+-    if (!g_browser_process) {
++    if (!g_browser_process ||
++        (is_background && base::CommandLine::ForCurrentProcess()->HasSwitch(
++                              "disable-background-networking"))) {
+       return;
+     }
+     std::string crx_id = GenerateIdFromPublicKeyHex(public_key_hex);

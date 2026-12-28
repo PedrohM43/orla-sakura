@@ -1,0 +1,317 @@
+diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
+index 70eb3d5..3bb671d 100644
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -957,6 +957,7 @@ source_set("browser_view") {
+     "//components/web_modal",
+     "//content/public/browser",
+     "//content/public/common",
++    "//extensions/buildflags",
+     "//extensions/common",
+     "//media/capture:capture_switches",
+     "//third_party/blink/public/common:headers",
+@@ -982,6 +983,12 @@ source_set("browser_view") {
+     "//ui/views",
+     "//ui/views/controls/webview",
+   ]
++  if (enable_extensions) {
++    deps += [
++      "//chrome/browser/ui/views/extensions:extension_view_views",
++      "//extensions/browser",
++    ]
++  }
+   if (use_aura) {
+     deps += [
+       "//chrome/browser/ui/views:theme_profile_key",
+diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
+index bac0151..494a6c9 100644
+--- a/chrome/browser/ui/views/frame/browser_view.cc
++++ b/chrome/browser/ui/views/frame/browser_view.cc
+@@ -310,7 +310,17 @@
+ #include "content/public/common/content_features.h"
+ #include "content/public/common/content_switches.h"
+ #include "content/public/common/drop_data.h"
++#include "extensions/buildflags/buildflags.h"
+ #include "extensions/common/command.h"
++
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++#include "chrome/browser/extensions/extension_view_host.h"
++#include "chrome/browser/extensions/extension_view_host_factory.h"
++#include "chrome/browser/ui/views/extensions/extension_view_views.h"
++#include "extensions/browser/extension_registry.h"
++#include "extensions/browser/extension_registry_observer.h"
++#include "extensions/common/extension.h"
++#endif
+ #include "media/capture/capture_switches.h"
+ #include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/public/common/permissions/permission_utils.h"
+@@ -354,6 +364,7 @@
+ #include "ui/views/accessibility/view_accessibility.h"
+ #include "ui/views/accessibility/view_accessibility_utils.h"
+ #include "ui/views/animation/compositor_animation_runner.h"
++#include "ui/views/background.h"
+ #include "ui/views/bubble/bubble_dialog_delegate_view.h"
+ #include "ui/views/controls/button/menu_button.h"
+ #include "ui/views/controls/textfield/textfield.h"
+@@ -536,6 +547,150 @@ bool ShouldUseImmersiveFullscreenForUrl(ExclusiveAccessBubbleType type) {
+ }
+ #endif
+ 
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++// The rail is a sibling of the site's contents, not a script or iframe inside
++// the page. Only a fixed resource of the enabled Orla extension can be loaded.
++// Normal extension navigation, permission and isolation checks still apply.
++class OrlaAppRail final : public views::View,
++                          public extensions::ExtensionRegistryObserver {
++  METADATA_HEADER(OrlaAppRail, views::View)
++
++ public:
++  OrlaAppRail(BrowserView* owner, extensions::ExtensionRegistry* registry)
++      : owner_(owner) {
++    SetUseDefaultFillLayout(true);
++    SetBackground(views::CreateSolidBackground(SkColorSetRGB(0x10, 0x0B, 0x18)));
++    SetVisible(false);
++    GetViewAccessibility().SetRole(ax::mojom::Role::kNavigation);
++    GetViewAccessibility().SetName(u"Orla");
++    observation_.Observe(registry);
++  }
++
++  ~OrlaAppRail() override {
++    observation_.Reset();
++    DetachHost();
++  }
++
++  bool CanShow() const {
++    if (closed_ || !ReadyExtension()) {
++      return false;
++    }
++    const auto* contents = owner_->GetActiveWebContents();
++    if (!contents || !contents->GetLastCommittedURL().SchemeIsHTTPOrHTTPS()) {
++      return false;
++    }
++    // The new tab has its own rail. Avoid drawing a duplicate even if the
++    // other half of a split is currently active.
++    auto* multi = owner_->multi_contents_view();
++    if (multi && multi->IsInSplitView()) {
++      auto* other = multi->GetInactiveContentsView();
++      const auto* page = other ? other->web_contents() : nullptr;
++      if (!page || !page->GetLastCommittedURL().SchemeIsHTTPOrHTTPS()) {
++        return false;
++      }
++    }
++    return true;
++  }
++
++  void VisibilityChanged(views::View* starting_from, bool visible) override {
++    views::View::VisibilityChanged(starting_from, visible);
++    if (visible && !host_) {
++      // Do not create a renderer or change the view tree during layout.
++      base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
++          FROM_HERE, base::BindOnce(&OrlaAppRail::AttachHost,
++                                    weak_factory_.GetWeakPtr()));
++    }
++  }
++
++  void OnExtensionReady(content::BrowserContext* context,
++                        const extensions::Extension* extension) override {
++    if (extension->id() == kOrlaId) {
++      closed_ = false;
++      RefreshLayout();
++    }
++  }
++
++  void OnExtensionUnloaded(content::BrowserContext* context,
++                           const extensions::Extension* extension,
++                           extensions::UnloadedExtensionReason reason) override {
++    if (extension->id() == kOrlaId) {
++      CloseRail();
++    }
++  }
++
++  void OnShutdown(extensions::ExtensionRegistry* registry) override {
++    observation_.Reset();
++    CloseRail();
++  }
++
++ private:
++  static constexpr char kOrlaId[] = "fnhkbhnpccokhpiiemdoolfeiamefcbh";
++
++  const extensions::Extension* ReadyExtension() const {
++    const auto* registry = observation_.GetSource();
++    return registry ? registry->ready_extensions().GetByID(kOrlaId) : nullptr;
++  }
++
++  void RefreshLayout() {
++    if (parent()) {
++      parent()->InvalidateLayout();
++    }
++  }
++
++  void AttachHost() {
++    if (host_ || !GetVisible() || !GetWidget() || !CanShow()) {
++      return;
++    }
++    const auto* extension = ReadyExtension();
++    host_ = extensions::ExtensionViewHostFactory::CreateSidePanelHost(
++        *extension, extension->GetResourceURL("rail.html"), owner_->browser(),
++        /*tab_interface=*/nullptr);
++    if (!host_) {
++      CloseRail();
++      return;
++    }
++    host_->SetCloseHandler(base::BindOnce(&OrlaAppRail::OnHostClosed,
++                                           weak_factory_.GetWeakPtr()));
++    AddChildView(std::make_unique<ExtensionViewViews>(owner_->GetProfile(),
++                                                     host_.get()));
++  }
++
++  void OnHostClosed(extensions::ExtensionHost* host) {
++    if (host == host_.get()) {
++      CloseRail();
++    }
++  }
++
++  void CloseRail() {
++    closed_ = true;
++    SetVisible(false);
++    DetachHost();
++    RefreshLayout();
++  }
++
++  void DetachHost() {
++    weak_factory_.InvalidateWeakPtrs();
++    // ExtensionViewViews references the host and its WebContents.
++    if (host_) {
++      host_->set_view(nullptr);
++      RemoveAllChildViews();
++      host_.reset();
++    }
++  }
++
++  const raw_ptr<BrowserView> owner_;
++  bool closed_ = false;
++  base::ScopedObservation<extensions::ExtensionRegistry,
++                          extensions::ExtensionRegistryObserver>
++      observation_{this};
++  std::unique_ptr<extensions::ExtensionViewHost> host_;
++  base::WeakPtrFactory<OrlaAppRail> weak_factory_{this};
++};
++
++BEGIN_METADATA(OrlaAppRail)
++END_METADATA
++#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
++
+ // Overlay view that owns TopContainerView in some cases (such as during
+ // immersive fullscreen reveal).
+ class TopContainerOverlayView : public views::View {
+@@ -962,6 +1117,15 @@ BrowserView::BrowserView(BrowserWindowInterface* browser)
+   top_container_separator_->SetProperty(views::kElementIdentifierKey,
+                                         kContentsSeparatorTopEdgeElementId);
+ 
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++  if (GetIsNormalType() && !GetProfile()->IsOffTheRecord() &&
++      !GetProfile()->IsGuestSession()) {
++    if (auto* registry = extensions::ExtensionRegistry::Get(GetProfile())) {
++      AddChildView(std::make_unique<OrlaAppRail>(this, registry));
++    }
++  }
++#endif
++
+   auto multi_contents_view = std::make_unique<MultiContentsView>(
+       this, std::make_unique<MultiContentsViewDelegateImpl>(*browser_));
+   multi_contents_view_ = AddChildView(std::move(multi_contents_view));
+@@ -2037,6 +2201,10 @@ void BrowserView::OnActiveTabChanged(content::WebContents* old_contents,
+   }
+ 
+   WebContentsObserver::Observe(new_contents);
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++  // Switching from the new tab to a site may change the rail's visibility.
++  InvalidateLayout();
++#endif
+ 
+   // If |contents_web_view| already has the correct WebContents, we can save
+   // some work.  This also prevents extra events from being reported by the
+@@ -3071,6 +3239,11 @@ void BrowserView::DidFinishNavigation(
+     return;
+   }
+ 
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++  if (!navigation_handle->IsSameDocument()) {
++    InvalidateLayout();
++  }
++#endif
+   if (AppUsesUnframedMode() && !window_management_subscription_) {
+     SetWindowManagementPermissionSubscriptionForUnframedMode(
+         navigation_handle->GetWebContents());
+@@ -5217,6 +5390,17 @@ void BrowserView::AddedToWidget() {
+   layout_views.organizer_tray = organizer_tray_;
+   layout_views.toolbar = toolbar_;
+   layout_views.infobar_container = infobar_container_;
++#if BUILDFLAG(ENABLE_EXTENSIONS)
++  for (views::View* child : children()) {
++    if (auto* rail = views::AsViewClass<OrlaAppRail>(child)) {
++      layout_views.orla_rail = rail;
++      // BrowserView removes its layout manager before deleting child views.
++      layout_views.can_show_orla_rail = base::BindRepeating(
++          &OrlaAppRail::CanShow, base::Unretained(rail));
++      break;
++    }
++  }
++#endif
+   layout_views.multi_contents_view = multi_contents_view_;
+   layout_views.side_panel = side_panel_;
+   layout_views.top_container_separator = top_container_separator_;
+diff --git a/chrome/browser/ui/views/frame/layout/browser_view_layout.h b/chrome/browser/ui/views/frame/layout/browser_view_layout.h
+index c84c47a..10c2a5f 100644
+--- a/chrome/browser/ui/views/frame/layout/browser_view_layout.h
++++ b/chrome/browser/ui/views/frame/layout/browser_view_layout.h
+@@ -7,6 +7,7 @@
+ 
+ #include <memory>
+ 
++#include "base/functional/callback.h"
+ #include "base/memory/raw_ptr.h"
+ #include "chrome/browser/ui/views/frame/custom_floating_corner.h"
+ #include "ui/base/interaction/element_identifier.h"
+@@ -76,6 +77,8 @@ struct BrowserViewLayoutViews {
+   raw_ptr<OrganizerTrayView> organizer_tray = nullptr;
+   raw_ptr<views::View> toolbar = nullptr;
+   raw_ptr<InfoBarContainerView> infobar_container = nullptr;
++  raw_ptr<views::View> orla_rail = nullptr;
++  base::RepeatingCallback<bool()> can_show_orla_rail;
+   raw_ptr<MultiContentsView> multi_contents_view = nullptr;
+   raw_ptr<SidePanel> side_panel = nullptr;
+   raw_ptr<SidePanelAnimationContentView> side_panel_animation_content = nullptr;
+diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
+index 87b2cca..f38f2da 100644
+--- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
++++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
+@@ -1265,6 +1265,28 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+           vertical_tab_strip_animation.is_expanding_or_collapsing(),
+       is_origin_changing);
+ 
++  // Reserve space beside the content, after the toolbar, infobars and
++  // vertical tabs have been accounted for. Never cover a site or a dialog.
++  if (views().orla_rail) {
++    constexpr int kRailWidth = 64;
++    const auto& area = params.visual_client_area;
++    const bool show =
++        layout_data_->window_state != WindowState::kFullscreen &&
++        layout_data_->window_state != WindowState::kFullscreenWithToolbar &&
++        !horizontal_layout.has_side_panel() &&
++        area.width() >= std::max(480, horizontal_layout.min_content_width) +
++                            kRailWidth &&
++        area.height() >= 360 && views().can_show_orla_rail &&
++        views().can_show_orla_rail.Run();
++    gfx::Rect rail_bounds;
++    if (show) {
++      rail_bounds = gfx::Rect(area.x(), area.y(), kRailWidth, area.height());
++      params.InsetHorizontal(kRailWidth, /*leading=*/true);
++      InsetHorizontal(unclipped_contents_region, kRailWidth, true);
++    }
++    layout.AddChild(views().orla_rail, rail_bounds, show);
++  }
++
+   // Lay out contents container. The contents container contains the multi-
+   // contents view when multi-contents are enabled. The checks here are to
+   // force the logic to be updated when multi-contents is fully rolled-out.

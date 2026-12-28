@@ -1,0 +1,222 @@
+diff --git a/third_party/blink/renderer/platform/widget/compositing/layer_tree_view.cc b/third_party/blink/renderer/platform/widget/compositing/layer_tree_view.cc
+index cdd0b29..454de46 100644
+--- a/third_party/blink/renderer/platform/widget/compositing/layer_tree_view.cc
++++ b/third_party/blink/renderer/platform/widget/compositing/layer_tree_view.cc
+@@ -416,6 +416,28 @@ void LayerTreeView::DidCompletePageScaleAnimation(int source_frame_number) {
+   delegate_->DidCompletePageScaleAnimation();
+ }
+ 
++template <typename Callback, typename Feedback>
++void LayerTreeView::DispatchFrameCallbacks(
++    uint32_t frame_token,
++    const Feedback& feedback,
++    PendingFrameCallbacks<Callback>& pending) {
++  while (!pending.older.empty() || !pending.current.empty()) {
++    auto& batch = pending.older.empty() ? pending.current : pending.older.front();
++    DCHECK(!batch.empty());
++    if (batch.front().first > frame_token) {
++      break;
++    }
++    // Detach before running user code. It may queue another frame.
++    auto entry = batch.TakeFirst();
++    if (!pending.older.empty() && batch.empty()) {
++      pending.older.pop_front();
++    }
++    for (auto& callback : entry.second) {
++      std::move(callback).Run(feedback);
++    }
++  }
++}
++
+ void LayerTreeView::DidPresentCompositorFrame(
+     uint32_t frame_token,
+     const viz::FrameTimingDetails& frame_timing_details) {
+@@ -428,28 +450,12 @@ void LayerTreeView::DidPresentCompositorFrame(
+   if (frame_timing_details.presentation_feedback.failed()) {
+     return;
+   }
+-  while (!presentation_callbacks_.empty()) {
+-    auto front = presentation_callbacks_.begin();
+-    if (front->first > frame_token) {
+-      break;
+-    }
+-    for (auto& callback : front->second)
+-      std::move(callback).Run(frame_timing_details);
+-    presentation_callbacks_.erase(front);
+-  }
+-
++  DispatchFrameCallbacks(frame_token, frame_timing_details,
++                         presentation_callbacks_);
+ #if BUILDFLAG(IS_APPLE)
+-  while (!core_animation_error_code_callbacks_.empty()) {
+-    auto front = core_animation_error_code_callbacks_.begin();
+-    if (front->first > frame_token) {
+-      break;
+-    }
+-    for (auto& callback : front->second) {
+-      std::move(callback).Run(
+-          frame_timing_details.presentation_feedback.ca_layer_error_code);
+-    }
+-    core_animation_error_code_callbacks_.erase(front);
+-  }
++  DispatchFrameCallbacks(
++      frame_token, frame_timing_details.presentation_feedback.ca_layer_error_code,
++      core_animation_error_code_callbacks_);
+ #endif
+ }
+ 
+@@ -540,8 +546,9 @@ template <typename Callback>
+ void LayerTreeView::AddCallback(
+     uint32_t frame_token,
+     Callback callback,
+-    Deque<std::pair<uint32_t, Vector<Callback>>>& callbacks) {
++    PendingFrameCallbacks<Callback>& pending) {
+   DCHECK(delegate_);
++  auto& callbacks = pending.current;
+   if (!callbacks.empty()) {
+     auto& previous = callbacks.back();
+     uint32_t previous_frame_token = previous.first;
+@@ -551,6 +558,13 @@ void LayerTreeView::AddCallback(
+       return;
+     }
+     DCHECK_GT(frame_token, previous_frame_token);
++    // An unsuccessful presentation cannot complete these callbacks. Keep
++    // older batches in FIFO order instead of dropping work or assigning it
++    // to a different token. Rotate only when starting a distinct frame.
++    if (callbacks.size() == cc::PresentationTimeCallbackBuffer::kMaxBufferSize) {
++      pending.older.emplace_back(std::move(callbacks));
++      DCHECK(callbacks.empty());
++    }
+   }
+   Vector<Callback> new_callbacks;
+   new_callbacks.push_back(std::move(callback));
+diff --git a/third_party/blink/renderer/platform/widget/compositing/layer_tree_view.h b/third_party/blink/renderer/platform/widget/compositing/layer_tree_view.h
+index 81ff7d2..41554f0 100644
+--- a/third_party/blink/renderer/platform/widget/compositing/layer_tree_view.h
++++ b/third_party/blink/renderer/platform/widget/compositing/layer_tree_view.h
+@@ -162,10 +162,25 @@ class PLATFORM_EXPORT LayerTreeView
+       std::unique_ptr<cc::RenderFrameMetadataObserver>
+           render_frame_metadata_observer);
+ 
++  // A hidden or occluded surface may miss many presentations. Preserve
++  // each token until a successful presentation covers it. The common case
++  // reuses the current batch without allocating a queue of older batches.
++  template <typename Callback>
++  struct PendingFrameCallbacks {
++    using Batch = Deque<std::pair<uint32_t, Vector<Callback>>>;
++    Batch current;
++    Deque<Batch> older;
++  };
++
+   template <typename Callback>
+   void AddCallback(uint32_t frame_token,
+                    Callback callback,
+-                   Deque<std::pair<uint32_t, Vector<Callback>>>& callbacks);
++                   PendingFrameCallbacks<Callback>& pending);
++
++  template <typename Callback, typename Feedback>
++  static void DispatchFrameCallbacks(uint32_t frame_token,
++                                     const Feedback& feedback,
++                                     PendingFrameCallbacks<Callback>& pending);
+ 
+   scoped_refptr<scheduler::WidgetScheduler> widget_scheduler_;
+   const std::unique_ptr<cc::AnimationHost> animation_host_;
+@@ -186,15 +201,12 @@ class PLATFORM_EXPORT LayerTreeView
+   };
+   FrameSinkState frame_sink_state_ = FrameSinkState::kNoFrameSink;
+ 
+-  Deque<std::pair<
+-      uint32_t,
+-      Vector<base::OnceCallback<void(const viz::FrameTimingDetails&)>>>>
++  PendingFrameCallbacks<
++      base::OnceCallback<void(const viz::FrameTimingDetails&)>>
+       presentation_callbacks_;
+ 
+ #if BUILDFLAG(IS_APPLE)
+-  Deque<std::pair<
+-      uint32_t,
+-      Vector<base::OnceCallback<void(gfx::CALayerResult error_code)>>>>
++  PendingFrameCallbacks<base::OnceCallback<void(gfx::CALayerResult)>>
+       core_animation_error_code_callbacks_;
+ #endif
+ 
+diff --git a/third_party/blink/renderer/platform/widget/compositing/layer_tree_view_unittest.cc b/third_party/blink/renderer/platform/widget/compositing/layer_tree_view_unittest.cc
+index 61104c0..31f92ec 100644
+--- a/third_party/blink/renderer/platform/widget/compositing/layer_tree_view_unittest.cc
++++ b/third_party/blink/renderer/platform/widget/compositing/layer_tree_view_unittest.cc
+@@ -19,6 +19,7 @@
+ #include "cc/test/fake_layer_tree_frame_sink.h"
+ #include "cc/test/test_task_graph_runner.h"
+ #include "cc/trees/layer_tree_host.h"
++#include "cc/trees/presentation_time_callback_buffer.h"
+ #include "cc/trees/render_frame_metadata_observer.h"
+ #include "components/viz/test/test_context_provider.h"
+ #include "gpu/GLES2/gl2extchromium.h"
+@@ -416,6 +417,67 @@ TEST(LayerTreeViewTest, RunPresentationCallbackOnSuccess) {
+   EXPECT_EQ(callback_timestamp, success_timestamp);
+ }
+ 
++TEST(LayerTreeViewTest, DelayedPresentationsPreserveFrameOrder) {
++  base::test::TaskEnvironment task_environment;
++
++  cc::TestTaskGraphRunner test_task_graph_runner;
++  std::unique_ptr<PageScheduler> dummy_page_scheduler =
++      scheduler::CreateDummyPageScheduler();
++  StubLayerTreeViewDelegate layer_tree_view_delegate;
++  LayerTreeView layer_tree_view(
++      &layer_tree_view_delegate,
++      dummy_page_scheduler->CreateWidgetScheduler(/*delegate=*/nullptr));
++
++  layer_tree_view.Initialize(
++      cc::LayerTreeSettings(),
++      blink::scheduler::GetSingleThreadTaskRunnerForTesting(),
++      /*compositor_thread=*/nullptr, &test_task_graph_runner);
++
++  // Repeated failed feedback must neither dispatch a callback early nor
++  // lose the first token when the normal presentation buffer fills.
++  constexpr uint32_t kBatch = cc::PresentationTimeCallbackBuffer::kMaxBufferSize;
++  constexpr uint32_t kLast = 3 * kBatch + 1;
++  uint32_t dispatched = 0;
++  auto timestamp = base::TimeTicks::Now();
++  const auto present = [&](uint32_t token, bool failed) {
++    timestamp += base::Microseconds(1);
++    viz::FrameTimingDetails details;
++    details.presentation_feedback = gfx::PresentationFeedback(
++        timestamp, base::TimeDelta(),
++        failed ? gfx::PresentationFeedback::kFailure : 0);
++    layer_tree_view.DidPresentCompositorFrame(token, details);
++  };
++
++  for (uint32_t token = 1; token <= kLast; ++token) {
++    for (uint32_t n = 0; n < 2; ++n) {
++      layer_tree_view.AddPresentationCallback(
++          token, base::BindLambdaForTesting(
++                     [&, token, n](const viz::FrameTimingDetails& details) {
++                       EXPECT_EQ(dispatched, 2 * (token - 1) + n);
++                       EXPECT_EQ(timestamp,
++                                 details.presentation_feedback.timestamp);
++                       EXPECT_FALSE(details.presentation_feedback.failed());
++                       ++dispatched;
++                     }));
++    }
++    if (token <= kBatch + 1) {
++      present(token, true);
++    }
++  }
++
++  EXPECT_EQ(0u, dispatched);
++  present(kBatch + 1, false);
++  EXPECT_EQ(2 * (kBatch + 1), dispatched);
++  present(kBatch + 1, false);
++  EXPECT_EQ(2 * (kBatch + 1), dispatched);
++  present(2 * kBatch + 1, true);
++  EXPECT_EQ(2 * (kBatch + 1), dispatched);
++  present(2 * kBatch + 1, false);
++  EXPECT_EQ(2 * (2 * kBatch + 1), dispatched);
++  present(kLast + 1, false);
++  EXPECT_EQ(2 * kLast, dispatched);
++}
++
+ class LayerTreeViewDelegateChangeTest : public testing::Test {
+  public:
+   LayerTreeViewDelegateChangeTest()

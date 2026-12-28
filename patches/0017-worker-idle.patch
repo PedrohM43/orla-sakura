@@ -1,0 +1,131 @@
+diff --git a/third_party/blink/renderer/modules/service_worker/service_worker_event_queue.cc b/third_party/blink/renderer/modules/service_worker/service_worker_event_queue.cc
+index 4fc9f8e..2f71e4b 100644
+--- a/third_party/blink/renderer/modules/service_worker/service_worker_event_queue.cc
++++ b/third_party/blink/renderer/modules/service_worker/service_worker_event_queue.cc
+@@ -171,8 +171,13 @@ ServiceWorkerEventQueue::CreateStayAwakeToken() {
+ void ServiceWorkerEventQueue::SetIdleDelay(base::TimeDelta idle_delay) {
+   idle_delay_ = idle_delay;
+ 
+-  if (HasInflightEvent())
++  // ResetIdleTimeout() clears the start time. This also happens when the
++  // browser adds a keepalive without dispatching an event. There is then no
++  // timer to reschedule, even if the queue is started and otherwise empty.
++  // OnNoInflightEvent() will use the latest delay when idle timing resumes.
++  if (HasInflightEvent() || last_no_inflight_event_time_.is_null()) {
+     return;
++  }
+ 
+   if (did_idle_timeout()) {
+     // The idle callback has already been called. It should not be called again
+diff --git a/third_party/blink/renderer/modules/service_worker/service_worker_event_queue_test.cc b/third_party/blink/renderer/modules/service_worker/service_worker_event_queue_test.cc
+index b815479..f101781 100644
+--- a/third_party/blink/renderer/modules/service_worker/service_worker_event_queue_test.cc
++++ b/third_party/blink/renderer/modules/service_worker/service_worker_event_queue_test.cc
+@@ -143,6 +143,107 @@ class ServiceWorkerEventQueueTest : public testing::Test {
+       task_runner_context_;
+ };
+ 
++TEST_F(ServiceWorkerEventQueueTest, SetIdleDelayBeforeStart) {
++  bool is_idle = false;
++  ServiceWorkerEventQueue queue(CreateReceiverWithCalledFlag(&is_idle),
++                                task_runner(),
++                                task_runner()->GetMockTickClock());
++  queue.SetIdleDelay(base::Seconds(1));
++  task_runner()->FastForwardBy(base::Seconds(2));
++  EXPECT_FALSE(is_idle);
++  queue.SetIdleDelay(base::Seconds(3));
++  queue.Start();
++  task_runner()->FastForwardBy(base::Seconds(2));
++  EXPECT_FALSE(is_idle);
++  task_runner()->FastForwardBy(base::Seconds(1));
++  EXPECT_TRUE(is_idle);
++}
++
++TEST_F(ServiceWorkerEventQueueTest, ZeroDelayBeforeStartKeepsQueuedEvent) {
++  bool is_idle = false;
++  ServiceWorkerEventQueue queue(CreateReceiverWithCalledFlag(&is_idle),
++                                task_runner(),
++                                task_runner()->GetMockTickClock());
++  MockEvent event;
++  event.EnqueueTo(&queue);
++  queue.SetIdleDelay(base::TimeDelta());
++  task_runner()->RunUntilIdle();
++  EXPECT_FALSE(event.Started());
++  EXPECT_FALSE(is_idle);
++  queue.Start();
++  task_runner()->RunUntilIdle();
++  EXPECT_TRUE(event.Started());
++  EXPECT_FALSE(is_idle);
++  queue.EndEvent(event.event_id());
++  task_runner()->RunUntilIdle();
++  EXPECT_TRUE(is_idle);
++}
++
++TEST_F(ServiceWorkerEventQueueTest, IdleDelayDuringSynchronousCompletion) {
++  bool is_idle = false;
++  ServiceWorkerEventQueue queue(CreateReceiverWithCalledFlag(&is_idle),
++                                task_runner(),
++                                task_runner()->GetMockTickClock());
++  queue.Start();
++  queue.EnqueueNormal(
++      queue.NextEventId(),
++      BindOnce(
++          [](ServiceWorkerEventQueue* queue, int event_id) {
++            queue->EndEvent(event_id);
++            queue->SetIdleDelay(base::Seconds(2));
++          },
++          Unretained(&queue)),
++      base::DoNothing(), std::nullopt);
++  task_runner()->FastForwardBy(base::Seconds(1));
++  EXPECT_FALSE(is_idle);
++  task_runner()->FastForwardBy(base::Seconds(1));
++  EXPECT_TRUE(is_idle);
++}
++
++TEST_F(ServiceWorkerEventQueueTest, KeepAliveDefersIdleDelayChange) {
++  bool is_idle = false;
++  ServiceWorkerEventQueue queue(CreateReceiverWithCalledFlag(&is_idle),
++                                task_runner(),
++                                task_runner()->GetMockTickClock());
++  queue.Start();
++  queue.SetIdleDelay(base::Seconds(1));
++  // AddKeepAlive cancels the idle interval without queuing an event.
++  queue.ResetIdleTimeout();
++  queue.SetIdleDelay(base::Seconds(2));
++  task_runner()->FastForwardBy(base::Seconds(4));
++  EXPECT_FALSE(is_idle);
++  queue.SetIdleDelay(base::Seconds(3));
++  // ClearKeepAlive restarts the idle interval from the release time.
++  queue.ResetIdleTimeout();
++  queue.CheckEventQueue();
++  task_runner()->FastForwardBy(base::Seconds(2));
++  EXPECT_FALSE(is_idle);
++  task_runner()->FastForwardBy(base::Seconds(1));
++  EXPECT_TRUE(is_idle);
++}
++
++TEST_F(ServiceWorkerEventQueueTest, ZeroDelayWaitsForKeepAliveRelease) {
++  bool is_idle = false;
++  ServiceWorkerEventQueue queue(CreateReceiverWithCalledFlag(&is_idle),
++                                task_runner(),
++                                task_runner()->GetMockTickClock());
++  queue.Start();
++  queue.ResetIdleTimeout();
++  queue.SetIdleDelay(base::TimeDelta());
++  task_runner()->RunUntilIdle();
++  EXPECT_FALSE(is_idle);
++  EXPECT_FALSE(queue.did_idle_timeout());
++  queue.ResetIdleTimeout();
++  queue.CheckEventQueue();
++  task_runner()->RunUntilIdle();
++  EXPECT_TRUE(is_idle);
++  EXPECT_TRUE(queue.did_idle_timeout());
++  is_idle = false;
++  queue.SetIdleDelay(base::TimeDelta());
++  task_runner()->RunUntilIdle();
++  EXPECT_FALSE(is_idle);
++}
++
+ TEST_F(ServiceWorkerEventQueueTest, IdleTimer) {
+   const base::TimeDelta kIdleInterval =
+       base::Seconds(mojom::blink::kServiceWorkerDefaultIdleDelayInSeconds);

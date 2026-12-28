@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Comece aqui · Orla</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/mark.svg" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --paper: #100e18;
+        --ink: #fcf9ff;
+        --mute: #d2cbde;
+        --lilac: #dbb8ff;
+        --line: #ffffff21;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.55 "Segoe UI",
+          system-ui,
+          sans-serif;
+      }
+      header,
+      main,
+      footer {
+        width: min(1120px, 92%);
+        margin: auto;
+      }
+      header {
+        padding: 24px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      header b {
+        display: flex;
+        align-items: center;
+        font-size: 25px;
+        letter-spacing: -0.045em;
+        gap: 10px;
+      }
+      header img {
+        width: 36px;
+        height: 36px;
+      }
+      header span {
+        font-size: 14px;
+        color: var(--mute);
+        text-align: end;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      figure,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        text-wrap: balance;
+        line-height: 1.1;
+      }
+      h2 {
+        font-size: clamp(23px, 2.5vw, 30px);
+        letter-spacing: -0.04em;
+        font-weight: 620;
+      }
+      h3 {
+        font-size: 18px;
+        font-weight: 620;
+      }
+      p {
+        color: var(--mute);
+        max-width: 65ch;
+      }
+      b,
+      strong {
+        color: var(--ink);
+        font-weight: 630;
+      }
+      code,
+      kbd {
+        font:
+          0.91em/1.5 "Cascadia Mono",
+          Consolas,
+          ui-monospace,
+          monospace;
+        color: #f0dfff;
+      }
+      code {
+        overflow-wrap: anywhere;
+      }
+      kbd {
+        display: inline-block;
+        padding: 3px 8px;
+        border: 1px solid #d4b5ef4d;
+        background: #241e32;
+        border-radius: 7px;
+        white-space: nowrap;
+        box-shadow: 0 2px 0 #06050d;
+      }
+      article {
+        border-radius: 24px;
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        box-shadow: inset 0 0 0 1px var(--line);
+        background: #1e122a;
+        min-height: clamp(375px, 35vw, 438px);
+        display: flex;
+        justify-content: center;
+        flex-direction: column;
+        padding: clamp(30px, 5vw, 68px);
+      }
+      article .view,
+      article::after {
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+      }
+      article .view {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 67% 25%;
+        display: none;
+      }
+      article::after {
+        content: "";
+        z-index: -1;
+        background: linear-gradient(
+          90deg,
+          #0d071add 0%,
+          #130b2477 45%,
+          #10071b07 76%
+        );
+      }
+      article h1 {
+        font-weight: 660;
+        font-size: clamp(40px, 5.4vw, 68px);
+        line-height: 1.03;
+        letter-spacing: -0.055em;
+      }
+      article p {
+        color: white;
+        text-shadow: 0 1px 5px #0e0a21;
+        font-size: clamp(16px, 1.4vw, 19px);
+        max-width: min(29em, 58%);
+        margin: 16px 0 26px;
+      }
+      article small {
+        display: block;
+        color: #fff;
+        font-size: 13px;
+        margin: 11px 0 0;
+      }
+      input {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        clip-path: inset(50%);
+      }
+      #dia:checked ~ .sakura,
+      #noite:checked ~ .luar {
+        display: block;
+      }
+      .switch {
+        display: flex;
+        gap: 3px;
+        padding: 4px;
+        border: 1px solid #fff4;
+        background: #120b23c9;
+        border-radius: 40px;
+        width: max-content;
+      }
+      label {
+        cursor: pointer;
+        font-weight: 540;
+        padding: 8px 20px;
+        font-size: 14px;
+        border-radius: 32px;
+      }
+      label:hover {
+        background: #fffaee26;
+      }
+      #dia:checked ~ .switch [for="dia"],
+      #noite:checked ~ .switch [for="noite"] {
+        background: #f2e5ff;
+        color: #2a123d;
+      }
+      #dia:focus-visible ~ .switch [for="dia"],
+      #noite:focus-visible ~ .switch [for="noite"],
+      summary:focus-visible {
+        outline: 3px solid #f5c8ff;
+        outline-offset: 4px;
+      }
+      .start {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 40px;
+        row-gap: 14px;
+        padding: 30px clamp(0px, 2vw, 24px);
+        align-items: start;
+        border-bottom: 1px solid var(--line);
+      }
+      .start h2,
+      .start aside {
+        grid-column: 1/-1;
+      }
+      .start h3 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 10px 0;
+      }
+      svg {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+        fill: none;
+        stroke: var(--lilac);
+        stroke-width: 1.65;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      aside {
+        font-size: 14px;
+        color: #ffddbc;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        line-height: 1.5;
+        margin-top: 4px;
+      }
+      aside svg {
+        width: 19px;
+        stroke: currentColor;
+      }
+      .columns {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: clamp(24px, 7vw, 94px);
+        padding: 40px clamp(0px, 2vw, 24px);
+      }
+      details {
+        border-bottom: 1px solid var(--line);
+        padding: 18px 0;
+      }
+      summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        cursor: pointer;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary:after {
+        content: "+";
+        font-size: 22px;
+        margin-left: auto;
+        color: var(--lilac);
+        font-weight: 400;
+      }
+      details[open] summary:after {
+        content: "−";
+      }
+      summary:hover {
+        color: var(--lilac);
+      }
+      details p {
+        padding: 9px 4px 0 35px;
+      }
+      dl {
+        margin-top: 10px;
+      }
+      dl div {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        justify-content: space-between;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      dt {
+        color: var(--mute);
+      }
+      dd {
+        text-align: end;
+      }
+      .note {
+        font-size: 14px;
+        padding-top: 19px;
+      }
+      footer {
+        padding: 20px clamp(0px, 2vw, 24px) 42px;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+        color: var(--mute);
+      }
+      @media (max-width: 810px) {
+        .columns {
+          grid-template-columns: 1fr;
+        }
+        article {
+          min-height: 328px;
+        }
+        article p {
+          max-width: 59%;
+          margin: 14px 0 20px;
+        }
+      }
+      @media (max-width: 620px) {
+        header {
+          padding: 15px 0;
+        }
+        header b {
+          font-size: 22px;
+        }
+        header span {
+          font-size: 12px;
+        }
+        article {
+          padding: 24px 20px;
+          min-height: 450px;
+          justify-content: flex-end;
+          border-radius: 18px;
+        }
+        article .view {
+          object-position: 85% 30%;
+        }
+        article::after {
+          background: linear-gradient(
+            0deg,
+            #10071b 0%,
+            #10071bce 27%,
+            #10071b00 79%
+          );
+        }
+        article h1 {
+          font-size: clamp(32px, 9.2vw, 49px);
+        }
+        article p {
+          max-width: 32ch;
+          margin: 12px 0 16px;
+        }
+        .start {
+          grid-template-columns: 1fr;
+          padding: 25px 4px;
+        }
+        .columns {
+          padding: 28px 4px;
+          gap: 32px;
+        }
+        details p {
+          padding-left: 0;
+        }
+        summary {
+          font-size: 17px;
+        }
+        dl div {
+          flex-wrap: wrap;
+        }
+      }
+      @media print {
+        :root {
+          --paper: white;
+          --ink: black;
+          --mute: #313138;
+          --lilac: #472565;
+          --line: #ddd;
+        }
+        header,
+        main,
+        footer {
+          width: 100%;
+        }
+        body {
+          font-size: 11pt;
+        }
+        article,
+        article small,
+        article p {
+          min-height: 0;
+          color: black;
+          background: none;
+          text-shadow: none;
+          padding: 0;
+        }
+        article h1 {
+          font-size: 25pt;
+        }
+        article p {
+          max-width: none;
+        }
+        article::after,
+        .switch,
+        article .view,
+        article small,
+        input {
+          display: none !important;
+        }
+        details::details-content {
+          display: block;
+          content-visibility: visible;
+        }
+        details {
+          break-inside: avoid;
+        }
+        summary:after {
+          display: none;
+        }
+        code,
+        kbd,
+        aside {
+          color: inherit;
+          box-shadow: none;
+          background: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b><img src="../assets/mark.svg" alt="" />Orla</b
+      ><span>Guia rápido · 0.1.0</span>
+    </header>
+    <main>
+      <article aria-label="Prévia das paisagens do Orla">
+        <input type="radio" name="paisagem" id="dia" checked />
+        <input type="radio" name="paisagem" id="noite" />
+        <img
+          class="view sakura"
+          src="../assets/sakura.png"
+          alt="Sakura, cidade ao pôr do sol"
+        />
+        <img
+          class="view luar"
+          src="../assets/luar.png"
+          alt="Luar, versão noturna da paisagem"
+        />
+        <h1>Sua primeira aba</h1>
+        <p>
+          Escolha uma paisagem, deixe o WhatsApp ao lado do site que está lendo
+          e abra o Muse pela estrela violeta.
+        </p>
+        <div class="switch">
+          <label for="dia">Sakura</label><label for="noite">Luar</label>
+        </div>
+        <small
+          >Aqui você testa o visual. No Orla, use as setas no canto inferior
+          esquerdo.</small
+        >
+      </article>
+      <section class="start">
+        <h2>Como abrir o navegador</h2>
+        <div>
+          <h3>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 5l18-2v18L3 19ZM11 4v16M3 12h18" /></svg
+            >Windows
+          </h3>
+          <p>
+            Extraia todo o ZIP em uma pasta sem vírgulas no caminho. Dentro de
+            <code>Orla</code>, abra <strong>Orla.exe</strong>. Mantenha
+            <code>runtime</code> e <code>extension</code> ao lado dele.
+          </p>
+        </div>
+        <div>
+          <h3>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="3" />
+              <path d="m6 9 3 3-3 3m7 0h4" /></svg
+            >Linux
+          </h3>
+          <p>
+            Extraia o <code>.tar.gz</code>. Abra o terminal na pasta
+            <code>Orla</code> ou <code>Orla-fork</code> e execute
+            <strong><code>./Orla</code></strong> na sessão gráfica com sua
+            conta de usuário comum.
+          </p>
+        </div>
+        <aside>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3 3 7v5q0 6 9 10 9-4 9-10V7Zm0 5v5m0 3v.2" /></svg
+          ><span
+            >Edição de avaliação sem assinatura de distribuição. Use dados de
+            teste e não salve senhas reais.</span
+          >
+        </aside>
+      </section>
+      <div class="columns">
+        <section>
+          <h2>Monte a sua barra</h2>
+          <p class="note">
+            Se o Chromium perguntar <b>“Você quis modificar esta página?”</b>,
+            confira se a extensão indicada é <b>Orla</b>. Escolha <b>Manter
+            assim</b> se quiser usar a nova aba do Orla. Para restaurar a
+            anterior, escolha <b>Mudar para configuração anterior</b>.
+          </p>
+          <details open>
+            <summary>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="3" width="20" height="18" rx="3" />
+                <path d="M9 3v18M5.5 8v.1m0 4v.1" /></svg
+              >WhatsApp e redes sociais
+            </summary>
+            <p>
+              Na nova aba, clique em <b>+</b> na coluna esquerda e escolha
+              <b>Manter barra ao navegar</b>. A opção vale para a janela atual.
+              O outro <b>+</b>, abaixo da busca, adiciona atalhos à página
+              inicial.
+            </p>
+            <p>
+              Com o foco na barra, use <b>↑</b> e <b>↓</b> para escolher um
+              aplicativo. <b>Home</b> e <b>End</b> vão às extremidades.
+              Pressione <b>Enter</b> para abrir.
+            </p>
+            <p>
+              Em um site, clique no ícone do <b>WhatsApp</b> para abrir a
+              divisão. Clique outra vez para desfazê-la. O app continua em uma
+              aba. Com <b>Ctrl + clique</b>, ele abre direto em aba comum.
+            </p>
+            <p>
+              O login acontece no próprio site. Retirar o ícone da barra mantém
+              a conta conectada. Para encerrar a sessão, saia pelo serviço.
+            </p>
+          </details>
+          <details>
+            <summary>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M7 12h10m-5-5v10" /></svg
+              >Adicionar ou reorganizar apps
+            </summary>
+            <p>
+              Clique com o botão direito em um ícone ou use o <b>+</b> lateral.
+              Informe um nome e um endereço HTTPS. Se o site já estiver aberto,
+              use <b>Usar site aberto</b> para preencher só o endereço
+              principal.
+            </p>
+            <p>
+              Confira o destino e clique em <b>Adicionar à barra</b>. Use as
+              setas para mover um ícone e a lixeira para removê-lo. Se a divisão
+              não estiver disponível, o app abre em uma aba.
+            </p>
+          </details>
+          <details>
+            <summary>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  stroke="none"
+                  d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0"
+                  style="color: var(--lilac)"
+                /></svg
+              >Conversar com o Muse
+            </summary>
+            <p>
+              Abra a estrela violeta. Digite uma pergunta ou escolha
+              <b>Resumir esta página</b> ou <b>Organizar minhas abas</b>. A
+              prévia é preparada no computador. Confira se há dados privados no
+              texto.
+            </p>
+            <p>
+              <b>Copiar e abrir o Muse</b> copia o rascunho e abre muse.ai. O
+              envio depende de você colar a pergunta e confirmar no site. A
+              cópia pode ficar no histórico da área de transferência.
+            </p>
+            <p>
+              Para respostas dentro do painel, a opção <b>API</b> requer o
+              auxiliar e uma chave própria da Meta.
+              <b>Enviar à Meta</b> transmite a prévia e pode gerar cobrança.
+              Consulte <code>docs/MUSE.md</code> antes de ativar.
+            </p>
+          </details>
+          <details>
+            <summary>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21v-2q0-5 8-5t8 5v2" /></svg
+              >Separar trabalho, estudo e uso pessoal
+            </summary>
+            <p>
+              O iniciador padrão abre o perfil pessoal. No Windows, use
+              <code>Orla - trabalho.cmd</code> ou
+              <code>Orla - estudo.cmd</code>. No Linux, use
+              <code>./Orla trabalho</code> ou <code>./Orla estudo</code>.
+            </p>
+            <p>
+              Cada perfil tem seus próprios favoritos, histórico e logins. No
+              primeiro uso, o perfil de trabalho traz as abas na vertical. Para
+              mudar a posição, use o menu da faixa de abas.
+            </p>
+            <p>
+              No Linux, as duas edições usam a mesma pasta de perfis. Feche
+              uma antes de iniciar a outra e use perfis de teste diferentes.
+            </p>
+          </details>
+        </section>
+        <section>
+          <h2>Atalhos do teclado</h2>
+          <dl>
+            <div>
+              <dt>Painel de abas</dt>
+              <dd><kbd>Alt + Shift + O</kbd></dd>
+            </div>
+            <div>
+              <dt>Muse</dt>
+              <dd><kbd>Alt + Shift + M</kbd></dd>
+            </div>
+            <div>
+              <dt>Modo de leitura</dt>
+              <dd><kbd>Alt + Shift + L</kbd></dd>
+            </div>
+            <div>
+              <dt>Comandos na nova aba</dt>
+              <dd><kbd>Ctrl + K</kbd></dd>
+            </div>
+            <div>
+              <dt>Sair da leitura</dt>
+              <dd><kbd>Esc</kbd></dd>
+            </div>
+          </dl>
+          <p class="note">
+            Se o sistema já usa uma combinação, ajuste os atalhos da extensão no
+            navegador. Para trocar a paisagem, os comandos e os gestos, abra
+            <b>Personalizar</b> sobre a imagem da nova aba. O botão
+            <b>Personalizar o Chromium</b> no rodapé, quando aparece, abre
+            as opções do próprio Chromium.
+          </p>
+        </section>
+      </div>
+    </main>
+    <footer>
+      Este guia funciona offline. Os serviços da barra precisam de internet.
+      Consulte <code>README.md</code> para ver os recursos e
+      <code>docs/RESULTADOS.md</code> para conhecer os limites dos testes.
+    </footer>
+  </body>
+</html>

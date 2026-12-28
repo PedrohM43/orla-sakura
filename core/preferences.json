@@ -1,0 +1,45 @@
+{
+  "profile": {
+    "name": "Pessoal",
+    "cookie_controls_mode": 1,
+    "password_manager_enabled": false,
+    "default_content_setting_values": {
+      "notifications": 2,
+      "mixed_script": 2
+    }
+  },
+  "vertical_tabs": {
+    "enabled": false,
+    "enabled_first_time": true,
+    "uncollapsed_width": 214
+  },
+  "side_panel": {
+    "is_right_aligned": false
+  },
+  "https_only_mode_enabled": true,
+  "credentials_enable_service": false,
+  "net": {
+    "network_prediction_options": 2
+  },
+  "search": {
+    "suggest_enabled": false
+  },
+  "enable_do_not_track": true,
+  "extensions": { "theme": {"id": "user_color_theme_id"} },
+  "translate": {
+    "enabled": false
+  },
+  "browser": {
+    "check_default_browser": false,
+    "theme": { "color_scheme2": 2, "user_color2": -6662698 }
+  },
+  "session": {
+    "restore_on_startup": 5
+  },
+  "safebrowsing": {
+    "extended_reporting_enabled": false
+  },
+  "autofill": {
+    "credit_card_enabled": false
+  }
+}

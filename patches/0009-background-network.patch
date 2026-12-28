@@ -1,0 +1,66 @@
+diff --git a/components/component_updater/component_updater_service.cc b/components/component_updater/component_updater_service.cc
+index cfc5df6f..89506efd 100644
+--- a/components/component_updater/component_updater_service.cc
++++ b/components/component_updater/component_updater_service.cc
+@@ -15,6 +15,7 @@
+ #include <vector>
+ 
+ #include "base/check.h"
++#include "base/command_line.h"
+ #include "base/files/file_path.h"
+ #include "base/functional/bind.h"
+ #include "base/functional/callback.h"
+@@ -183,6 +184,12 @@
+     VLOG(1) << "CrxUpdateService update checks are disabled";
+     return;
+   }
++  // Orla opts out of scheduled polls. Keep explicit on-demand checks and
++  // component signature and installation verification intact.
++  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
++          "disable-background-networking")) {
++    return;
++  }
+   VLOG(1) << "CrxUpdateService starting up. "
+           << "First update attempt will take place in "
+           << config_->InitialDelay() << " seconds. "
+diff --git a/components/network_time/network_time_tracker.cc b/components/network_time/network_time_tracker.cc
+index f3db3a03..3c2cd31e 100644
+--- a/components/network_time/network_time_tracker.cc
++++ b/components/network_time/network_time_tracker.cc
+@@ -115,7 +115,9 @@
+ };
+ constexpr base::FeatureParam<NetworkTimeTracker::FetchBehavior> kFetchBehavior{
+     &kNetworkTimeServiceQuerying, "FetchBehavior",
+-    NetworkTimeTracker::FETCHES_IN_BACKGROUND_AND_ON_DEMAND,
++    // Retain on-demand clock checks (for example, a certificate error)
++    // without polling the network time service in the background.
++    NetworkTimeTracker::FETCHES_ON_DEMAND_ONLY,
+     &kFetchBehaviorOptions};
+ 
+ // Number of time measurements performed in a given network time calculation.
+diff --git a/components/omnibox/browser/aim_eligibility_service_features.cc b/components/omnibox/browser/aim_eligibility_service_features.cc
+index c23cef89..d3ebd25d 100644
+--- a/components/omnibox/browser/aim_eligibility_service_features.cc
++++ b/components/omnibox/browser/aim_eligibility_service_features.cc
+@@ -8,9 +8,10 @@
+ 
+ namespace omnibox {
+ 
+-BASE_FEATURE(kAimEnabled, base::FEATURE_ENABLED_BY_DEFAULT);
++// The local Muse panel is independent of Google's server-side AI Mode.
++BASE_FEATURE(kAimEnabled, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+-BASE_FEATURE(kAimServerEligibilityEnabled, base::FEATURE_ENABLED_BY_DEFAULT);
++BASE_FEATURE(kAimServerEligibilityEnabled, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kAimCoBrowseEligibilityCheckEnabled,
+              base::FEATURE_ENABLED_BY_DEFAULT);
+@@ -36,7 +37,7 @@
+              base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kAimServerRequestOnStartupEnabled,
+-             base::FEATURE_ENABLED_BY_DEFAULT);
++             base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kAimStartupRequestDelayedUntilNetworkAvailableEnabled,
+              base::FEATURE_DISABLED_BY_DEFAULT);

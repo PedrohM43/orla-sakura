@@ -1,0 +1,7 @@
+{
+ "version":"159.0.8154.112",
+ "commit":"320e043c27115e490236803d38a3bac84239eff5",
+ "repo":"https://chromium.googlesource.com/chromium/src.git",
+ "archive":"https://storage.googleapis.com/chromium-browser-official/chromium-159.0.8154.112.tar.xz",
+ "sha256":"10e4991b2c524301fa4979ac2cb9af9fc60a5e4da99050bd092e8336e35ad992"
+}

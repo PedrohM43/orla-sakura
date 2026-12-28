@@ -1,0 +1,13 @@
+# Preserve the byte layout used by the Orla 0.1.0 reproducibility tests.
+* text=auto eol=lf
+/core/windows.json -text
+/extensions/model/en-pt.json -text
+*.png binary
+*.ico binary
+*.gz binary
+
+# Separate supporting files from the code in the GitHub language overview.
+/.github/** linguist-documentation
+/docs/licenses/** linguist-vendored
+/extensions/model/** linguist-vendored
+/shields/lists/** linguist-vendored

@@ -1,0 +1,10 @@
+.cache/
+dist/
+node_modules/
+target/
+release/
+artifacts/
+*.log
+__pycache__/
+*.pem
+*.key

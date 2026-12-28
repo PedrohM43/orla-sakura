@@ -1,0 +1,36 @@
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+index 1289acea..c512409e 100644
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -7786,6 +7786,31 @@ bool ChromeContentBrowserClient::HandleWebUI(
+     content::BrowserContext* browser_context) {
+   CHECK(browser_context, base::NotFatalUntil::M163);
+ 
++#if BUILDFLAG(ENABLE_EXTENSIONS_CORE) && !BUILDFLAG(IS_ANDROID)
++  // Only route a small fixed set of internal URLs. Do not proxy arbitrary
++  // paths, query strings or fragments into the extension, or grant WebUI APIs.
++  if (browser_context && url->SchemeIs(content::kChromeUIScheme) &&
++      url->host() == "orla" && !browser_context->IsOffTheRecord()) {
++    constexpr char kOrlaId[] = "fnhkbhnpccokhpiiemdoolfeiamefcbh";
++    const auto* registry = extensions::ExtensionRegistry::Get(browser_context);
++    const auto* orla =
++        registry ? registry->enabled_extensions().GetByID(kOrlaId) : nullptr;
++    if (!orla) {
++      return false;
++    }
++    if (url->spec() == "chrome://orla/") {
++      *url = orla->GetResourceURL("index.html");
++    } else if (url->spec() == "chrome://orla/privacy") {
++      *url = orla->GetResourceURL("index.html").Resolve("#privacy");
++    } else if (url->spec() == "chrome://orla/settings") {
++      *url = orla->GetResourceURL("index.html").Resolve("#options");
++    } else {
++      return false;
++    }
++    return true;
++  }
++#endif
++
+   // Rewrite chrome://omnibox to chrome://omnibox-internals, keeping the path,
+   // query, and fragment. This must happen before the internal debug pages check
+   // below. HandleWebUIReverse() makes the new URL the displayed one.

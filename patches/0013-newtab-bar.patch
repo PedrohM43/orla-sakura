@@ -1,0 +1,36 @@
+diff --git a/chrome/browser/new_tab_page/one_google_bar/one_google_bar_loader_impl.cc b/chrome/browser/new_tab_page/one_google_bar/one_google_bar_loader_impl.cc
+index a94cd5e..883417f 100644
+--- a/chrome/browser/new_tab_page/one_google_bar/one_google_bar_loader_impl.cc
++++ b/chrome/browser/new_tab_page/one_google_bar/one_google_bar_loader_impl.cc
+@@ -13,8 +13,10 @@
+ #include "base/functional/bind.h"
+ #include "base/functional/callback.h"
+ #include "base/json/json_reader.h"
++#include "base/location.h"
+ #include "base/strings/escape.h"
+ #include "base/strings/string_util.h"
++#include "base/task/sequenced_task_runner.h"
+ #include "base/values.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/new_tab_page/one_google_bar/one_google_bar_data.h"
+@@ -293,6 +295,20 @@ OneGoogleBarLoaderImpl::~OneGoogleBarLoaderImpl() = default;
+ void OneGoogleBarLoaderImpl::Load(OneGoogleCallback callback) {
+   callbacks_.push_back(std::move(callback));
+ 
++  // A startup race may briefly create Chromium's built-in new tab before
++  // Orla's page takes over. Complete the request without fetching the Google
++  // bar or reusing a cached account-specific response. The service owns this
++  // loader, so keep the original lifetime and asynchronous callback contract.
++  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
++          "disable-background-networking")) {
++    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
++        FROM_HERE,
++        base::BindOnce(&OneGoogleBarLoaderImpl::Respond,
++                       weak_ptr_factory_.GetWeakPtr(), Status::FATAL_ERROR,
++                       std::optional<OneGoogleBarData>()));
++    return;
++  }
++
+   // Note: If there is an ongoing request, abandon it. It's possible that
+   // something has changed in the meantime (e.g. signin state) that would make
+   // the result obsolete.

@@ -1,0 +1,3 @@
+# Listas embarcadas
+
+The EasyList authors (https://easylist.to/). EasyList (ads) e EasyPrivacy (privacy), obtidas de https://easylist.to/easylist/easylist.txt e https://easylist.to/easylist/easyprivacy.txt. Veja o cabeçalho dos arquivos para revisão e data. Redistribuídas sob [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) conforme a [licença](https://easylist.to/pages/licence.html). As listas JSON derivadas mantêm essa licença. Alterações feitas pelo compilador local incluem filtragem de sintaxe, agrupamento de domínios, remoção de duplicatas e tradução para regras de rede do Chromium.

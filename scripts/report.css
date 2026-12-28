@@ -1,0 +1,59 @@
+* { box-sizing:border-box }
+:root { color-scheme:dark; font:16px/1.55 "Segoe UI",system-ui,sans-serif; background:#100e18; color:#faf7ff }
+body { margin:0; background:radial-gradient(ellipse 60% 480px at 74% 0,#39204480,transparent) }
+main { max-width:1000px; padding:36px 32px 64px; margin:auto }
+header, .head b { display:flex; justify-content:space-between; align-items:center; gap:10px }
+.head b { font-size:25px; letter-spacing:-.7px }
+.head svg { width:37px;height:37px }
+.head span { text-align:right; font-size:13px; line-height:1.4; color:#c5bdcf }
+h1,h2,h3 { margin:0; line-height:1.12; font-weight:630 }
+h1 { font-size:clamp(36px,6vw,68px); margin-top:40px; letter-spacing:-.05em }
+h2 { font-size:clamp(23px,3vw,30px); margin-bottom:22px; letter-spacing:-.035em }
+h3 { font-size:21px }
+p { max-width:75ch; color:#cac3d8; margin:13px 0 }
+.lead { font-size:18px; max-width:64ch }
+a { color:#e7bdff; text-underline-offset:4px; text-decoration-color:#986aac }
+a:hover { color:white }
+kbd { border:1px solid #ffffff2d; padding:2px 5px; border-radius:5px; font-size:14px; color:white; white-space:nowrap }
+nav { display:flex; flex-wrap:wrap; gap:2px 20px; border-block:1px solid #ffffff1c; padding:5px 0; margin-top:22px }
+nav a { display:inline-flex; align-items:center; min-height:36px; font-size:15px; font-weight:550; text-decoration:none }
+nav a:hover { text-decoration:underline }
+a:focus-visible { outline:2px solid #efd2ff; outline-offset:3px; border-radius:3px }
+section[id], #inicio { scroll-margin-top:16px }
+section:target { border-color:#cf9fea }
+section:target > h2 { color:#f1ccff }
+.end a { display:block; width:fit-content; margin-top:12px }
+.gallery { margin-top:26px }
+.gallery input { position:absolute; width:1px; height:1px; opacity:0 }
+.gallery .switch { display:flex; gap:4px; flex-wrap:wrap; margin:0 0 13px }
+.gallery label { border-radius:9px; cursor:pointer; padding:7px 14px; color:#e7d8f2; font-size:14px }
+figcaption { margin:10px 0 18px; font-size:14px; color:#cec4dd }
+figure { margin:0; display:none }
+figure img { display:block; width:100%; height:auto; border:1px solid #ffffff26; border-radius:14px }
+section, .end { margin-top:36px; border-top:1px solid #ffffff23; padding-top:32px }
+.platforms { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+article { background:#1c1827; padding:21px; border:1px solid #ffffff1f; border-radius:16px }
+article p { color:#c8bed5; margin:7px 0 2px }
+article p+p { margin-top:20px }
+article b { font-weight:500 }
+header strong { font-size:23px; color:#e3b8ff; letter-spacing:-.03em }
+.pass { color:#84e9bc }
+.attention { color:#ffc27d }
+footer { margin-top:18px; color:#bab2c7; font-size:14px }
+progress { display:block; appearance:none; width:100%; height:10px; margin-top:10px; background:#392e47; border-radius:10px; overflow:hidden }
+progress::-webkit-progress-bar { background:#392e47 }
+progress::-webkit-progress-value { background:linear-gradient(90deg,#9566ed,#f5aee0) }
+progress::-moz-progress-bar { background:#c58bed }
+ul { list-style:none; padding:0; display:grid; gap:0 40px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+li { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid #ffffff16 }
+li b { font-size:14px; white-space:nowrap }
+.scroll { overflow-x:auto }
+details { border-block-start:1px solid #ffffff20; padding-block:12px; }
+summary { cursor:pointer; color:#dfbcff; font-weight:550; }
+summary:focus-visible { outline:2px solid #ecceff; outline-offset:4px }
+details .scroll { margin-bottom:10px }
+table { width:100%; border-collapse:collapse; text-align:right; font-variant-numeric:tabular-nums }
+th,td { padding:10px 6px; border-bottom:1px solid #ffffff20; font-weight:500; white-space:nowrap }
+thead th { color:#baaccb; font-size:14px }
+thead tr:first-child th:first-child, tbody th:first-child { text-align:left; padding-left:0 }
+@media(max-width:660px){ main{padding:20px 17px 40px} .platforms,ul{grid-template-columns:1fr} .gallery label{padding:7px 9px} .lead{font-size:16px} table{font-size:14px} }

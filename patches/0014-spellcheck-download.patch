@@ -1,0 +1,29 @@
+diff --git a/chrome/browser/spellchecker/spellcheck_hunspell_dictionary.cc b/chrome/browser/spellchecker/spellcheck_hunspell_dictionary.cc
+index db88601..d44f9d1 100644
+--- a/chrome/browser/spellchecker/spellcheck_hunspell_dictionary.cc
++++ b/chrome/browser/spellchecker/spellcheck_hunspell_dictionary.cc
+@@ -11,6 +11,7 @@
+ #include <utility>
+ 
+ #include "base/check_op.h"
++#include "base/command_line.h"
+ #include "base/containers/span.h"
+ #include "base/files/file_util.h"
+ #include "base/functional/bind.h"
+@@ -422,6 +423,16 @@ void SpellcheckHunspellDictionary::InitializeDictionaryLocationComplete(
+     }
+ 
+     if (browser_context_) {
++      // Orla should not fetch a dictionary just because the first editable
++      // field received focus. Keep installed dictionaries and allow the user
++      // to request a missing one via RetryDownloadDictionary in Settings.
++      if (base::CommandLine::ForCurrentProcess()->HasSwitch(
++              "disable-background-networking")) {
++        browser_context_ = nullptr;
++        InformListenersOfDownloadFailure();
++        InformListenersOfInitialization();
++        return;
++      }
+       // Download from the UI thread to check that |browser_context_| is
+       // still valid.
+       DownloadDictionary(GetDictionaryURL());

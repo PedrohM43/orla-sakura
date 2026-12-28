@@ -1,0 +1,24 @@
+diff --git a/components/soda/soda_installer.cc b/components/soda/soda_installer.cc
+index daa3ab3..7a29a82 100644
+--- a/components/soda/soda_installer.cc
++++ b/components/soda/soda_installer.cc
+@@ -9,6 +9,7 @@
+ #include <string>
+ 
+ #include "base/check_deref.h"
++#include "base/command_line.h"
+ #include "base/feature_list.h"
+ #include "base/i18n/icubridge/default_icu_locale.h"
+ #include "base/i18n/rtl.h"
+@@ -100,7 +101,11 @@ void SodaInstaller::Init(PrefService* profile_prefs,
+     return;
+   }
+ 
++  // Experiments may enable a speech download even in a fresh profile.
++  // Keep explicit caption requests and existing installations available.
+   bool preemptive_download_enabled =
++      !base::CommandLine::ForCurrentProcess()->HasSwitch(
++          "disable-background-networking") &&
+       base::FeatureList::IsEnabled(media::kPreemptiveSodaDownload) &&
+       !global_prefs->GetBoolean(prefs::kSodaPreemptiveDownloadInitiated);
+ 

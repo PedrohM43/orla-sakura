@@ -1,0 +1,94 @@
+diff --git a/net/dns/BUILD.gn b/net/dns/BUILD.gn
+index 5f416202..c4a5a629 100644
+--- a/net/dns/BUILD.gn
++++ b/net/dns/BUILD.gn
+@@ -108,6 +108,7 @@ source_set("dns") {
+     "loopback_only.cc",
+     "loopback_only.h",
+     "mapped_host_resolver.cc",
++    "orla_alias.h",
+     "nsswitch_reader.cc",
+     "nsswitch_reader.h",
+     "opt_record_rdata.cc",
+diff --git a/net/dns/host_resolver_manager_job.cc b/net/dns/host_resolver_manager_job.cc
+index 453cac59..15ef5ecd 100644
+--- a/net/dns/host_resolver_manager_job.cc
++++ b/net/dns/host_resolver_manager_job.cc
+@@ -44,6 +44,7 @@
+ #include "net/dns/host_resolver_mdns_task.h"
+ #include "net/dns/host_resolver_nat64_task.h"
+ #include "net/dns/host_resolver_system_task.h"
++#include "net/dns/orla_alias.h"
+ #include "net/dns/public/dns_query_type.h"
+ #include "net/dns/public/secure_dns_mode.h"
+ #include "net/log/net_log_with_source.h"
+@@ -1100,6 +1101,13 @@ void HostResolverManager::Job::OnDnsTaskComplete(
+     DnsTransactionFactory::AttemptMode attempt_mode) {
+   DCHECK(dns_task_);
+ 
++  // Inspect actual DNS answers, without sending a second DNS query.
++  if (orla::HasTrackerAlias(results)) {
++    CompleteRequestsWithError(ERR_BLOCKED_BY_CLIENT,
++                              AttemptModeToTaskType(attempt_mode));
++    return;
++  }
++
+   if (dns_task_results_manager_) {
+     dns_task_results_manager_->ProcessDnsTaskComplete(results);
+   }
+@@ -1195,7 +1203,8 @@ void HostResolverManager::Job::OnIntermediateTransactionsComplete(
+     dns_task_->StartNextTransaction();
+   }
+ 
+-  if (dns_task_results_manager_ && single_transaction_results.has_value()) {
++  if (dns_task_results_manager_ && single_transaction_results.has_value() &&
++      !orla::HasTrackerAlias(single_transaction_results->results)) {
+     dns_task_results_manager_->ProcessDnsTransactionResults(
+         single_transaction_results->query_type,
+         std::move(single_transaction_results->results));
+diff --git a/net/dns/orla_alias.h b/net/dns/orla_alias.h
+new file mode 100644
+index 00000000..a635b8e1
+--- /dev/null
++++ b/net/dns/orla_alias.h
+@@ -0,0 +1,40 @@
++// Copyright 2026 Orla contributors
++#ifndef NET_DNS_ORLA_ALIAS_H_
++#define NET_DNS_ORLA_ALIAS_H_
++
++#include <string_view>
++
++namespace net::orla {
++
++constexpr bool TrackerAlias(std::string_view target) {
++  // HostResolverInternalAliasResult supplies canonical DNS names.
++  if (target.ends_with('.')) {
++    target.remove_suffix(1);
++  }
++  constexpr std::string_view suffixes[] = {
++      "adobedc.net", "adsrvr.org", "doubleclick.net", "eulerian.net",
++      "google-analytics.com", "omtrdc.net", "sc.omtrdc.net",
++      "tracking.epsilon.com", "analytics.yahoo.com"};
++  for (auto suffix : suffixes) {
++    if (target == suffix ||
++        (target.size() > suffix.size() && target.ends_with(suffix) &&
++         target[target.size() - suffix.size() - 1] == '.')) {
++      return true;
++    }
++  }
++  return false;
++}
++
++template <class Records>
++bool HasTrackerAlias(const Records& records) {
++  for (const auto& record : records) {
++    if (record->type() == decltype(record->type())::kAlias &&
++        TrackerAlias(record->AsAlias().alias_target())) {
++      return true;
++    }
++  }
++  return false;
++}
++}  // namespace net::orla
++
++#endif  // NET_DNS_ORLA_ALIAS_H_

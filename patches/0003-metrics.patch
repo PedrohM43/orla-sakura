@@ -1,0 +1,58 @@
+diff --git a/components/metrics/BUILD.gn b/components/metrics/BUILD.gn
+index 5a3bca8b..2517751f 100644
+--- a/components/metrics/BUILD.gn
++++ b/components/metrics/BUILD.gn
+@@ -16,6 +16,10 @@ if (is_chromeos) {
+   import("//third_party/protobuf/proto_library.gni")
+ }
+ 
++declare_args() {
++  orla_enable_metrics = false
++}
++
+ # Dependency for histogram manager users: cronet and ios/webview
+ source_set("library_support") {
+   public = [
+@@ -149,6 +153,9 @@ if (!is_cronet_build || is_ios) {
+   }
+ 
+   source_set("metrics") {
++    if (!orla_enable_metrics) {
++      defines = [ "ORLA_DISABLE_METRICS" ]
++    }
+     sources = [
+       "call_stacks/call_stack_profile_metrics_provider.cc",
+       "child_histogram_fetcher_impl.cc",
+diff --git a/components/metrics/metrics_service_accessor.cc b/components/metrics/metrics_service_accessor.cc
+index 83e963b0..3d8b446c 100644
+--- a/components/metrics/metrics_service_accessor.cc
++++ b/components/metrics/metrics_service_accessor.cc
+@@ -23,7 +23,8 @@ namespace {
+ 
+ bool g_force_official_enabled_test = false;
+ 
+-bool IsMetricsReportingEnabledForOfficialBuild(PrefService* local_state) {
++[[maybe_unused]] bool IsMetricsReportingEnabledForOfficialBuild(
++    PrefService* local_state) {
+   return MetricsReportingChoiceService::IsBasicMetricsReportingEnabled(
+       local_state);
+ }
+@@ -33,6 +34,10 @@ bool IsMetricsReportingEnabledForOfficialBuild(PrefService* local_state) {
+ // static
+ bool MetricsServiceAccessor::IsMetricsReportingEnabled(
+     PrefService* local_state) {
++#if defined(ORLA_DISABLE_METRICS)
++  // Even the command line cannot authorize reporting in privacy builds.
++  return false;
++#else
+   if (IsMetricsReportingForceEnabled()) {
+     LOG(WARNING) << "Metrics Reporting is force enabled, data will be sent to "
+                     "servers. Should not be used for tests.";
+@@ -45,6 +50,7 @@ bool MetricsServiceAccessor::IsMetricsReportingEnabled(
+   return g_force_official_enabled_test &&
+          IsMetricsReportingEnabledForOfficialBuild(local_state);
+ #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
++#endif  // defined(ORLA_DISABLE_METRICS)
+ }
+ 
+ // static
