@@ -121,6 +121,14 @@ try {
   await geometry(site, 396, 0);
   await tool(side, "Abrir à esquerda dos ícones").click();
   await tool(side, "Abrir à direita dos ícones").waitFor();
+  // The toolbar and the site's layout refresh separately. The overall
+  // inset stays at 396 px in both orders, so also check the app's edge.
+  await until(
+    site,
+    (slot) => slot.getBoundingClientRect().left === 0,
+    await side.frameElement(),
+    { timeout: 5000 },
+  );
   await geometry(site, 396, 0);
   assert.ok((await click(site, "WhatsApp", false)).x >= 350);
   await click(site, "Mover barra para a direita");
@@ -172,6 +180,9 @@ try {
   await tool(restored, "Lado a lado").click();
   await geometry(books, 0, 396);
   await tool(restored, "Recolher painel").click();
+  // Confirm that the originating page has closed its drawer before
+  // deactivating it. A hidden surface can no longer issue pane commands.
+  await geometry(books, 0, 46);
   await site.bringToFront();
   await geometry(site, 0, 46);
   assert.equal(
