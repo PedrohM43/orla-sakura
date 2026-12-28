@@ -35,13 +35,13 @@ def inspect(archive, windows, prefix="Orla", *, current_docs=False):
     suffix = ".exe" if windows else ""
     binaries = {"Orla" + suffix: "exeHash", "runtime/chrome" + suffix: "engineHash",
                 "orla-update" + suffix: "updaterHash", "orla-muse" + suffix: "museHash"}
-    fields, assets, runtime, names = {}, {}, {}, set()
+    fields, assets, runtime, panel, names = {}, {}, {}, {}, set()
     others = reference_files(windows)
     size = 0
-    receipt = receipt_digest = None
+    receipt = receipt_digest = portable_manifest = None
 
     def visit(full_name, length, mode, stream):
-        nonlocal size, receipt, receipt_digest
+        nonlocal size, receipt, receipt_digest, portable_manifest
         path = PurePosixPath(full_name)
         ensure(len(path.parts) > 1 and path.parts[0] == prefix and ".." not in path.parts
                and path.as_posix() == full_name and "\\" not in full_name, "Path: " + full_name)
@@ -73,8 +73,24 @@ def inspect(archive, windows, prefix="Orla", *, current_docs=False):
                 runtime[rel.removeprefix("runtime/")] = fields[binaries[rel]]
         elif rel.startswith("runtime/"):
             runtime[rel.removeprefix("runtime/")] = sha(stream)
+        elif rel == "extension/manifest.json":
+            ensure(length < 512000, "Manifest size")
+            content = stream.read()
+            assets["manifest.json"] = hashlib.sha256(content).hexdigest()
+            manifest = json.loads(content)
+            required, optional = manifest["permissions"], manifest["optional_permissions"]
+            # The WebView2 helper ships only on Windows. Normalize this one
+            # platform difference after verifying it, keeping the raw digest.
+            ensure(required.count("nativeMessaging") == int(windows)
+                   and optional.count("nativeMessaging") == int(not windows),
+                   "Unexpected nativeMessaging permission")
+            (required if windows else optional).remove("nativeMessaging")
+            portable_manifest = hashlib.sha256(json.dumps(
+                manifest, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         elif rel.startswith("extension/"):
             assets[rel.removeprefix("extension/")] = sha(stream)
+        elif windows and rel.startswith("painel/"):
+            panel[rel.removeprefix("painel/")] = sha(stream)
         else:
             expected = others.pop(rel, None)
             ensure(expected is not None, "Unexpected distribution file: " + rel)
@@ -106,6 +122,10 @@ def inspect(archive, windows, prefix="Orla", *, current_docs=False):
         ensure(value == receipt[key], "Binary digest " + key)
     ensure(REQUIRED.issubset(assets) and assets == receipt["extensionFiles"], "Extension file digests")
     ensure(runtime and runtime == receipt["runtimeFiles"], "Runtime file digests")
+    if windows:
+        ensure(panel and panel == receipt.get("panelFiles"), "Windows panel file digests")
+        ensure({"Orla.Painel.exe", "Orla.Painel.dll", "org.orla.painel.json", "WebView2Loader.dll",
+                "WebView2-LICENSE.txt", "WebView2-NOTICE.txt"} <= panel.keys(), "Incomplete panel")
     runtime_digest = hashlib.sha256(json.dumps(runtime, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     ensure(assets["manifest.json"] == receipt["manifestHash"], "Manifest digest")
     return {
@@ -113,7 +133,8 @@ def inspect(archive, windows, prefix="Orla", *, current_docs=False):
         "engine": receipt["engine"], "version": receipt["version"], "files": len(names),
         "receiptSHA256": receipt_digest, "revision": receipt.get("revision"),
         "runtimeCount": len(runtime), "runtimeInventoryHash": runtime_digest,
-        "extensionFiles": assets, **fields,
+        "extensionFiles": assets, "panelCount": len(panel),
+        "portableManifestSHA256": portable_manifest, **fields,
     }
 
 
@@ -1362,9 +1383,12 @@ def verify(args):
     ensure(left["version"] == right["version"], "Release version")
     a, b = left["extensionFiles"], right["extensionFiles"]
     differences = [name for name in sorted(a.keys() | b.keys()) if a.get(name) != b.get(name)]
-    ensure(not differences, "Different assets: " + ", ".join(differences))
+    ensure(differences == ["manifest.json"] and
+           left["portableManifestSHA256"] == right["portableManifestSHA256"],
+           "Different assets or unexpected manifest: " + ", ".join(differences))
     record = {"date": datetime.now(timezone.utc).isoformat(), "ok": True,
-              "identicalAssets": len(a), "packages": results}
+              "identicalAssets": len(a) - len(differences), "platformFiles": differences,
+              "packages": results}
     if args.evidence:
         first = link_tests(left, args.evidence, "win32")
         second = link_tests(right, args.evidence / "linux", "linux")

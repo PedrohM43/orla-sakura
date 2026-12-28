@@ -1,0 +1,451 @@
+import { topSite, trustedUI } from "./frame";
+import { change, settings, type Settings } from "./settings";
+import {
+  corners,
+  receiverName,
+  sourceName,
+  type PlayerInfo,
+  type PlayerAction,
+  type Corner,
+} from "./player-api";
+
+type Sender = chrome.runtime.MessageSender;
+type Tab = chrome.tabs.Tab;
+type Port = chrome.runtime.Port;
+type Ticket = {
+  id: string;
+  tab: number;
+  frame: number;
+  document: string;
+  floating: boolean;
+  corner: Corner;
+  large: boolean;
+};
+const session = chrome.storage.session;
+const key = (owner: number) => "player:" + owner;
+const marker = (tab: number) => "player-owner:" + tab;
+const base = chrome.runtime.getURL("");
+const eligible = (tab: Tab) =>
+  !!tab.id &&
+  !tab.incognito &&
+  (/^https?:\/\//.test(tab.url || "") ||
+    tab.url?.startsWith(base + "index.html") ||
+    tab.url?.startsWith("chrome://newtab"));
+const ticket = async (owner: number): Promise<Ticket | undefined> =>
+  (await session.get<Record<string, Ticket | undefined>>(key(owner)))[
+    key(owner)
+  ];
+const lock = <T>(owner: number, f: () => Promise<T>) =>
+  navigator.locks.request("orla-media-" + owner, f);
+const ignore = () => {};
+let refresh: (owner: number) => void = ignore;
+const links = new Map<number, { id: string; stop: () => void }>();
+const gone = "A aba de origem não está mais disponível.";
+const validSender = (s: Sender) =>
+  s.id === chrome.runtime.id &&
+  !!s.tab?.id &&
+  !s.tab.incognito &&
+  !!s.documentId &&
+  s.frameId !== undefined &&
+  /^https?:\/\//.test(s.url || "");
+const receiver = async (s: Sender) =>
+  topSite(s) ||
+  ((s.frameId ?? 0) === 0 &&
+    !!s.tab?.id &&
+    s.url?.split(/[?#]/)[0] === base + "index.html" &&
+    (await trustedUI(s)));
+function visible(tab: Tab, tabs: Tab[]) {
+  return (
+    tab.active ||
+    ((tab.splitViewId ?? -1) >= 0 &&
+      tabs.some((t) => t.active && t.splitViewId === tab.splitViewId))
+  );
+}
+// A URL may point at an ordinary website while the tab actually contains
+// the built-in PDF viewer or a page where Chromium disallows extensions.
+// Only return to a recent tab that can display the movie.
+async function destination(tabs: Tab[], source: number) {
+  const candidates = tabs
+    .filter(
+      (t) =>
+        t.id !== source &&
+        eligible(t) &&
+        !t.discarded &&
+        !t.frozen &&
+        !t.pendingUrl,
+    )
+    .sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), 250);
+  });
+  try {
+    for (const tab of candidates) {
+      if (!/^https?:/.test(tab.url || "")) return tab;
+      const reply = await Promise.race([
+        deadline,
+        chrome.tabs
+          .sendMessage(tab.id!, { cmd: "orla-player-surface" }, { frameId: 0 })
+          .catch(() => undefined),
+      ]);
+      if (reply === null) break;
+      if (reply?.available) return tab;
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+}
+export async function playerInfo(
+  owner: number,
+  p: Settings,
+  tabs: Tab[],
+  current?: Tab,
+): Promise<PlayerInfo | undefined> {
+  if (!current || current.incognito || !p.dock) return;
+  const item = await ticket(owner);
+  if (
+    !item ||
+    !tabs.some((t) => t.id === item.tab && !t.discarded && !t.incognito)
+  )
+    return;
+  return {
+    ...p.player,
+    id: item.id,
+    corner: item.corner,
+    floating: item.floating,
+    large: item.large,
+    sourceHere: current.id === item.tab,
+    pages: p.player.tabs
+      ? tabs
+          .filter(eligible)
+          .sort((a, b) => a.index - b.index)
+          .map((t) => ({
+            id: t.id!,
+            title: (t.title || "Página")
+              .replace(/[\x00-\x1f\x7f]/g, " ")
+              .slice(0, 140),
+            active: !!t.active,
+            source: t.id === item.tab,
+          }))
+      : undefined,
+  };
+}
+async function unbind(owner: number, item: Ticket, pause: boolean) {
+  const link = links.get(owner);
+  if (link?.id === item.id) link.stop();
+  await session.remove([key(owner), marker(item.tab)]);
+  await chrome.tabs
+    .sendMessage(
+      item.tab,
+      { cmd: "orla-video-release", id: item.id, pause },
+      { documentId: item.document },
+    )
+    .catch(ignore);
+  refresh(owner);
+}
+async function endIf(owner: number, id: string) {
+  await lock(owner, async () => {
+    const live = await ticket(owner);
+    if (live?.id === id) await unbind(owner, live, false);
+  });
+}
+export async function stopPlayer(owner: number) {
+  return lock(owner, async () => {
+    const live = await ticket(owner);
+    if (live) await unbind(owner, live, false);
+  });
+}
+async function start(
+  sender: Sender,
+  id: string,
+  reveal: (owner: number, split: boolean) => Promise<void>,
+) {
+  if (!validSender(sender) || !/^[a-f0-9]{32}$/.test(id)) throw Error(gone);
+  const owner = sender.tab!.windowId,
+    source = sender.tab!.id!;
+  const win = await chrome.windows.get(owner);
+  if (win.type !== "normal" || win.incognito)
+    throw Error("Use uma janela comum do Orla.");
+  if (!(await settings()).dock)
+    throw Error("Ative a barra lateral nas preferências do Orla.");
+  await lock(owner, async () => {
+    const tabs = await chrome.tabs.query({ windowId: owner });
+    const origin = tabs.find((t) => t.id === source);
+    if (!origin || !visible(origin, tabs)) throw Error(gone);
+    const ack = await chrome.tabs.sendMessage(
+      source,
+      { cmd: "orla-video-ready", id },
+      { documentId: sender.documentId },
+    );
+    if (!ack?.ready) throw Error(gone);
+    const old = await ticket(owner);
+    if (old && old.id !== id)
+      await unbind(
+        owner,
+        old,
+        old.tab !== source || old.document !== sender.documentId,
+      );
+    const item: Ticket = {
+      id,
+      tab: source,
+      frame: sender.frameId!,
+      document: sender.documentId!,
+      floating: false,
+      large: false,
+      corner: "tr",
+    };
+    await session.set({ [key(owner)]: item, [marker(source)]: owner });
+  });
+  // Never keep the player lock while entering the drawer lock.
+  try {
+    await reveal(owner, false);
+  } catch (error) {
+    await endIf(owner, id);
+    throw error;
+  }
+  const tabs = await chrome.tabs.query({ windowId: owner });
+  const origin = tabs.find((t) => t.id === source);
+  if (origin?.active && (origin.splitViewId ?? -1) < 0) {
+    const previous = await destination(tabs, source);
+    if (previous?.id) {
+      const [live, current, next] = await Promise.all([
+        ticket(owner),
+        chrome.tabs.get(source).catch(() => undefined),
+        chrome.tabs.get(previous.id).catch(() => undefined),
+      ]);
+      if (
+        live?.id === id &&
+        current?.active &&
+        current.windowId === owner &&
+        (current.splitViewId ?? -1) < 0 &&
+        next?.windowId === owner &&
+        next.url === previous.url &&
+        !next.pendingUrl
+      ) {
+        await chrome.tabs.update(previous.id, { active: true }).catch(ignore);
+      }
+    }
+  }
+  refresh(owner);
+}
+async function act(sender: Sender, id: string, a: PlayerAction) {
+  if (!a || !(await receiver(sender))) throw Error(gone);
+  const owner = sender.tab!.windowId;
+  return lock(owner, async () => {
+    const [item, tabs] = await Promise.all([
+      ticket(owner),
+      chrome.tabs.query({ windowId: owner }),
+    ]);
+    const current = tabs.find((t) => t.id === sender.tab?.id);
+    if (!item || item.id !== id || !current || !visible(current, tabs))
+      throw Error(gone);
+    switch (a.kind) {
+      case "close":
+      case "split":
+      case "return":
+        await unbind(owner, item, a.kind === "close");
+        if (a.kind !== "close" && tabs.some((t) => t.id === item.tab))
+          await chrome.tabs.update(item.tab, { active: true });
+        return;
+      case "float":
+        item.floating = !item.floating;
+        break;
+      case "size":
+        item.large = !item.large;
+        break;
+      case "corner":
+        if (!corners.includes(a.corner)) return;
+        item.corner = a.corner;
+        break;
+      case "preference": {
+        if (
+          !["tabs", "minimal", "chapters"].includes(a.key) ||
+          typeof a.value !== "boolean"
+        )
+          return;
+        await change((p) => ({ player: { ...p.player, [a.key]: a.value } }));
+        if (a.value && a.key !== "minimal") item.floating = false;
+        break;
+      }
+      case "tab": {
+        const target = tabs.find((t) => t.id === a.tab && eligible(t));
+        if (target?.id && (await settings()).player.tabs)
+          await chrome.tabs.update(target.id, { active: true });
+        return;
+      }
+      default:
+        return;
+    }
+    await session.set({ [key(owner)]: item });
+    refresh(owner);
+  });
+}
+
+// One visible receiver per normal window. Each picture is requested by the
+// renderer and goes only to that port, never to a broadcast or storage.
+async function connect(view: Port, dead: () => boolean) {
+  const sender = view.sender;
+  if (!sender || !(await receiver(sender))) throw Error(gone);
+  const owner = sender.tab!.windowId;
+  const [item, tabs] = await Promise.all([
+    ticket(owner),
+    chrome.tabs.query({ windowId: owner }),
+  ]);
+  const current = tabs.find((t) => t.id === sender.tab!.id);
+  if (
+    !item ||
+    view.name !== receiverName + item.id ||
+    !current ||
+    !visible(current, tabs) ||
+    !tabs.some((t) => t.id === item.tab && !t.discarded && !t.incognito)
+  )
+    throw Error(gone);
+  if (dead()) return;
+  const source = chrome.tabs.connect(item.tab, {
+    documentId: item.document,
+    name: sourceName + item.id,
+  });
+  let stopped = false,
+    ready = false,
+    waiting = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    if (links.get(owner)?.stop === stop) links.delete(owner);
+    try {
+      view.disconnect();
+    } catch {}
+    try {
+      source.disconnect();
+    } catch {}
+  };
+  links.get(owner)?.stop();
+  links.set(owner, { id: item.id, stop });
+  view.onDisconnect.addListener(stop);
+  source.onDisconnect.addListener(() => {
+    void chrome.runtime.lastError;
+    if (stopped) return;
+    stop();
+    // A renderer can disappear during navigation or when its frame closes.
+    void chrome.tabs
+      .sendMessage(
+        item.tab,
+        { cmd: "orla-video-ready", id: item.id },
+        { documentId: item.document },
+      )
+      .then(
+        (r) => {
+          if (!r?.ready) return endIf(owner, item.id);
+        },
+        () => endIf(owner, item.id),
+      )
+      .catch(ignore);
+  });
+  source.onMessage.addListener((m) => {
+    if (stopped) return;
+    if (m?.kind === "ready") ready = true;
+    if (m?.kind === "frame") waiting = false;
+    if (!["ready", "frame", "failed", "denied"].includes(m?.kind)) return;
+    try {
+      view.postMessage(m);
+    } catch {
+      stop();
+    }
+  });
+  view.onMessage.addListener((m) => {
+    if (!ready || stopped) return;
+    if (!["next", "seek", "toggle", "mute", "rate", "volume"].includes(m?.op))
+      return;
+    if (m.op === "next") {
+      if (waiting) return;
+      waiting = true;
+    }
+    try {
+      source.postMessage(m);
+    } catch {
+      stop();
+    }
+  });
+}
+
+export function trackPlayer(
+  notify: (owner: number) => void,
+  reveal: (owner: number, split: boolean) => Promise<void>,
+) {
+  refresh = notify;
+  chrome.runtime.onConnect.addListener((port) => {
+    if (!port.name.startsWith(receiverName)) return;
+    let closed = false;
+    port.onDisconnect.addListener(() => {
+      closed = true;
+      void chrome.runtime.lastError;
+    });
+    void connect(port, () => closed).catch(() => {
+      if (!closed) port.disconnect();
+    });
+  });
+  chrome.runtime.onMessage.addListener((m, s, answer) => {
+    if (s.id !== chrome.runtime.id || s.tab?.incognito || !s.tab?.id) return;
+    const owner = s.tab.windowId;
+    let work: Promise<unknown>;
+    if (m?.cmd === "orla-video-start" && typeof m.id === "string")
+      work = start(s, m.id, reveal);
+    else if (m?.cmd === "orla-player")
+      work = act(s, m.id, m.action).then(async () => {
+        if (m.action?.kind === "split") await reveal(owner, true);
+      });
+    else if (m?.cmd === "orla-video-split" && validSender(s) && s.tab.active)
+      work = reveal(owner, true);
+    else if (m?.cmd === "orla-video-end" && validSender(s)) {
+      work = lock(owner, async () => {
+        const item = await ticket(owner);
+        if (
+          item &&
+          item.tab === s.tab!.id &&
+          item.document === s.documentId &&
+          item.id === m.id
+        )
+          await unbind(owner, item, false);
+      });
+    } else return;
+    work.then(
+      () => answer({ ok: true }),
+      (error) =>
+        answer({
+          ok: false,
+          error: error instanceof Error ? error.message : gone,
+        }),
+    );
+    return true;
+  });
+  async function orphan(tab: number, frame?: number, documentId?: string) {
+    const owner = (await session.get(marker(tab)))[marker(tab)] as
+      number | undefined;
+    if (owner === undefined) return;
+    await lock(owner, async () => {
+      const item = await ticket(owner);
+      if (!item || item.tab !== tab) return;
+      if (
+        frame !== undefined &&
+        (item.document === documentId || (frame !== 0 && frame !== item.frame))
+      )
+        return;
+      await unbind(owner, item, false);
+    });
+  }
+  chrome.webNavigation.onCommitted.addListener((d) => {
+    void orphan(d.tabId, d.frameId, d.documentId).catch(ignore);
+  });
+  chrome.tabs.onRemoved.addListener((id) => {
+    void orphan(id).catch(ignore);
+  });
+  chrome.tabs.onDetached.addListener((id) => {
+    void orphan(id).catch(ignore);
+  });
+  chrome.tabs.onReplaced.addListener((_, id) => {
+    void orphan(id).catch(ignore);
+  });
+  chrome.windows.onRemoved.addListener((owner) => {
+    void stopPlayer(owner).catch(ignore);
+  });
+}

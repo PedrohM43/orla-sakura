@@ -1,0 +1,490 @@
+:host {
+  display: block;
+  min-width: 0;
+  color-scheme: dark;
+  pointer-events: auto;
+  direction: ltr;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+.card {
+  color-scheme: dark;
+  background: #120c1b;
+  color: #fff8ff;
+  font:
+    500 13px/1.35 Inter,
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  min-width: 0;
+  text-align: left;
+  direction: ltr;
+  padding: 6px;
+  border-radius: var(--film-edge, 0);
+  isolation: isolate;
+  user-select: none;
+  container-type: inline-size;
+  overflow: hidden;
+}
+.card.floating {
+  padding: 0;
+  border-radius: 14px;
+  background: #100b18;
+  box-shadow:
+    0 14px 42px #15052756,
+    0 0 0 1px #dfb2ff52;
+}
+.screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #07050b;
+  overflow: hidden;
+  border-radius: 9px;
+  min-height: 104px;
+  max-height: var(--screen-limit, 56dvh);
+  isolation: isolate;
+}
+.film {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: contain;
+  display: block;
+  cursor: pointer;
+}
+.floating .film {
+  touch-action: none;
+  cursor: grab;
+}
+.floating .film:active {
+  cursor: grabbing;
+}
+.loading,
+.notice,
+.failure {
+  color: #f9eeff;
+  font-size: 13px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.loading,
+.failure {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+.loading {
+  pointer-events: none;
+  font-weight: 450;
+  color: #d2bddf;
+}
+.notice {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 94%;
+  background: #25142ff5;
+  padding: 6px 12px;
+  border-radius: 12px;
+  z-index: 4;
+  pointer-events: none;
+}
+.failure {
+  flex-direction: column;
+  gap: 10px;
+  background: #1b1126;
+  z-index: 5;
+  line-height: 1.35;
+  overflow: auto;
+}
+.failure-actions {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  background: none;
+  border: 0;
+  font: inherit;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  border-radius: 8px;
+  cursor: pointer;
+  min-height: 30px;
+  min-width: 30px;
+}
+button:hover {
+  background: #f1d1ff26;
+}
+button:active {
+  background: #f1d1ff3b;
+}
+:is(button, select, input):focus-visible {
+  outline: 2px solid #e1b5ff;
+  outline-offset: -2px;
+}
+button svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.9;
+  flex: none;
+  pointer-events: none;
+}
+button span {
+  pointer-events: none;
+}
+.failure button {
+  padding: 4px 7px;
+  background: #492b5a;
+  font-size: 12px;
+}
+.failure button:hover {
+  background: #674180;
+}
+.tools {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  gap: 3px;
+  transition: opacity 0.17s ease;
+  color: #fff;
+}
+.tools button {
+  filter: drop-shadow(0 1px 2px #0004);
+}
+.minimal:not(.engaged, .paused):not(:has(:focus-visible)) .tools,
+.dragging .tools {
+  opacity: 0;
+  pointer-events: none;
+}
+.top {
+  top: 0;
+  background: linear-gradient(#080313bc, transparent);
+  align-items: flex-start;
+  padding: 7px 7px 14px;
+  pointer-events: none;
+}
+.top button {
+  pointer-events: auto;
+  background: #170c25ba;
+  backdrop-filter: blur(7px);
+  border-radius: 17px;
+}
+.minimal:not(.engaged, .paused):not(:has(:focus-visible)) .top button,
+.dragging .top button {
+  pointer-events: none;
+}
+.top button:hover {
+  background: #543269;
+}
+.mode {
+  padding: 0 11px;
+  font-weight: 550;
+  font-size: 12px;
+}
+.mode svg {
+  width: 16px;
+  height: 16px;
+}
+.fill {
+  flex: 1;
+}
+.bottom {
+  bottom: 0;
+  background: linear-gradient(transparent, #0c0516db 58%, #0b0814ed);
+  flex-direction: column;
+  padding: 12px 6px 4px;
+  gap: 0;
+}
+.controls {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+.play svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.clock,
+time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.clock {
+  margin-left: 4px;
+  text-shadow: 0 1px 2px #0a0614;
+}
+input {
+  accent-color: #dcaaff;
+  min-width: 0;
+}
+.timeline {
+  display: block;
+  appearance: none;
+  flex: none;
+  height: 17px;
+  margin: 0 6px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.timeline:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.timeline::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    #dbabff var(--pos, 0%),
+    #efdaff60 var(--pos, 0%)
+  );
+}
+.timeline::-webkit-slider-thumb {
+  appearance: none;
+  background: #e9baff;
+  margin-top: -3.5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.settings {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #140d1fed;
+  backdrop-filter: blur(9px);
+  padding: 0 9px 9px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #9862b873 transparent;
+}
+.prefs-head,
+.option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 7px;
+  gap: 9px;
+  min-height: 34px;
+  text-align: left;
+}
+.prefs-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-right: 0;
+  background: #191223;
+  border-bottom: 1px solid #eac6ff25;
+  margin-bottom: 3px;
+}
+.prefs-head strong {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 610;
+}
+.option svg {
+  color: #ddabff;
+}
+.option :is(input, select) {
+  width: 48%;
+  margin-left: auto;
+  color: inherit;
+}
+.option select {
+  background: #322042;
+  font: inherit;
+  border: 1px solid #d19aff38;
+  border-radius: 8px;
+  padding: 3px 6px;
+}
+.switch {
+  display: flex;
+  background: #655276;
+  margin-left: auto;
+  border-radius: 22px;
+  padding: 3px;
+  width: 31px;
+  height: 18px;
+}
+.switch:after {
+  content: "";
+  background: #fff3ff;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+[aria-checked="true"] .switch {
+  background: #d9a5ff;
+  justify-content: flex-end;
+}
+[aria-checked="true"] .switch:after {
+  background: #261433;
+}
+.extras {
+  padding: 9px 4px 4px;
+  max-height: var(--list-height, 31dvh);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ae87c455 transparent;
+  overscroll-behavior: contain;
+}
+.choices,
+.rows {
+  display: flex;
+  gap: 3px;
+}
+.choices {
+  background: #291b35;
+  padding: 3px;
+  border-radius: 11px;
+  margin: 0 0 5px;
+  position: sticky;
+  top: 0;
+}
+.choices button {
+  flex: 1;
+  color: #d3c4e1;
+  font-size: 12px;
+}
+.choices [aria-pressed="true"] {
+  background: #4d2a64;
+  color: #fbe7ff;
+}
+.choices:has(button[hidden]) {
+  background: none;
+}
+.choices:has(button[hidden]) button {
+  justify-content: flex-start;
+  padding-left: 5px;
+  background: none;
+  color: #dfbafe;
+}
+.rows {
+  flex-direction: column;
+}
+.item {
+  width: 100%;
+  padding: 7px 9px;
+  justify-content: flex-start;
+  text-align: start;
+  min-height: 37px;
+  gap: 9px;
+}
+.item svg,
+.item time {
+  color: #dfb6ff;
+}
+.item time + svg {
+  display: none;
+}
+.item span {
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.item[aria-current="true"] {
+  background: #342244;
+  box-shadow: inset 3px 0 #deafff;
+}
+.rows p {
+  font-size: 12.5px;
+  line-height: 1.4;
+  margin: 4px 8px 10px;
+  color: #c8bad5;
+}
+@container (max-width:275px) {
+  .mode {
+    padding: 0 7px;
+  }
+  .mode svg,
+  .failure-actions svg:not(:only-child) {
+    display: none;
+  }
+  .controls {
+    gap: 0;
+  }
+  .clock {
+    font-size: 11px;
+  }
+  .prefs-head,
+  .option {
+    min-height: 30px;
+  }
+}
+@container (max-width:213px) {
+  .mode span,
+  .clock,
+  .failure-actions button span,
+  .choices svg {
+    display: none;
+  }
+  .top,
+  .bottom {
+    padding-inline: 3px;
+  }
+  .mode svg,
+  .failure-actions svg:not(:only-child) {
+    display: block;
+  }
+  .size {
+    display: none;
+  }
+  .failure {
+    font-size: 11px;
+    padding: 4px;
+    gap: 4px;
+  }
+  .top button,
+  .controls button {
+    min-width: 26px;
+    min-height: 26px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tools {
+    transition: none;
+  }
+}
+@media (pointer: coarse) {
+  button,
+  .option {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .timeline {
+    height: 26px;
+  }
+}
+@media print {
+  :host {
+    display: none !important;
+  }
+}

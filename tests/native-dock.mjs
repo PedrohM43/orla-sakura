@@ -80,7 +80,7 @@ try {
   const site = await ctx.newPage();
   await site.goto(local + "/first");
   await site.bringToFront();
-  await expectWidth(site, base - 64, "page");
+  await expectWidth(site, base - 46, "page");
   await until(
     p,
     async (url) =>
@@ -88,7 +88,7 @@ try {
     rail,
     { timeout: 18000, polling: 200 },
   );
-  pass("Uma única página local do trilho, com 64 px reservados fora do site");
+  pass("Uma única página local do trilho, com 46 px reservados fora do site");
   assert(
     await site.evaluate(
       () =>
@@ -101,18 +101,18 @@ try {
   await expectWidth(site, base, "chromeUI");
   pass("Página interna recupera a área integral");
   await site.goto(local + "/second");
-  await expectWidth(site, base - 64, "return");
+  await expectWidth(site, base - 46, "return");
   await p.bringToFront();
   await expectWidth(p, base, "backToNewTab");
   await site.bringToFront();
-  await expectWidth(site, base - 64, "tabSwitch");
+  await expectWidth(site, base - 46, "tabSwitch");
   assert.equal(await n(), 1);
   pass("Navegação e mudança de aba preservam só um host por janela");
   if (process.env.ORLA_TEST_SPLIT === "1") {
     const other = await ctx.newPage();
     await other.goto(local + "/third");
     await other.bringToFront();
-    await expectWidth(other, base - 64, "beforeSplit");
+    await expectWidth(other, base - 46, "beforeSplit");
     const tabs = await p.evaluate(async () => {
       const t = await chrome.tabs.query({ currentWindow: true });
       return t
@@ -148,12 +148,12 @@ try {
       } finally {
         await p.evaluate((id) => chrome.tabs.unsplit(id), splitId);
         await b.bringToFront();
-        await expectWidth(b, base - 64, name + "Closed");
+        await expectWidth(b, base - 46, name + "Closed");
       }
     };
     const sites = await pair(site, other, "splitSites");
     const withHome = await pair(p, site, "splitWithHome");
-    assert(Math.abs(withHome - sites - 64) <= 2, JSON.stringify(log.widths));
+    assert(Math.abs(withHome - sites - 46) <= 2, JSON.stringify(log.widths));
     assert.equal(await n(), 1);
     await other.close();
     pass("Apenas duas páginas web compartilham o trilho nativo na divisão");

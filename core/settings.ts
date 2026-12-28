@@ -1,4 +1,5 @@
 import { defaultKeys, defaultGestures } from "./customize";
+import { playerDefaults, playerPreferences } from "./player-api";
 export type Mode = "standard" | "strict" | "aggressive";
 export type Link = { title: string; url: string; icon?: string };
 export const starters: Link[] = [
@@ -15,12 +16,19 @@ export const scenes = [
   { label: "Sakura", caption: "Sakura", style: " sakura" },
   { label: "Luar", caption: "Luar", style: " sakura luar" },
 ] as const;
+export const panelWidthMin = 300;
+export const panelWidthMax = 740;
 export const defaults = {
   mode: "standard" as Mode,
   theme: "dark",
   scene: 3,
   dock: true,
-  sideApps: true,
+  siteRailHidden: false,
+  railSide: "left" as "left" | "right",
+  openSide: "right" as "left" | "right",
+  panelPinned: true,
+  panelWidth: 350,
+  player: playerDefaults,
   links: starters,
   clock: true,
   showLinks: true,
@@ -49,6 +57,24 @@ export const defaults = {
   threatProtection: true,
 };
 export type Settings = typeof defaults;
+export function clampPanelWidth(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(panelWidthMax, Math.max(panelWidthMin, Math.round(value)))
+    : defaults.panelWidth;
+}
+// Older profiles lack the integrated panel preferences. Keep the preferred
+// width even when a particular window needs a narrower layout.
+function normalizePanel(prefs: Settings) {
+  prefs.player = playerPreferences(prefs.player);
+  if (prefs.railSide !== "left" && prefs.railSide !== "right")
+    prefs.railSide = defaults.railSide;
+  if (prefs.openSide !== "left" && prefs.openSide !== "right")
+    prefs.openSide = defaults.openSide;
+  if (typeof prefs.panelPinned !== "boolean")
+    prefs.panelPinned = defaults.panelPinned;
+  prefs.panelWidth = clampPanelWidth(prefs.panelWidth);
+  return prefs;
+}
 // Only these settings change the network rules, privacy APIs or registered
 // scripts. An appearance edit should not reconfigure every browser process.
 export function changesPolicy(
@@ -79,9 +105,16 @@ export function changesPolicy(
 export async function settings(): Promise<Settings> {
   const { prefs } = await chrome.storage.local.get("prefs");
   const result = { ...defaults, ...(prefs as Partial<Settings>) };
+  // Earlier builds stored an absolute viewport edge for the app. Start
+  // the relative layout beside the icons and retain the user's width.
+  if (!(prefs as Partial<Settings> | undefined)?.openSide) {
+    result.railSide = defaults.railSide;
+    result.openSide = defaults.openSide;
+    result.panelPinned = defaults.panelPinned;
+  }
   if (!Number.isInteger(result.scene) || !scenes[result.scene])
     result.scene = defaults.scene;
-  return result;
+  return normalizePanel(result);
 }
 // Resolve edits to a nested setting under the same lock as the write. Two
 // panels may have rendered from older snapshots of the same preference.
@@ -91,7 +124,7 @@ export async function change(
   await navigator.locks.request("orla-prefs", async () => {
     const latest = await settings();
     const patch = typeof update === "function" ? update(latest) : update;
-    const prefs = { ...latest, ...patch };
+    const prefs = normalizePanel({ ...latest, ...patch });
     await chrome.storage.local.set({
       prefs,
       ...(patch.clear ? { clearPending: prefs.clear } : {}),

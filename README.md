@@ -1,6 +1,10 @@
 # Orla
 
-Navegador de desktop experimental com interface em português, arte de anime, barra de aplicativos, painel do Muse, perfis separados, filtro de rede, leitura e cofre local. A versão 0.1.0 serve para avaliação com dados de teste. Ainda não passou por auditoria independente e não tem canal público de atualização. Não armazene credenciais reais nela.
+Navegador de desktop experimental com interface em português, arte de anime, barra de aplicativos, painel do Muse, perfis separados, filtro de rede, leitura e cofre local. A versão 0.4.1 serve para avaliação com dados de teste. Ainda não passou por auditoria independente e não tem canal público de atualização. Não armazene credenciais reais nela.
+
+[Baixar a prévia 0.4.1](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.1) · [Guia do player](docs/PLAYER.md) · [Painel integrado no Windows](docs/PAINEL.md) · [Verificações](docs/TESTES.md)
+
+No Windows, mantenha a pasta inteira após extrair e abra `Orla.exe`. O [registro do painel de apps](docs/PAINEL.md#ativar-e-remover-no-windows) é uma etapa separada, por usuário, com o Orla fechado. O painel usa .NET Desktop Runtime 8 x64 e o WebView2 Runtime. No Linux, use abas comuns para os sites e a divisão de páginas.
 
 ## Arquitetura
 
@@ -13,6 +17,7 @@ Na distribuição executável, abra `COMECE-AQUI.html` para experimentar a inter
 | `core/` | Versão, GN, preferências, serviço de fundo, permissões, leitor, captura, tradução e gestos |
 | `native/src/main.rs` | Iniciador e criação dos três perfis |
 | `native/src/network.rs` | Preparo do acesso a arquivos públicos do motor para o serviço de rede no Windows |
+| [native/panel/](native/panel/) | Painel integrado do Windows, em .NET 8 com WebView2 |
 | `native/muse/` | Auxiliar opcional para o [Muse Spark](docs/MUSE.md), com chave em janela do sistema |
 | `shields/` | Compilador, listas, regras de rede, limpeza de parâmetros, CNAME e proteção de identificação |
 | `ui/` | Nova aba, barra de apps, painel do Muse, paleta, painel de abas, preferências, tradução e cofre em React |
@@ -58,18 +63,24 @@ Executar de uma pasta portátil ainda cria dados nesses diretórios. Ao experime
 
 ### Sakura e Luar
 
-O perfil pessoal novo abre com a paisagem **Sakura**. As setas no canto inferior esquerdo percorrem as cinco paisagens. **Personalizar → Luar** escolhe a vista noturna. Imagens, ícones e fontes da nova aba ficam na instalação. Os perfis pessoal e estudo começam com abas horizontais. O perfil trabalho começa com abas verticais. Use o menu da faixa de abas para mudar a disposição. As preferências de perfis existentes permanecem intactas.
+O perfil pessoal novo abre com a paisagem **Sakura**. As setas no canto inferior esquerdo percorrem as cinco paisagens. **Personalizar → Luar** escolhe a vista noturna. Imagens, ícones e fontes da nova aba ficam na instalação. Os perfis pessoal e estudo começam com abas horizontais. O perfil trabalho começa com abas verticais. Use o menu da faixa de abas para mudar a disposição. As preferências de perfis existentes permanecem intactas. No Windows, Trabalho e Estudo usam uma [cópia local da interface](docs/BUILD.md) de cerca de 50 MiB por perfil aberto, incluindo o índice de regras.
+
+### Orla Player
+
+Clique com o botão direito em um vídeo em reprodução e escolha **Enviar para o Orla Player**. Mantenha a aba do vídeo aberta. A imagem acompanha a navegação ao lado da barra e o áudio continua na origem. Use **Flutuar** para mover o vídeo a um canto ou **Encaixar** para reservá-lo junto à barra. As listas de abas e capítulos são opcionais e começam desligadas. Para conhecer os controles e os limites de reprodução, veja o [guia do Orla Player](docs/PLAYER.md).
 
 ### Barra de aplicativos
 
-1. Na nova aba, escolha **+** na coluna esquerda ou clique com o botão direito em um ícone. O sinal **+** na fileira da busca cria atalhos da página inicial.
+1. Na nova aba, escolha **+** na barra lateral ou clique com o botão direito em um ícone. O sinal **+** na fileira da busca cria atalhos da página inicial.
 2. Digite um nome e um endereço HTTPS ou use **Usar site aberto**. Essa lista aparece quando há sites elegíveis nesta janela. Ela preenche apenas a origem do site para evitar guardar uma conversa ou um código de acesso. Confira o endereço e escolha **Adicionar à barra**. As setas mudam a ordem e a lixeira retira o atalho.
-3. WhatsApp, Instagram, Discord, X e Telegram abrem a página do serviço. O Orla tenta usar a esquerda da divisão nativa. Clique outra vez no ícone para desfazer a divisão, mantendo o app em uma aba. Use Ctrl ou ⌘ com clique para abri-lo em aba comum. Grupos e abas fixadas incompatíveis também usam aba comum.
-4. Para acompanhar os sites, use **+ → Manter barra ao navegar**. O painel acompanha as abas desta janela. A nova aba oculta a barra duplicada e recupera o rascunho local quando você fecha o painel lateral. A conexão do Muse exige nova autorização da chave após a troca. Os atalhos **Alt+Shift+O** e **Alt+Shift+M** abrem o painel de abas e o Muse, respectivamente. Ajuste as teclas no gerenciador de atalhos de extensões do Chromium.
-5. Para percorrer os ícones com o teclado, use ↑ e ↓. As teclas Home e End vão ao primeiro e ao último controle. Pressione Enter para ativar o item selecionado.
-6. O fork com o patch 0007 tem também uma faixa nativa para páginas web elegíveis. O botão **Barra de aplicativos** controla a nova aba e o painel. O modo nativo do fork é independente.
+3. A barra começa à esquerda, com o app entre os ícones e a página. A seta no topo do app permite colocá-lo à esquerda dos ícones. A seta na base move o conjunto para a outra borda. A engrenagem salva a ordem escolhida. Nos sites compatíveis, a barra tem 46 px. Para recuperá-la após ocultar, use a alça na mesma borda.
+4. No Windows, clique no ícone de um app para abri-lo dentro da janela. Outro clique recolhe o painel. Por padrão, **Lado a lado** mantém a página e o app em espaços separados. Escolha **Sobreposição** para colocar o app sobre o site. O alfinete alterna entre os modos. Arraste a borda para ajustar a largura de 300 a 740 px. Clique no nome do app para ajustar o zoom.
+5. Abra os dois sites em abas comuns da mesma janela. Em **Dividir páginas**, escolha a segunda aba. Na lista de **Meu espaço**, escolha qual página fica fixa, troque a outra por uma aba disponível, inverta os lados ou selecione **Desfazer divisão**. A dupla precisa estar no mesmo grupo, com a mesma condição de fixação. Os apps da barra continuam fora da fileira de abas.
+6. Na barra, use ↑ e ↓ para percorrer os ícones, Home e End para ir às pontas e Enter para ativar. Use **Alt+Shift+O** para abrir o painel de abas nativo do Chromium.
 
-Remover um ícone mantém a sessão do serviço no perfil. Para sair, use a opção do próprio serviço. Desfazer a divisão mantém o rascunho se o site o conservar. Cada site pode pedir autenticação ou restringir o acesso.
+O painel web desta prévia usa o WebView2 do Windows e uma sessão por perfil, separada das abas comuns. Os sites podem pedir login novamente. Retirar o ícone mantém a sessão. Para sair da conta, use o menu do próprio serviço. A limpeza de dados do Chromium não apaga os dados do WebView2. Consulte [instalação, dados e remoção](docs/PAINEL.md).
+
+As páginas internas e os sites que limitam extensões podem restringir a barra compacta. A barra não aparece na navegação privativa. Os [testes locais da versão 0.4.1](docs/TESTES.md) incluem o player, a divisão de páginas e o posicionamento do painel no Windows. A compatibilidade com cada serviço externo depende do próprio site.
 
 Em janelas estreitas, o símbolo de comando à direita da busca abre a paleta quando a caixa está vazia.
 

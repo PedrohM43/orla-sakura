@@ -112,7 +112,7 @@ try {
   await reader.goto(article);
   await home.bringToFront();
   await button("Adicionar aplicativo");
-  await button("Manter barra ao navegar");
+  await button("Abrir painel de abas");
   await panel(true);
   await home.locator(".app-rail").waitFor({ state: "hidden" });
   assert.equal(
@@ -138,18 +138,20 @@ try {
     until(
       home,
       async ({ article, app }) => {
-        const pair = (await chrome.tabs.query({ currentWindow: true })).filter(
-          (t) => t.splitViewId >= 0,
-        );
+        const owner = await chrome.windows.getCurrent({ populate: true });
+        const key = "panes:" + owner.id;
+        const ws = (await chrome.storage.session.get(key))[key];
+        const entry = ws?.items.find((x) => x.id === "whatsapp");
+        if (!entry || !ws.visible.includes(entry.id)) return false;
+        const side = await chrome.windows.get(entry.win, { populate: true });
+        const page = owner.tabs.find((t) => t.url === article);
         return (
-          pair.length === 2 &&
-          pair[0].url === app &&
-          pair[1].url === article &&
-          pair[0].splitViewId === pair[1].splitViewId && {
-            app: pair[0].id,
-            reader: pair[1].id,
-            split: pair[0].splitViewId,
-          }
+          owner.tabs.length === 2 &&
+          !owner.tabs.some((t) => t.url === app || t.splitViewId >= 0) &&
+          side.tabs.length === 1 &&
+          side.tabs[0].url === app &&
+          side.tabs[0].id === entry.tab &&
+          page && { app: entry.tab, reader: page.id, window: entry.win }
         );
       },
       { article, app },
@@ -188,18 +190,21 @@ try {
   );
   assert.deepEqual(await split(), original);
   report.excerptOnly = true;
-  console.log("OK active selection isolated from the other half of the split");
+  console.log("OK active selection isolated from the app overlay");
   await click(".muse-close");
-  await click('[aria-label="Encerrar divisão do app"]');
+  await click('[aria-label="Recolher painéis"]');
   await until(
     home,
     async (ids) => {
       const tabs = await chrome.tabs.query({ currentWindow: true });
+      const pane = await chrome.windows.get(ids.window, { populate: true });
       return (
-        tabs.length === 3 &&
+        tabs.length === 2 &&
         tabs.every((t) => !(t.splitViewId >= 0)) &&
         tabs.some((t) => t.id === ids.reader && t.active) &&
-        tabs.some((t) => t.id === ids.app)
+        !tabs.some((t) => t.id === ids.app) &&
+        pane.state === "minimized" &&
+        pane.tabs[0].id === ids.app
       );
     },
     original,
@@ -228,7 +233,7 @@ try {
   ctx = undefined;
   assert.deepEqual(websiteInventory(), installed);
   report.ok = true;
-  console.log("OK panel, split, unsent local draft, focus and restored rail");
+  console.log("OK panel, overlay, unsent local draft, focus and restored rail");
 } finally {
   await ctx?.close();
   report.finished = new Date().toISOString();

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -18,7 +18,12 @@ import {
   type MuseTab,
   type MuseDraft,
 } from "../core/muse";
-import { MuseChannel, revokeMuse, type MuseAnswer } from "../core/muse-channel";
+import {
+  MuseChannel,
+  nativeMessagingRequired,
+  revokeMuse,
+  type MuseAnswer,
+} from "../core/muse-channel";
 
 function Star({ large = false }: { large?: boolean }) {
   const id = useId();
@@ -52,15 +57,18 @@ type View =
 
 export function Muse({
   suspended = false,
+  tools,
   onClose,
   onOpen,
   toast,
 }: {
   suspended?: boolean;
+  tools?: ReactNode;
   onClose: () => void;
   onOpen: () => Promise<void>;
   toast: (text: string) => void;
 }) {
+  const [sharedMessaging] = useState(nativeMessagingRequired);
   const [question, ask] = useState("");
   const [view, go] = useState<View>({ mode: "start" });
   const [error, warn] = useState("");
@@ -134,7 +142,7 @@ export function Muse({
     if (!reviewing) requestAnimationFrame(() => setupButton.current?.focus());
   }
   async function connect() {
-    if (channel.current) return;
+    if (suspended || channel.current) return;
     warn("");
     waitFor("connect");
     const c = new MuseChannel((reason) => {
@@ -319,13 +327,15 @@ export function Muse({
           type="button"
           className="muse-logo"
           aria-label="Abrir muse.ai"
-          title="Abrir muse.ai"
+          title={tools ? "Abrir muse.ai neste painel" : "Abrir muse.ai"}
           disabled={opening || view.mode === "read" || !!pending}
           onClick={() => void open()}
         >
           <Star />
           Muse<span className="muse-badge">IA</span>
-          <ArrowUpRight aria-hidden="true" className="muse-external" />
+          {!tools && (
+            <ArrowUpRight aria-hidden="true" className="muse-external" />
+          )}
         </button>
         <button
           type="button"
@@ -347,9 +357,10 @@ export function Muse({
             }
           }}
         >
-          <Cable aria-hidden="true" />
+          {!tools && <Cable aria-hidden="true" />}
           {connected ? "Spark" : "API"}
         </button>
+        {tools}
         <button
           type="button"
           className="muse-close"
@@ -399,12 +410,22 @@ export function Muse({
             <>
               <ol className="muse-instructions">
                 <li>
-                  Na pasta do Orla, abra <strong>orla-muse</strong> e escolha{" "}
-                  <strong>Ativar</strong>. No Linux, use{" "}
-                  <code>./orla-muse --ativar</code> no terminal.
+                  {sharedMessaging ? (
+                    <>
+                      Na pasta do Orla, abra <strong>orla-muse</strong> e
+                      escolha <strong>Ativar</strong>.
+                    </>
+                  ) : (
+                    <>
+                      Na pasta do Orla, execute{" "}
+                      <code>./orla-muse --ativar</code> no terminal.
+                    </>
+                  )}
                 </li>
                 <li>
-                  Conecte abaixo e permita a comunicação com o aplicativo local.
+                  {sharedMessaging
+                    ? "Clique em Conectar Muse Spark para iniciar a sessão."
+                    : "Conecte abaixo e permita a comunicação com o aplicativo local."}
                 </li>
                 <li>
                   Informe a chave <strong>LLM_…</strong> só na janela do
@@ -417,7 +438,9 @@ export function Muse({
               </p>
               {pending === "connect" ? (
                 <p role="status" className="muse-hint">
-                  Aguardando autorização ou a janela da chave…
+                  {sharedMessaging
+                    ? "Aguardando a chave na janela do sistema…"
+                    : "Aguardando autorização ou a janela da chave…"}
                 </p>
               ) : (
                 <button
@@ -436,14 +459,16 @@ export function Muse({
               {error}
             </p>
           )}
-          <button
-            className="muse-plain"
-            type="button"
-            disabled={!!pending || opening}
-            onClick={() => void revoke()}
-          >
-            Revogar permissão neste perfil
-          </button>
+          {!sharedMessaging && (
+            <button
+              className="muse-plain"
+              type="button"
+              disabled={!!pending || opening}
+              onClick={() => void revoke()}
+            >
+              Revogar permissão neste perfil
+            </button>
+          )}
         </div>
       ) : pending === "ask" ? (
         <div className="muse-review muse-wait">

@@ -1,7 +1,8 @@
 import { until } from "./until.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-import { browser, origin } from "./browser.mjs";
+import { browser, origin, ext } from "./browser.mjs";
+import path from "node:path";
 const { ctx, page } = await browser();
 const report = { version: ctx.browser().version(), checks: [] };
 const button = (name) =>
@@ -18,7 +19,7 @@ try {
       (await chrome.storage.local.get("policyError")).policyError === "",
   );
   // Synthetic rule matching only. No connection or DNS query to a listed domain.
-  const data = JSON.parse(fs.readFileSync("dist/rules/threat.json"));
+  const data = JSON.parse(fs.readFileSync(path.join(ext, "rules/threat.json")));
   const host = data[0].condition.requestDomains[0];
   const match = (domain) =>
     page.evaluate(async (domain) => {

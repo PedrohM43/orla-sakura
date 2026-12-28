@@ -293,7 +293,7 @@ index 87b2cca..f38f2da 100644
 +  // Reserve space beside the content, after the toolbar, infobars and
 +  // vertical tabs have been accounted for. Never cover a site or a dialog.
 +  if (views().orla_rail) {
-+    constexpr int kRailWidth = 64;
++    constexpr int kRailWidth = 46;
 +    const auto& area = params.visual_client_area;
 +    const bool show =
 +        layout_data_->window_state != WindowState::kFullscreen &&

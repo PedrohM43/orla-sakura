@@ -1,0 +1,87 @@
+import type { Edge, Box } from "./pane-layout";
+import type { PlayerInfo } from "./player-api";
+
+export type RailItem = { id: string; name: string; host: string };
+export type Drawer =
+  "muse" | "apps" | "panel" | "history" | "divide" | "options" | "app";
+export type PageStatus = {
+  host?: string;
+  loading?: boolean;
+  error?: string;
+  canBack?: boolean;
+  zoom?: number;
+};
+export type RailState = {
+  role: "site" | "player" | "off";
+  hidden: boolean;
+  apps: RailItem[];
+  side: Edge;
+  openSide: Edge;
+  showRail: boolean;
+  showPanel: boolean;
+  drawer: Drawer | null;
+  current?: RailItem;
+  untilChosen: boolean;
+  resting: string[];
+  pair: boolean;
+  pinned: boolean;
+  width: number;
+  status?: PageStatus;
+  player?: PlayerInfo;
+};
+export type BrowserControl = "reload" | "back" | "home" | "smaller" | "larger";
+export type Action =
+  | {
+      type:
+        | "state"
+        | "toggle"
+        | "hide"
+        | "home"
+        | "fix"
+        | "fallback"
+        | Exclude<Drawer, "app">;
+    }
+  | { type: "app"; id: string; reveal?: boolean }
+  | { type: "pin"; url: string; split: false }
+  | { type: "move" | "movePanel"; side: Edge }
+  | { type: "width"; width: number }
+  | { type: "navigate"; op: BrowserControl }
+  | { type: "place"; id: string; box?: Box };
+
+export const paneKey = (owner: number) => "drawer:" + owner;
+export class PaneUnavailable extends Error {
+  constructor() {
+    super("A barra do Orla ainda está iniciando. Tente outra vez.");
+  }
+}
+
+export async function requestPane(
+  action: Action,
+  owner?: number,
+): Promise<RailState> {
+  // Retry reads only while Chromium wakes the versioned service worker.
+  const delays = action.type === "state" ? [0, 120, 400, 1000, 2200] : [0];
+  for (const ms of delays) {
+    if (ms) await new Promise((resolve) => setTimeout(resolve, ms));
+    let result;
+    try {
+      if (!chrome.runtime?.id) break;
+      result = await chrome.runtime.sendMessage({
+        cmd: "orla-pane",
+        action,
+        owner,
+      });
+    } catch {
+      continue;
+    }
+    if (result?.error) throw Error(result.error);
+    if (result?.state) return result.state;
+    if (result?.unsupported) throw Error("Esta janela não tem barra lateral.");
+  }
+  throw new PaneUnavailable();
+}
+export async function controlPane(action: Action): Promise<RailState> {
+  const win = await chrome.windows.getCurrent();
+  if (win.id === undefined) throw Error("Janela indisponível.");
+  return requestPane(action, win.id);
+}

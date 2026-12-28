@@ -16,18 +16,31 @@ Orla/
 │   ├── content.ts
 │   ├── customize.ts
 │   ├── flags.json
+│   ├── frame.ts
 │   ├── gestures.ts
 │   ├── linux.json
 │   ├── local-state.json
 │   ├── muse-channel.ts
 │   ├── muse.ts
+│   ├── native-pane.ts
+│   ├── pane-api.ts
+│   ├── pane-layout.ts
+│   ├── panes.ts
 │   ├── permissions.ts
+│   ├── player-api.ts
+│   ├── player-chapters.ts
+│   ├── player-dom.ts
+│   ├── player-host.ts
+│   ├── player-source.ts
+│   ├── player-view.ts
 │   ├── preferences.json
 │   ├── processes.ts
 │   ├── reader.ts
 │   ├── revision.json
 │   ├── settings.ts
 │   ├── side-panel.ts
+│   ├── site-insets.ts
+│   ├── site-rail.ts
 │   ├── sparse.txt
 │   ├── split.ts
 │   ├── toolchain.sha256
@@ -50,6 +63,8 @@ Orla/
 │   ├── BUILD.md
 │   ├── COMECE-AQUI.html
 │   ├── MUSE.md
+│   ├── PAINEL.md
+│   ├── PLAYER.md
 │   ├── RECURSOS.md
 │   ├── RESULTADOS.md
 │   ├── SEGURANCA.md
@@ -69,9 +84,17 @@ Orla/
 │   │   ├── prompt.rs
 │   │   ├── register.ps1
 │   │   └── register.rs
+│   ├── panel/
+│   │   ├── BrowserChild.cs
+│   │   ├── Orla.Painel.csproj
+│   │   ├── PanelHost.cs
+│   │   ├── Program.cs
+│   │   ├── org.orla.painel.json
+│   │   └── packages.lock.json
 │   └── src/
 │       ├── main.rs
-│       └── network.rs
+│       ├── network.rs
+│       └── profile_extension.rs
 ├── patches/
 │   ├── 0001-brand-tabs.patch
 │   ├── 0002-partition.patch
@@ -103,11 +126,13 @@ Orla/
 │   ├── linux-archive.sh
 │   ├── models.py
 │   ├── package.mjs
+│   ├── rail-icons.mjs
 │   ├── release.py
 │   ├── report.css
 │   ├── report.py
 │   ├── scene.mjs
-│   └── start.mjs
+│   ├── start.mjs
+│   └── windows-icon.py
 ├── shields/
 │   ├── lists/
 │   │   ├── README.md
@@ -163,6 +188,7 @@ Orla/
 │   ├── https-local.py
 │   ├── https-session.mjs
 │   ├── idle-packets.py
+│   ├── integrated-fixture.mjs
 │   ├── integration.mjs
 │   ├── inventory.mjs
 │   ├── isolation.mjs
@@ -188,9 +214,14 @@ Orla/
 │   ├── newtab-local.py
 │   ├── newtab-session.mjs
 │   ├── package-inputs.py
+│   ├── pane-controls.mjs
+│   ├── pane-layout.test.ts
 │   ├── panel-workflow.mjs
+│   ├── panes.mjs
 │   ├── patchset.py
 │   ├── permissions.mjs
+│   ├── player.mjs
+│   ├── player.test.ts
 │   ├── policy.test.ts
 │   ├── processes.mjs
 │   ├── protection.mjs
@@ -223,29 +254,43 @@ Orla/
 │   ├── window-gallery.mjs
 │   ├── window-panel.mjs
 │   ├── window-shot.py
+│   ├── window_icon.py
+│   ├── window_pair.py
 │   ├── windows-archive.py
+│   ├── windows-integrated.mjs
 │   ├── windows-launch.py
 │   ├── windows-panel.mjs
-│   └── windows-panel.py
+│   ├── windows-panel.py
+│   ├── windows-profiles.py
+│   └── workspace.mjs
 ├── ui/
 │   ├── app.tsx
 │   ├── common.tsx
 │   ├── controls.tsx
 │   ├── dock.tsx
+│   ├── drawer.css
 │   ├── glyphs.tsx
+│   ├── inicio-orla.css
+│   ├── inicio-orla.html
+│   ├── inicio-orla.js
 │   ├── muse.css
 │   ├── muse.tsx
 │   ├── options.tsx
 │   ├── panel.tsx
 │   ├── permissions.tsx
+│   ├── player.css
 │   ├── sakura.css
+│   ├── site-rail.css
 │   ├── style.css
 │   ├── translate.tsx
 │   ├── use-panel.ts
-│   └── vault.tsx
+│   ├── vault.tsx
+│   ├── video-menu.css
+│   └── workspace.css
 ├── updater/
 │   ├── main.rs
 │   └── release.rs
+├── .gitattributes
 ├── .gitignore
 ├── Cargo.lock
 ├── Cargo.toml
@@ -271,6 +316,7 @@ Orla/
 
 ## Arquivos por caminho
 
+- [.gitattributes](../.gitattributes)
 - [.gitignore](../.gitignore)
 - [assets/luar.png](../assets/luar.png)
 - [assets/mark.svg](../assets/mark.svg)
@@ -285,18 +331,31 @@ Orla/
 - [core/content.ts](../core/content.ts)
 - [core/customize.ts](../core/customize.ts)
 - [core/flags.json](../core/flags.json)
+- [core/frame.ts](../core/frame.ts)
 - [core/gestures.ts](../core/gestures.ts)
 - [core/linux.json](../core/linux.json)
 - [core/local-state.json](../core/local-state.json)
 - [core/muse-channel.ts](../core/muse-channel.ts)
 - [core/muse.ts](../core/muse.ts)
+- [core/native-pane.ts](../core/native-pane.ts)
+- [core/pane-api.ts](../core/pane-api.ts)
+- [core/pane-layout.ts](../core/pane-layout.ts)
+- [core/panes.ts](../core/panes.ts)
 - [core/permissions.ts](../core/permissions.ts)
+- [core/player-api.ts](../core/player-api.ts)
+- [core/player-chapters.ts](../core/player-chapters.ts)
+- [core/player-dom.ts](../core/player-dom.ts)
+- [core/player-host.ts](../core/player-host.ts)
+- [core/player-source.ts](../core/player-source.ts)
+- [core/player-view.ts](../core/player-view.ts)
 - [core/preferences.json](../core/preferences.json)
 - [core/processes.ts](../core/processes.ts)
 - [core/reader.ts](../core/reader.ts)
 - [core/revision.json](../core/revision.json)
 - [core/settings.ts](../core/settings.ts)
 - [core/side-panel.ts](../core/side-panel.ts)
+- [core/site-insets.ts](../core/site-insets.ts)
+- [core/site-rail.ts](../core/site-rail.ts)
 - [core/sparse.txt](../core/sparse.txt)
 - [core/split.ts](../core/split.ts)
 - [core/toolchain.sha256](../core/toolchain.sha256)
@@ -317,6 +376,8 @@ Orla/
 - [docs/licenses/zxcvbn-NOTICE.md](../docs/licenses/zxcvbn-NOTICE.md)
 - [docs/licenses/zxcvbn-THIRD_PARTY_LICENSES.md](../docs/licenses/zxcvbn-THIRD_PARTY_LICENSES.md)
 - [docs/MUSE.md](../docs/MUSE.md)
+- [docs/PAINEL.md](../docs/PAINEL.md)
+- [docs/PLAYER.md](../docs/PLAYER.md)
 - [docs/RECURSOS.md](../docs/RECURSOS.md)
 - [docs/RESULTADOS.md](../docs/RESULTADOS.md)
 - [docs/SEGURANCA.md](../docs/SEGURANCA.md)
@@ -332,8 +393,15 @@ Orla/
 - [native/muse/prompt.rs](../native/muse/prompt.rs)
 - [native/muse/register.ps1](../native/muse/register.ps1)
 - [native/muse/register.rs](../native/muse/register.rs)
+- [native/panel/BrowserChild.cs](../native/panel/BrowserChild.cs)
+- [native/panel/org.orla.painel.json](../native/panel/org.orla.painel.json)
+- [native/panel/Orla.Painel.csproj](../native/panel/Orla.Painel.csproj)
+- [native/panel/packages.lock.json](../native/panel/packages.lock.json)
+- [native/panel/PanelHost.cs](../native/panel/PanelHost.cs)
+- [native/panel/Program.cs](../native/panel/Program.cs)
 - [native/src/main.rs](../native/src/main.rs)
 - [native/src/network.rs](../native/src/network.rs)
+- [native/src/profile_extension.rs](../native/src/profile_extension.rs)
 - [NOTICE.md](../NOTICE.md)
 - [package-lock.json](../package-lock.json)
 - [package.json](../package.json)
@@ -367,11 +435,13 @@ Orla/
 - [scripts/linux-archive.sh](../scripts/linux-archive.sh)
 - [scripts/models.py](../scripts/models.py)
 - [scripts/package.mjs](../scripts/package.mjs)
+- [scripts/rail-icons.mjs](../scripts/rail-icons.mjs)
 - [scripts/release.py](../scripts/release.py)
 - [scripts/report.css](../scripts/report.css)
 - [scripts/report.py](../scripts/report.py)
 - [scripts/scene.mjs](../scripts/scene.mjs)
 - [scripts/start.mjs](../scripts/start.mjs)
+- [scripts/windows-icon.py](../scripts/windows-icon.py)
 - [shields/compiler.rs](../shields/compiler.rs)
 - [shields/fingerprint.ts](../shields/fingerprint.ts)
 - [shields/lists/ads.txt.gz](../shields/lists/ads.txt.gz)
@@ -423,6 +493,7 @@ Orla/
 - [tests/https-local.py](../tests/https-local.py)
 - [tests/https-session.mjs](../tests/https-session.mjs)
 - [tests/idle-packets.py](../tests/idle-packets.py)
+- [tests/integrated-fixture.mjs](../tests/integrated-fixture.mjs)
 - [tests/integration.mjs](../tests/integration.mjs)
 - [tests/inventory.mjs](../tests/inventory.mjs)
 - [tests/isolation.mjs](../tests/isolation.mjs)
@@ -448,9 +519,14 @@ Orla/
 - [tests/newtab-local.py](../tests/newtab-local.py)
 - [tests/newtab-session.mjs](../tests/newtab-session.mjs)
 - [tests/package-inputs.py](../tests/package-inputs.py)
+- [tests/pane-controls.mjs](../tests/pane-controls.mjs)
+- [tests/pane-layout.test.ts](../tests/pane-layout.test.ts)
 - [tests/panel-workflow.mjs](../tests/panel-workflow.mjs)
+- [tests/panes.mjs](../tests/panes.mjs)
 - [tests/patchset.py](../tests/patchset.py)
 - [tests/permissions.mjs](../tests/permissions.mjs)
+- [tests/player.mjs](../tests/player.mjs)
+- [tests/player.test.ts](../tests/player.test.ts)
 - [tests/policy.test.ts](../tests/policy.test.ts)
 - [tests/processes.mjs](../tests/processes.mjs)
 - [tests/protection.mjs](../tests/protection.mjs)
@@ -483,25 +559,38 @@ Orla/
 - [tests/window-gallery.mjs](../tests/window-gallery.mjs)
 - [tests/window-panel.mjs](../tests/window-panel.mjs)
 - [tests/window-shot.py](../tests/window-shot.py)
+- [tests/window_icon.py](../tests/window_icon.py)
+- [tests/window_pair.py](../tests/window_pair.py)
 - [tests/windows-archive.py](../tests/windows-archive.py)
+- [tests/windows-integrated.mjs](../tests/windows-integrated.mjs)
 - [tests/windows-launch.py](../tests/windows-launch.py)
 - [tests/windows-panel.mjs](../tests/windows-panel.mjs)
 - [tests/windows-panel.py](../tests/windows-panel.py)
+- [tests/windows-profiles.py](../tests/windows-profiles.py)
+- [tests/workspace.mjs](../tests/workspace.mjs)
 - [tsconfig.json](../tsconfig.json)
 - [ui/app.tsx](../ui/app.tsx)
 - [ui/common.tsx](../ui/common.tsx)
 - [ui/controls.tsx](../ui/controls.tsx)
 - [ui/dock.tsx](../ui/dock.tsx)
+- [ui/drawer.css](../ui/drawer.css)
 - [ui/glyphs.tsx](../ui/glyphs.tsx)
+- [ui/inicio-orla.css](../ui/inicio-orla.css)
+- [ui/inicio-orla.html](../ui/inicio-orla.html)
+- [ui/inicio-orla.js](../ui/inicio-orla.js)
 - [ui/muse.css](../ui/muse.css)
 - [ui/muse.tsx](../ui/muse.tsx)
 - [ui/options.tsx](../ui/options.tsx)
 - [ui/panel.tsx](../ui/panel.tsx)
 - [ui/permissions.tsx](../ui/permissions.tsx)
+- [ui/player.css](../ui/player.css)
 - [ui/sakura.css](../ui/sakura.css)
+- [ui/site-rail.css](../ui/site-rail.css)
 - [ui/style.css](../ui/style.css)
 - [ui/translate.tsx](../ui/translate.tsx)
 - [ui/use-panel.ts](../ui/use-panel.ts)
 - [ui/vault.tsx](../ui/vault.tsx)
+- [ui/video-menu.css](../ui/video-menu.css)
+- [ui/workspace.css](../ui/workspace.css)
 - [updater/main.rs](../updater/main.rs)
 - [updater/release.rs](../updater/release.rs)

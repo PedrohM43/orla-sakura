@@ -1,5 +1,14 @@
 import { monitor } from "../core/processes";
-import { change, engines, scenes, type Mode } from "../core/settings";
+import { controlPane } from "../core/pane-api";
+import {
+  change,
+  engines,
+  panelWidthMax,
+  panelWidthMin,
+  scenes,
+  type Mode,
+  type Settings,
+} from "../core/settings";
 import { Chooser, Toggle, Row, DomainList, launch, type Props } from "./common";
 import {
   ShieldCheck,
@@ -13,10 +22,14 @@ import {
   Globe,
   Monitor,
   LayoutGrid,
+  PanelLeft,
+  PanelRight,
+  Columns2,
+  Layers,
   Sun,
   Moon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 export const level = {
   standard: "Padrão",
   strict: "Rigoroso",
@@ -257,7 +270,182 @@ export function Performance({ p, toast }: Props) {
     </>
   );
 }
-export function Options({ p, show }: Props) {
+export function BarSettings({ p, toast }: Pick<Props, "p" | "toast">) {
+  const [draft, setDraft] = useState<number | null>(null);
+  const pointer = useRef<number | null>(null);
+  const width = draft ?? p.panelWidth;
+  const group = p.openSide === "left" ? ["App", "Ícones"] : ["Ícones", "App"];
+  const order =
+    p.railSide === "left" ? [...group, "Página"] : ["Página", ...group];
+  function video(key: keyof Settings["player"], value: boolean) {
+    return change((latest) => ({
+      player: { ...latest.player, [key]: value },
+    })).catch(() =>
+      toast("Não foi possível salvar as preferências do player."),
+    );
+  }
+  function save(patch: Partial<Settings>) {
+    return change(patch).catch(() =>
+      toast("Não foi possível salvar as preferências da barra."),
+    );
+  }
+  function position(key: "railSide" | "openSide", title: string) {
+    const move = key === "railSide" ? "move" : "movePanel";
+    return (
+      <>
+        <h3>{title}</h3>
+        <div className="choices bar-edges" role="group" aria-label={title}>
+          {(["left", "right"] as const).map((side) => (
+            <button
+              key={side}
+              type="button"
+              aria-pressed={p[key] === side}
+              onClick={() => {
+                if (p[key] === side)
+                  void controlPane({ type: move, side }).catch(() =>
+                    toast("Não foi possível reposicionar nesta janela."),
+                  );
+                else void save({ [key]: side });
+              }}
+            >
+              {side === "left" ? <PanelLeft /> : <PanelRight />}
+              {key === "openSide"
+                ? side === "left"
+                  ? "À esquerda"
+                  : "À direita"
+                : side === "left"
+                  ? "Esquerda"
+                  : "Direita"}
+            </button>
+          ))}
+        </div>
+      </>
+    );
+  }
+  return (
+    <>
+      {position("railSide", "Lado da barra de ícones")}
+      {position("openSide", "Abrir apps em relação aos ícones")}
+      <div
+        className="bar-preview"
+        role="img"
+        aria-label={
+          "Ordem salva, da esquerda para a direita. " + order.join(", ")
+        }
+      >
+        {order.map((part) => (
+          <span
+            key={part}
+            className={
+              part === "Ícones"
+                ? "preview-icons"
+                : part === "App"
+                  ? "preview-app"
+                  : "preview-page"
+            }
+          >
+            {part}
+          </span>
+        ))}
+      </div>
+      <p>
+        Esta ordem fica salva no perfil. Para mudar só nesta janela, use a seta
+        do app para trocar a ordem ou a da barra para mover o conjunto.
+      </p>
+      <h3>Modo do painel</h3>
+      <div
+        className="choices bar-edges"
+        role="group"
+        aria-label="Modo do painel"
+      >
+        <button
+          type="button"
+          aria-pressed={p.panelPinned}
+          onClick={() => void save({ panelPinned: true })}
+        >
+          <Columns2 />
+          Lado a lado
+        </button>
+        <button
+          type="button"
+          aria-pressed={!p.panelPinned}
+          onClick={() => void save({ panelPinned: false })}
+        >
+          <Layers />
+          Sobreposição
+        </button>
+      </div>
+      <p aria-live="polite">
+        {p.panelPinned
+          ? "O site e o app têm espaços separados."
+          : "O painel cobre parte do site sem mudar a largura da página."}
+      </p>
+      <label className="row">
+        <span>
+          Largura do painel
+          <small>{width} px</small>
+        </span>
+        <input
+          aria-label="Largura do painel"
+          aria-valuetext={width + " pixels"}
+          type="range"
+          min={panelWidthMin}
+          max={panelWidthMax}
+          value={width}
+          // Keep the slider under the pointer until release. Saving every
+          // movement would resize the settings panel during the drag.
+          onPointerDown={(e) => {
+            if (e.button !== 0 || !e.isPrimary) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            pointer.current = e.pointerId;
+          }}
+          onChange={(e) => {
+            const panelWidth = e.currentTarget.valueAsNumber;
+            if (pointer.current == null) void save({ panelWidth });
+            else setDraft(panelWidth);
+          }}
+          onPointerCancel={(e) => {
+            if (pointer.current !== e.pointerId) return;
+            pointer.current = null;
+            setDraft(null);
+          }}
+          onLostPointerCapture={(e) => {
+            if (pointer.current !== e.pointerId) return;
+            pointer.current = null;
+            const panelWidth = e.currentTarget.valueAsNumber;
+            setDraft(null);
+            if (panelWidth !== p.panelWidth) void save({ panelWidth });
+          }}
+        />
+      </label>
+      <h3>Orla Player</h3>
+      <p>
+        Clique com o botão direito em um vídeo e escolha “Enviar para o Orla
+        Player”. Mantenha a aba do vídeo aberta. Use Shift e o botão direito
+        para acessar o menu do site.
+      </p>
+      <Toggle
+        label="Minimalista"
+        value={p.player.minimal}
+        set={(v) => video("minimal", v)}
+        sub="Oculta os controles durante a reprodução. Mova o ponteiro para vê-los."
+      />
+      <Toggle
+        label="Abas"
+        value={p.player.tabs}
+        set={(v) => video("tabs", v)}
+        sub="Lista as páginas desta janela abaixo do vídeo encaixado."
+      />
+      <Toggle
+        label="Capítulos"
+        value={p.player.chapters}
+        set={(v) => video("chapters", v)}
+        sub="Mostra os trechos que o site disponibilizar."
+      />
+    </>
+  );
+}
+export function Options({ p, show, toast }: Props) {
   return (
     <>
       <h3>Plano de fundo</h3>
@@ -277,6 +465,7 @@ export function Options({ p, show }: Props) {
         <LayoutGrid />
         Barra de aplicativos
       </Row>
+      <BarSettings p={p} toast={toast} />
       <h3>Interface</h3>
       <Chooser
         options={{
@@ -380,7 +569,9 @@ export function Options({ p, show }: Props) {
         <Settings2 />
         Configurações do Chromium
       </Row>
-      <p>Orla 0.1.0 · Edição de desenvolvimento</p>
+      <p>
+        Orla {chrome.runtime.getManifest().version} · Edição de desenvolvimento
+      </p>
     </>
   );
 }

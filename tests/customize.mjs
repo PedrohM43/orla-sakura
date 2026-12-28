@@ -148,7 +148,10 @@ try {
   await side.getByText("Desafixar link", { exact: true }).waitFor();
   const erased = "https://remocao-orla.test/revisao";
   await side.evaluate((url) => chrome.history.addUrl({ url }), erased);
-  await btn("Histórico", side).click();
+  await side
+    .locator(".toolbar")
+    .getByRole("button", { name: "Histórico", exact: true })
+    .click();
   const entry = side
     .locator(".tabname")
     .filter({ hasText: "remocao-orla.test" });
@@ -164,7 +167,10 @@ try {
         window.deliver = resolve;
       });
   });
-  await btn("Histórico", side).click();
+  await side
+    .locator(".toolbar")
+    .getByRole("button", { name: "Histórico", exact: true })
+    .click();
   await until(side, () => !!window.deliver);
   await btn("Fixados", side).click();
   await side
@@ -204,95 +210,82 @@ try {
       (await chrome.tabs.query({ currentWindow: true })).map((t) => t.id),
     );
   const original = await order();
-  await side.evaluate(() => {
-    window.originalSplit = chrome.tabs.createSplit;
-    chrome.tabs.createSplit = async () => {
-      window.failed = true;
-      throw Error("fixture");
-    };
-  });
-  await openPin();
-  await until(side, () => window.failed);
-  await until(
-    side,
-    async (original) =>
-      JSON.stringify(
-        (await chrome.tabs.query({ currentWindow: true })).map((t) => t.id),
-      ) === JSON.stringify(original),
-    original,
-  );
-  pass("Recusa da divisão restaura a ordem sem fechar abas do usuário");
-  await side.evaluate(() => {
-    chrome.tabs.createSplit = window.originalSplit;
-  });
-  await openPin();
-  await until(
-    p,
-    async (base) => {
-      const web = (await chrome.tabs.query({})).filter((t) =>
-        t.url?.startsWith(base),
-      );
-      return (
-        web.length === 2 &&
-        web[0].splitViewId >= 0 &&
-        web[0].splitViewId === web[1].splitViewId
-      );
-    },
+  const originalId = await side.evaluate(
+    async (base) =>
+      (await chrome.tabs.query({ currentWindow: true })).find(
+        (t) => t.url === base + "/first",
+      ).id,
     base,
-    { timeout: 10000 },
   );
-  pass("Painel fixado aproxima a aba distante e abre em divisão nativa");
-  await side.evaluate(async (base) => {
-    const tab = (await chrome.tabs.query({})).find(
-      (t) => t.url === base + "/first",
+  const winIds = () =>
+    side.evaluate(async () =>
+      (await chrome.windows.getAll()).map((w) => w.id).sort(),
     );
-    await chrome.tabs.unsplit(tab.splitViewId);
-  }, base);
-  await first.close();
-  await second.bringToFront();
-  await until(side, async () =>
-    (
-      await chrome.tabs.query({ active: true, currentWindow: true })
-    )[0]?.url?.endsWith("/second"),
-  );
-  const before = await order();
-  await side.evaluate(() => {
-    window.failed = false;
-    chrome.tabs.createSplit = async () => {
-      window.failed = true;
-      throw Error("fixture");
-    };
-  });
+  const originalWindows = await winIds();
   await openPin();
-  await until(side, () => window.failed);
-  await until(
-    side,
-    async (before) =>
-      JSON.stringify(
-        (await chrome.tabs.query({ currentWindow: true })).map((t) => t.id),
-      ) === JSON.stringify(before),
-    before,
-  );
-  pass("Divisão negada não deixa uma aba provisória aberta");
-  await side.evaluate(() => {
-    chrome.tabs.createSplit = window.originalSplit;
-  });
-  await openPin();
-  await until(
+  const pair = await until(
     side,
     async (base) => {
       const tabs = await chrome.tabs.query({ currentWindow: true });
-      const added = tabs.find((t) => t.url === base + "/first");
-      return (
-        added &&
-        added.splitViewId >= 0 &&
-        tabs.find((t) => t.url === base + "/second")?.splitViewId ===
-          added.splitViewId
-      );
+      const first = tabs.find((t) => t.url === base + "/first");
+      const second = tabs.find((t) => t.url === base + "/second");
+      return first?.splitViewId >= 0 &&
+        second?.splitViewId === first.splitViewId
+        ? [first.id, second.id]
+        : false;
     },
     base,
+    { timeout: 7000 },
   );
-  pass("Link fixado fechado abre em uma nova divisão");
+  assert.equal(pair[0], originalId);
+  assert.deepEqual(await winIds(), originalWindows);
+  assert.deepEqual(
+    (await order()).filter((t) => t !== originalId),
+    original.filter((t) => t !== originalId),
+  );
+  assert.deepEqual((await order()).sort(), [...original].sort());
+  pass(
+    "Dividir o link fixado usa as abas existentes, preserva a ordem das demais e não cria janela",
+  );
+  await btn("Desfazer divisão", side).click();
+  await until(
+    side,
+    async () =>
+      (await chrome.tabs.query({ currentWindow: true })).every(
+        (t) => (t.splitViewId ?? -1) < 0,
+      ),
+    null,
+    { timeout: 6000 },
+  );
+  await first.close();
+  await btn("Fixados", side).click();
+  await second.bringToFront();
+  const before = await order();
+  const rejected = await side.evaluate(
+    async (base) =>
+      chrome.runtime.sendMessage({
+        cmd: "orla-pane",
+        owner: (await chrome.windows.getCurrent()).id,
+        action: {
+          type: "pin",
+          url: "https://nao-fixado.orla.test/",
+          split: false,
+        },
+      }),
+    base,
+  );
+  assert(rejected.error);
+  assert.deepEqual(await order(), before);
+  pass("Um link ausente na lista não abre aba provisória nem painel");
+  await openPin();
+  await side
+    .getByText("Abra o link em outra aba do mesmo grupo para dividir.", {
+      exact: true,
+    })
+    .waitFor({ timeout: 3500 });
+  assert.deepEqual(await order(), before);
+  assert.deepEqual(await winIds(), originalWindows);
+  pass("O link fechado pede outra aba aberta e preserva a janela");
   report.ok = true;
 } finally {
   await ctx.close();

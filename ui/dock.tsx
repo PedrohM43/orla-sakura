@@ -1,15 +1,42 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
+
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useCallback,
+  type CSSProperties,
+  type ReactNode,
+  type KeyboardEvent,
+} from "react";
 import {
   ArrowDown,
   ArrowUp,
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Columns2,
   History,
-  House,
-  PanelLeftOpen,
-  PanelLeftClose,
-  Plus,
   Settings,
+  PanelsTopLeft,
+  PanelLeftClose,
+  PanelRightClose,
+  ArrowLeftToLine,
+  ArrowRightToLine,
+  Pin,
+  PinOff,
+  X,
+  Plus,
   Trash2,
+  Minus,
+  RefreshCw,
+  SlidersHorizontal,
+  Globe,
+  LoaderCircle,
+  PictureInPicture2,
 } from "lucide-react";
 import {
   appOrigins,
@@ -18,24 +45,49 @@ import {
   moveApp,
   type AppEdit,
   makeApp,
-  openApp,
-  closeAppPane,
   socialApps,
-  getAppPane,
-  type AppLink,
 } from "../core/apps";
-import { change } from "../core/settings";
-import { listenForMuse, openMusePanel } from "../core/side-panel";
-import { usePanelWindow } from "./use-panel";
-import { launch, Toggle, Row, type Props } from "./common";
+import {
+  controlPane,
+  PaneUnavailable,
+  paneKey,
+  type RailState,
+  type Action,
+  type Drawer,
+  type BrowserControl,
+} from "../core/pane-api";
+import {
+  headerHeight,
+  measure,
+  arrange,
+  floatingMovie,
+} from "../core/pane-layout";
+import {
+  chooseVideo,
+  commandPlayer,
+  type PlayerInfo,
+} from "../core/player-api";
+import { createPlayer } from "../core/player-view";
+import { change, clampPanelWidth } from "../core/settings";
+import { listenForMuse } from "../core/side-panel";
+import { Toggle, Row, usePrefs, type Props } from "./common";
+import { BarSettings } from "./options";
 import { AppIcon, Wave } from "./glyphs";
 import { Muse } from "./muse";
+import { Panel } from "./panel";
 
-const muse = socialApps.find((app) => app.id === "muse")!;
-const newPage = (page: string) =>
-  chrome.tabs.create({
-    url: chrome.runtime.getURL("index.html") + (page ? "#" + page : ""),
-  });
+const inside = location.pathname === "/surface.html";
+const native = location.pathname === "/panel.html";
+const standalone = location.pathname === "/rail.html";
+type Act = (action: Action) => Promise<void>;
+const titleFor = (side: "left" | "right") =>
+  side === "right"
+    ? "Mover barra para a esquerda"
+    : "Mover barra para a direita";
+const switchEdge = (s: RailState): Action => ({
+  type: "move",
+  side: s.side === "right" ? "left" : "right",
+});
 
 // Preserve ordinary Tab navigation and browser shortcuts. Icons above and
 // below the scrollable list participate in the same vertical sequence.
@@ -84,299 +136,899 @@ function useApps() {
   return items;
 }
 
-export function Dock({
-  p,
-  show,
-  toast,
-  rail,
-  sidebar,
-}: Props & { rail: boolean; sidebar: boolean }) {
-  const apps = useApps();
-  const [panel, choose] = useState(
-    () =>
-      !sidebar &&
-      !rail &&
-      (location.hash === "#muse" || (!location.hash && innerWidth >= 1100)),
-  );
-  const [running, mark] = useState("");
-  const [busy, lock] = useState("");
-  const switching = useRef(false);
-  const museButton = useRef<HTMLButtonElement>(null);
-  const host = usePanelWindow(true);
-  const suspended = !sidebar && !rail && host?.open === true;
-  const [invoked, invoke] = useState(false);
-  const aux =
-    panel && (invoked || (p.dock && apps.some((x) => x.id === "muse")));
-  const localRail = rail || p.dock;
-  useEffect(() => {
-    if (!sidebar || host?.id === undefined || !host.open) return;
-    return listenForMuse(host.id, () => {
-      invoke(true);
-      choose(true);
-      requestAnimationFrame(() =>
-        document
-          .querySelector<HTMLElement>(
-            ".muse-composer textarea, .muse-draft, .muse-answer",
-          )
-          ?.focus(),
-      );
-    });
-  }, [sidebar, host?.id, host?.open]);
-  useEffect(() => {
-    if (sidebar || rail || location.hash) return;
-    void chrome.storage.local.get("museDefault").then(({ museDefault }) => {
-      if (museDefault === false) choose(false);
-    });
-  }, [rail, sidebar]);
-  useEffect(() => {
-    if (rail || sidebar) return;
-    const hash = () => {
-      if (location.hash === "#muse") choose(true);
-    };
-    addEventListener("hashchange", hash);
-    return () => removeEventListener("hashchange", hash);
-  }, [rail, sidebar]);
-  useEffect(() => {
-    let dead = false,
-      seq = 0;
-    let frame = 0;
-    const syncPane = () => {
-      frame = 0;
-      if (document.hidden) return;
-      const current = ++seq;
-      void getAppPane()
-        .then((info) => {
-          if (!dead && current === seq) mark(info?.appId || "");
-        })
-        .catch(() => {
-          if (!dead) mark("");
-        });
-    };
-    const refresh = () => {
-      if (document.hidden || frame) return;
-      frame = requestAnimationFrame(syncPane);
-    };
-    document.addEventListener("visibilitychange", refresh);
-    const stateChange = (
-      changed: Record<string, chrome.storage.StorageChange>,
-    ) => {
-      if (Object.keys(changed).some((k) => k.startsWith("appPane:"))) refresh();
-    };
-    const updated = (
-      _id: number,
-      changes: { status?: string; splitViewId?: number },
-    ) => {
-      if ("splitViewId" in changes || changes.status === "complete") refresh();
-    };
-    chrome.tabs.onUpdated.addListener(updated);
-    chrome.tabs.onActivated.addListener(refresh);
-    chrome.tabs.onRemoved.addListener(refresh);
-    chrome.storage.session.onChanged.addListener(stateChange);
-    refresh();
-    return () => {
-      dead = true;
-      cancelAnimationFrame(frame);
-      document.removeEventListener("visibilitychange", refresh);
-      chrome.tabs.onUpdated.removeListener(updated);
-      chrome.tabs.onActivated.removeListener(refresh);
-      chrome.tabs.onRemoved.removeListener(refresh);
-      chrome.storage.session.onChanged.removeListener(stateChange);
-    };
+function useDrawer(toast: Props["toast"]) {
+  const [state, mark] = useState<RailState>();
+  const [offline, warn] = useState(false);
+  const serial = useRef(0);
+  const load = useCallback(async () => {
+    const rev = ++serial.current;
+    try {
+      const response = await controlPane({ type: "state" });
+      if (rev === serial.current) {
+        mark(response);
+        warn(false);
+      }
+    } catch (e) {
+      if (rev === serial.current && e instanceof PaneUnavailable) warn(true);
+    }
   }, []);
   useEffect(() => {
-    if (!aux || sidebar || rail || suspended) return;
-    const home = document.querySelector<HTMLElement>(".home-canvas");
-    if (!home) return;
-    const overlay = matchMedia("(max-width: 940px)");
-    const sync = () => {
-      if (overlay.matches && home.contains(document.activeElement))
-        museButton.current?.focus({ preventScroll: true });
-      home.inert = overlay.matches;
-    };
-    sync();
-    overlay.addEventListener("change", sync);
-    return () => {
-      overlay.removeEventListener("change", sync);
-      home.inert = false;
-    };
-  }, [aux, sidebar, rail, suspended]);
-  function toggleMuse(on: boolean) {
-    choose(on);
-    invoke(false);
-    if (!on) museButton.current?.focus({ preventScroll: true });
-    if (!sidebar && !rail) void chrome.storage.local.set({ museDefault: on });
-  }
-  const go = (s: string) => (rail ? void newPage(s) : show(s));
-  async function run(app: AppLink, tab = false, fromPanel = false) {
-    if (switching.current) return;
-    switching.current = true;
-    lock(app.id);
-    try {
-      if (!tab && !fromPanel && app.id === running && (await closeAppPane())) {
-        mark("");
-        return;
+    let alive = true,
+      owner: number | undefined,
+      stop: (() => void) | undefined;
+    async function refresh() {
+      if (document.hidden) return;
+      const id = (await chrome.windows.getCurrent()).id;
+      if (!alive || id === undefined) return;
+      if (id !== owner) {
+        owner = id;
+        stop?.();
+        if (native)
+          stop = listenForMuse(id, () => {
+            void controlPane({ type: "muse" }).catch(() => {});
+          });
       }
-      await openApp(app, tab || !p.sideApps ? "tab" : "side");
-      choose(false);
-    } catch (e) {
-      if (fromPanel) throw e;
+      await load();
+    }
+    const reload = () => {
+      void refresh().catch(() => {});
+    };
+    const changed = (records: Record<string, chrome.storage.StorageChange>) => {
+      if (
+        owner !== undefined &&
+        (records[paneKey(owner)] ||
+          records["view-rev:" + owner] ||
+          records["panelOpen:" + owner] ||
+          records["nativeRail:" + owner])
+      )
+        reload();
+    };
+    chrome.storage.session.onChanged.addListener(changed);
+    chrome.tabs.onAttached.addListener(reload);
+    document.addEventListener("visibilitychange", reload);
+    window.addEventListener("pageshow", reload);
+    reload();
+    return () => {
+      alive = false;
+      serial.current++;
+      stop?.();
+      chrome.storage.session.onChanged.removeListener(changed);
+      chrome.tabs.onAttached.removeListener(reload);
+      document.removeEventListener("visibilitychange", reload);
+      window.removeEventListener("pageshow", reload);
+    };
+  }, [load]);
+  const act: Act = async (action) => {
+    const rev = ++serial.current;
+    try {
+      const next = await controlPane(action);
+      if (rev === serial.current) {
+        mark(next);
+        warn(false);
+      }
+    } catch (error) {
+      if (error instanceof PaneUnavailable) warn(true);
       toast(
-        e instanceof Error ? e.message : "Não foi possível abrir este app.",
+        error instanceof Error
+          ? error.message
+          : "Não foi possível atualizar o painel.",
       );
-    } finally {
-      switching.current = false;
-      lock("");
     }
-  }
-  const home = () => {
-    if (rail || sidebar) {
-      void newPage("");
-      return;
-    }
-    if (running) void closeAppPane();
-    if (aux) toggleMuse(false);
   };
+  return { state, act, offline, load };
+}
+
+function Small({
+  title,
+  children,
+  onClick,
+  active,
+  disabled,
+}: {
+  title: string;
+  children: ReactNode;
+  onClick: () => void;
+  active?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className="pane-tool"
+      aria-label={title}
+      title={title}
+      aria-pressed={active}
+      onClick={onClick}
+      disabled={disabled}
+    >
+      {children}
+    </button>
+  );
+}
+type Handle = { s: RailState; act: Act };
+function Tools({ s, act }: Handle) {
   return (
     <>
-      {localRail && (
-        <nav
-          className={"app-rail" + (suspended ? " dock-suspended" : "")}
-          aria-label="Aplicativos"
-          onKeyDown={navigateDock}
-        >
-          <button
-            className="dock-logo"
-            aria-label="Painel do Orla"
-            title="Painel do Orla"
-            onClick={() => go("panel")}
-          >
-            <Wave />
-          </button>
-          <button
-            className="dock-action"
-            aria-label="Início"
-            title="Início"
-            onClick={home}
-          >
-            <House />
-          </button>
-          <span className="dock-line" />
-          <div className="dock-scroll">
-            {apps.map((app) => {
-              const active = app.id === running || (app.id === "muse" && aux);
-              return (
-                <button
-                  key={app.id}
-                  ref={app.id === "muse" ? museButton : undefined}
-                  data-app={app.id}
-                  title={
-                    (app.id === "muse" ? "Muse · IA" : app.name) +
-                    "\n" +
-                    new URL(app.url).hostname
-                  }
-                  aria-label={app.name}
-                  aria-pressed={active}
-                  aria-busy={busy === app.id}
-                  className="social-button"
-                  onClick={(e) => {
-                    if (e.ctrlKey || e.metaKey || e.shiftKey)
-                      void run(app, true);
-                    else if (app.id === "muse" && rail && running !== app.id) {
-                      if (host?.id !== undefined)
-                        void openMusePanel(host.id).catch(() =>
-                          newPage("muse"),
-                        );
-                      else void newPage("muse");
-                    } else if (app.id === "muse" && !rail && running !== app.id)
-                      toggleMuse(!aux);
-                    else void run(app);
-                  }}
-                  onAuxClick={(e) => {
-                    if (e.button === 1) void run(app, true);
-                  }}
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    go("apps");
-                  }}
-                >
-                  <AppIcon {...app} />
-                </button>
-              );
-            })}
-            <button
-              title="Adicionar ou organizar apps"
-              className="dock-action"
-              aria-label="Adicionar aplicativo"
-              onClick={() => go("apps")}
-            >
+      <Small
+        title={
+          s.pinned
+            ? "Lado a lado · Mudar para sobreposição"
+            : "Sobreposição · Mudar para lado a lado"
+        }
+        active={s.pinned}
+        onClick={() => void act({ type: "fix" })}
+      >
+        {s.pinned ? <Pin /> : <PinOff />}
+      </Small>
+      <Small
+        title={
+          s.openSide === "left"
+            ? "Abrir à direita dos ícones"
+            : "Abrir à esquerda dos ícones"
+        }
+        onClick={() =>
+          void act({
+            type: "movePanel",
+            side: s.openSide === "left" ? "right" : "left",
+          })
+        }
+      >
+        {s.openSide === "left" ? <ArrowRightToLine /> : <ArrowLeftToLine />}
+      </Small>
+    </>
+  );
+}
+function Resize({ s, act }: Handle) {
+  const [draft, set] = useState<number>();
+  const drag = useRef<{ x: number; w: number } | null>(null);
+  const sign = s.side === "left" ? 1 : -1;
+  return (
+    <div
+      className="drawer-resize"
+      role="separator"
+      aria-label="Ajustar largura do painel"
+      title="Arraste para redimensionar. Dois cliques restauram 350 px."
+      aria-valuemin={300}
+      aria-valuemax={740}
+      aria-valuenow={draft ?? s.width}
+      aria-orientation="vertical"
+      tabIndex={0}
+      onDoubleClick={() => void act({ type: "width", width: 350 })}
+      onKeyDown={(e) => {
+        if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
+        e.preventDefault();
+        const width =
+          e.key === "Home"
+            ? 300
+            : e.key === "End"
+              ? 740
+              : s.width + sign * (e.key === "ArrowLeft" ? -20 : 20);
+        void act({ type: "width", width });
+      }}
+      onPointerDown={(e) => {
+        if (e.button !== 0 || !e.isPrimary) return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = {
+          x: e.screenX,
+          w: e.currentTarget.parentElement?.clientWidth || s.width,
+        };
+      }}
+      onPointerMove={(e) => {
+        if (drag.current)
+          set(
+            clampPanelWidth(
+              drag.current.w + (e.screenX - drag.current.x) * sign,
+            ),
+          );
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+        set(undefined);
+      }}
+      onLostPointerCapture={() => {
+        if (drag.current && draft !== undefined)
+          void act({ type: "width", width: draft });
+        drag.current = null;
+        set(undefined);
+      }}
+    >
+      {draft !== undefined && <span>{draft} px</span>}
+    </div>
+  );
+}
+
+function AppView({
+  s,
+  act,
+  suspended,
+}: {
+  s: RailState;
+  act: Act;
+  suspended: boolean;
+}) {
+  const app = s.current!;
+  const [zooming, setZoom] = useState(false);
+  const slot = useRef<HTMLDivElement>(null);
+  const status = s.status;
+  const edge = s.side;
+  const id = app.id;
+  const error = status?.error;
+  const navigate = (op: BrowserControl) => void act({ type: "navigate", op });
+  useEffect(() => {
+    if (inside) return;
+    const area = slot.current;
+    if (!area) return;
+    let frame = 0;
+    const sync = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const box = suspended
+          ? undefined
+          : measure(area, edge, s.pair, 0, native || standalone);
+        void controlPane({ type: "place", id, box }).catch(() => {});
+      });
+    };
+    const observer = new ResizeObserver(sync);
+    observer.observe(area);
+    window.addEventListener("resize", sync);
+    document.addEventListener("visibilitychange", sync);
+    document.addEventListener("fullscreenchange", sync);
+    sync();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      document.removeEventListener("fullscreenchange", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, [
+    suspended,
+    id,
+    edge,
+    s.openSide,
+    s.showRail,
+    s.width,
+    s.pair,
+    s.pinned,
+    s.player?.id,
+    s.player?.floating,
+    error,
+  ]);
+  const failure: Record<string, string> = {
+    platform: "Os apps integrados desta prévia estão disponíveis no Windows.",
+    missing:
+      "O componente local do painel não respondeu. Abra o Orla pelo iniciador e confira a instalação do painel.",
+    window: "Selecione a janela do Orla e tente conectar o painel de novo.",
+    engine:
+      "Não foi possível iniciar o WebView2. Confira a instalação do componente do Windows.",
+    navigation: "O site não carregou. Verifique sua conexão e tente novamente.",
+    layout: "Amplie a janela do Orla e tente de novo.",
+    address: "Este endereço não pode ser exibido aqui.",
+  };
+  const host = status?.host || app.host;
+  return (
+    <>
+      <div className="drawer-head" style={{ height: headerHeight }}>
+        {zooming ? (
+          <div className="pane-zoom">
+            <Small title="Voltar aos controles" onClick={() => setZoom(false)}>
+              <ArrowLeft />
+            </Small>
+            <Small title="Diminuir zoom" onClick={() => navigate("smaller")}>
+              <Minus />
+            </Small>
+            <output>{status?.zoom || 85}%</output>
+            <Small title="Aumentar zoom" onClick={() => navigate("larger")}>
               <Plus />
-            </button>
-          </div>
-          <div className="dock-bottom">
-            {running && (
-              <button
-                className="dock-action"
-                title="Encerrar divisão e manter o app aberto"
-                aria-label="Encerrar divisão do app"
-                onClick={() => void closeAppPane()}
-              >
-                <Columns2 />
-              </button>
-            )}
-            <button
-              className="dock-action"
-              title="Histórico"
-              aria-label="Ver histórico"
-              onClick={() => void launch("chrome://history/")}
+            </Small>
+            <Small
+              title="Início do aplicativo"
+              onClick={() => {
+                setZoom(false);
+                navigate("home");
+              }}
             >
-              <History />
-            </button>
-            <button
-              className="dock-action"
-              title="Configurações"
-              aria-label="Opções do Orla"
-              onClick={() => go("options")}
-            >
-              <Settings />
-            </button>
+              <Globe />
+            </Small>
           </div>
-        </nav>
-      )}
-      {aux && !sidebar && !suspended && (
-        <button
-          type="button"
-          className="muse-backdrop"
-          aria-label="Voltar à nova aba"
-          tabIndex={-1}
-          onClick={() => toggleMuse(false)}
-        />
-      )}
-      {aux && (
-        <div className={"muse-view" + (suspended ? " dock-suspended" : "")}>
-          <Muse
-            suspended={suspended}
-            onClose={() => toggleMuse(false)}
-            onOpen={() => run(muse, false, true)}
-            toast={toast}
-          />
+        ) : (
+          <>
+            <button
+              className="drawer-name"
+              title={host + " · Ajustar zoom"}
+              aria-label={"Ajustar zoom de " + app.name}
+              onClick={() => setZoom(true)}
+            >
+              <AppIcon {...app} />
+              <span>
+                <strong dir="auto">{app.name}</strong>
+                <small dir="ltr">{host}</small>
+              </span>
+            </button>
+            <Small
+              title="Voltar no aplicativo"
+              disabled={!status?.canBack}
+              onClick={() => navigate("back")}
+            >
+              <ArrowLeft />
+            </Small>
+            <Small
+              title="Recarregar aplicativo"
+              onClick={() => navigate("reload")}
+            >
+              <RefreshCw className={status?.loading ? "pane-busy" : ""} />
+            </Small>
+          </>
+        )}
+        <Tools s={s} act={act} />
+        <Small
+          title="Recolher aplicativo"
+          onClick={() => void act({ type: "hide" })}
+        >
+          <X />
+        </Small>
+      </div>
+      <div
+        ref={slot}
+        className="webview-slot"
+        role="region"
+        aria-label={app.name}
+      >
+        <div role="status" className="view-loading">
+          {error ? (
+            <>
+              <AppIcon {...app} />
+              <strong>{app.name}</strong>
+              <span>
+                {failure[error] || "O painel não conseguiu exibir este site."}
+              </span>
+              {error !== "platform" && (
+                <button className="solid" onClick={() => navigate("reload")}>
+                  Tentar de novo
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <LoaderCircle className="pane-busy" />
+              <span>Abrindo {app.name}…</span>
+            </>
+          )}
         </div>
-      )}
+      </div>
     </>
   );
 }
 
-export function AppsManager({ p, toast, dismiss }: Props) {
-  const host = usePanelWindow(true);
-  async function placePanel() {
-    if (!host) return;
-    try {
-      if (host.open) await chrome.sidePanel.close({ windowId: host.id });
-      else await chrome.sidePanel.open({ windowId: host.id });
-      dismiss?.();
-    } catch {
-      toast("Use o botão da extensão Orla para abrir o painel.");
-    }
+function Body({
+  s,
+  act,
+  props,
+  suspended = false,
+}: Handle & { props: Props; suspended?: boolean }) {
+  const kind = s.drawer;
+  const app = kind === "app" ? s.current?.id : undefined;
+  useEffect(() => {
+    if (!inside || !kind) return;
+    void chrome.runtime
+      .sendMessage({ cmd: "orla-frame-rendered", app })
+      .catch(() => {});
+  }, [kind, app]);
+  useEffect(() => {
+    if (suspended || !kind) return;
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (
+        e.key === "Escape" &&
+        !e.defaultPrevented &&
+        !e.isComposing &&
+        !(
+          e.target instanceof HTMLInputElement ||
+          e.target instanceof HTMLTextAreaElement
+        )
+      ) {
+        e.preventDefault();
+        void act({ type: "hide" });
+      }
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [suspended, kind, act]);
+  if (!kind) return null;
+  const close = () => void act({ type: "hide" });
+  const heading: Record<Drawer, string> = {
+    apps: "Aplicativos",
+    options: "Barra lateral",
+    history: "Histórico",
+    panel: "Meu espaço",
+    divide: "Meu espaço",
+    app: "Aplicativo",
+    muse: "Muse",
+  };
+  const Icon =
+    kind === "apps"
+      ? Plus
+      : kind === "options"
+        ? Settings
+        : kind === "history"
+          ? History
+          : PanelsTopLeft;
+  if (kind === "app" && app)
+    return <AppView key={app} s={s} act={act} suspended={suspended} />;
+  if (kind === "muse")
+    return (
+      <Muse
+        suspended={suspended}
+        toast={props.toast}
+        tools={<Tools s={s} act={act} />}
+        onClose={close}
+        onOpen={async () => {
+          await controlPane({ type: "app", id: "muse", reveal: true });
+        }}
+      />
+    );
+  return (
+    <>
+      <div className="drawer-head">
+        <div className="drawer-title">
+          <Icon />
+          <strong>{heading[kind]}</strong>
+        </div>
+        <Tools s={s} act={act} />
+        <Small title="Recolher painel" onClick={close}>
+          <X />
+        </Small>
+      </div>
+      <div key={kind} className="body drawer-body">
+        {kind === "apps" ? (
+          <AppsManager {...props} compact />
+        ) : kind === "options" ? (
+          <>
+            <BarSettings {...props} />
+            {s.side !== props.p.railSide && (
+              <Row
+                action={() =>
+                  void act({ type: "move", side: props.p.railSide })
+                }
+              >
+                {props.p.railSide === "left" ? (
+                  <PanelLeftClose />
+                ) : (
+                  <PanelRightClose />
+                )}{" "}
+                Restaurar posição da barra
+              </Row>
+            )}
+            {s.openSide !== props.p.openSide && (
+              <Row
+                action={() =>
+                  void act({ type: "movePanel", side: props.p.openSide })
+                }
+              >
+                {props.p.openSide === "left" ? (
+                  <ArrowLeftToLine />
+                ) : (
+                  <ArrowRightToLine />
+                )}{" "}
+                Restaurar direção de abertura
+              </Row>
+            )}
+            <h3>Atalhos</h3>
+            <Row action={() => void act({ type: "apps" })}>
+              <Plus />
+              Editar aplicativos
+            </Row>
+            <Row action={() => void act({ type: "history" })}>
+              <History />
+              Ver histórico
+            </Row>
+            <Row action={() => void act({ type: "toggle" })}>
+              {s.side === "left" ? <ChevronsLeft /> : <ChevronsRight />}Ocultar
+              a barra
+            </Row>
+            {!inside && (
+              <Row action={() => props.show("options")}>
+                <SlidersHorizontal />
+                Personalizar o Orla
+              </Row>
+            )}
+          </>
+        ) : (
+          <Panel
+            {...props}
+            startSection={
+              kind === "divide"
+                ? "divide"
+                : kind === "history"
+                  ? "history"
+                  : "tabs"
+            }
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
+// Only the authenticated extension surface calls this. It does not mount
+// the home screen, commands palette, vault or other privileged settings.
+export function Embedded() {
+  const p = usePrefs();
+  const [msg, say] = useState("");
+  const timer = useRef(0);
+  const toast = (text: string) => {
+    window.clearTimeout(timer.current);
+    say(text);
+    timer.current = window.setTimeout(() => say(""), 3600);
+  };
+  const { state: s, act } = useDrawer(toast);
+  if (!s || s.role === "off" || !s.showPanel || s.hidden) return null;
+  const show = (name: string) => {
+    if (
+      name === "options" ||
+      name === "apps" ||
+      name === "panel" ||
+      name === "history"
+    )
+      void act({ type: name });
+    else toast("Abra a nova aba do Orla para acessar esta ferramenta.");
+  };
+  return (
+    <div
+      className={"root theme-" + p.theme + " inner-surface"}
+      style={
+        { "--accent": p.accent, "--radius": p.round + "px" } as CSSProperties
+      }
+    >
+      <section className={"orla-drawer in-frame " + s.side}>
+        <Body
+          s={s}
+          act={act}
+          props={{ p, toast, show, dismiss: () => void act({ type: "hide" }) }}
+        />
+        <Resize s={s} act={act} />
+        {msg && (
+          <div className="orla-toast" role="status">
+            {msg}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Bar({
+  s,
+  act,
+  shift,
+  toast,
+}: Handle & { shift: number; toast: Props["toast"] }) {
+  const right = s.side === "right";
+  if (s.hidden)
+    return (
+      <button
+        className={"reopen-bar " + s.side}
+        aria-label="Mostrar barra do Orla"
+        onClick={() => void act({ type: "toggle" })}
+        title="Mostrar barra do Orla"
+      >
+        {right ? <ChevronLeft /> : <ChevronRight />}
+      </button>
+    );
+  const btn = (
+    title: string,
+    icon: ReactNode,
+    action: Action | (() => void),
+    pressed?: boolean,
+    cls = "dock-action",
+  ) => (
+    <button
+      className={cls}
+      type="button"
+      title={title}
+      aria-label={title}
+      aria-pressed={pressed}
+      onClick={() =>
+        typeof action === "function" ? action() : void act(action)
+      }
+    >
+      {icon}
+    </button>
+  );
+  return (
+    <nav
+      className={"app-rail integrated edge-" + s.side}
+      style={{ [s.side]: shift }}
+      aria-label="Barra do Orla"
+      onKeyDown={navigateDock}
+    >
+      {btn(
+        "Início do Orla",
+        <Wave />,
+        { type: native ? "home" : "hide" },
+        undefined,
+        "dock-logo",
+      )}
+      {btn(
+        "Meu espaço",
+        <PanelsTopLeft />,
+        { type: "panel" },
+        s.drawer === "panel" || s.drawer === "divide",
+      )}
+      <div className="dock-line" />
+      <div className="dock-scroll">
+        {btn(
+          s.player ? "Fechar o Orla Player e pausar" : "Orla Player",
+          <PictureInPicture2 />,
+          () => {
+            if (!s.player) return toast(chooseVideo);
+            void commandPlayer(s.player.id, { kind: "close" }).catch(() =>
+              toast("O vídeo não está mais disponível."),
+            );
+          },
+          !!s.player,
+        )}
+        {s.apps.map((app) => {
+          const active = s.drawer === "app" && s.current?.id === app.id;
+          const muse = app.id === "muse";
+          const selected = active || (muse && s.drawer === "muse");
+          return (
+            <button
+              key={app.id}
+              type="button"
+              title={app.name + " · " + app.host}
+              aria-label={app.name}
+              className={
+                "social-button" + (s.resting.includes(app.id) ? " resting" : "")
+              }
+              aria-pressed={selected}
+              onClick={() =>
+                void act(
+                  selected
+                    ? { type: "hide" }
+                    : muse
+                      ? { type: "muse" }
+                      : { type: "app", id: app.id },
+                )
+              }
+              onContextMenu={(e) => {
+                e.preventDefault();
+                void act({ type: "apps" });
+              }}
+            >
+              <AppIcon {...app} />
+            </button>
+          );
+        })}
+        {btn(
+          "Adicionar aplicativo",
+          <Plus />,
+          { type: "apps" },
+          s.drawer === "apps",
+        )}
+      </div>
+      <div className="dock-bottom">
+        {btn(
+          s.pair ? "Gerenciar divisão" : "Dividir páginas",
+          <Columns2 />,
+          { type: "divide" },
+          s.pair || s.drawer === "divide",
+        )}
+        {btn(
+          titleFor(s.side),
+          right ? <PanelLeftClose /> : <PanelRightClose />,
+          switchEdge(s),
+        )}
+        {btn(
+          "Histórico",
+          <History />,
+          { type: "history" },
+          s.drawer === "history",
+        )}
+        {btn(
+          "Ocultar barra do Orla",
+          right ? <ChevronsRight /> : <ChevronsLeft />,
+          { type: "toggle" },
+        )}
+        {btn(
+          "Configurações da barra",
+          <Settings />,
+          { type: "options" },
+          s.drawer === "options",
+        )}
+      </div>
+    </nav>
+  );
+}
+
+function MovieCard({
+  info,
+  rect,
+  toast,
+  suspended,
+}: {
+  info: PlayerInfo;
+  rect?: ReturnType<typeof floatingMovie>;
+  toast: Props["toast"];
+  suspended: boolean;
+}) {
+  const slot = useRef<HTMLDivElement>(null);
+  const controller = useRef<ReturnType<typeof createPlayer> | null>(null);
+  const feedback = useRef(toast);
+  useLayoutEffect(() => {
+    feedback.current = toast;
+  }, [toast]);
+  useLayoutEffect(() => {
+    if (!slot.current) return;
+    const host = document.createElement("div");
+    slot.current.append(host);
+    const ui = createPlayer(host, (text) => feedback.current(text));
+    controller.current = ui;
+    return () => {
+      ui.destroy();
+      host.remove();
+      controller.current = null;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    slot.current?.firstElementChild?.toggleAttribute(
+      "data-fixed-player",
+      !rect,
+    );
+    controller.current?.update(info, suspended);
+  }, [info, rect, suspended]);
+  return (
+    <div
+      className={"home-player" + (rect ? " floating" : "")}
+      style={rect}
+      ref={slot}
+    />
+  );
+}
+
+export function Dock({
+  sidebar,
+  rail,
+  suspended = false,
+  ...props
+}: Props & { sidebar: boolean; rail: boolean; suspended?: boolean }) {
+  const { p, toast } = props;
+  const { state, act, offline, load } = useDrawer(toast);
+  const [[vw, vh], resize] = useState([innerWidth, innerHeight]);
+  useLayoutEffect(() => {
+    const sync = () =>
+      resize((prev) =>
+        prev[0] === innerWidth && prev[1] === innerHeight
+          ? prev
+          : [innerWidth, innerHeight],
+      );
+    sync();
+    window.addEventListener("resize", sync);
+    return () => window.removeEventListener("resize", sync);
+  }, []);
+  if (!state) {
+    if (offline)
+      return (
+        <div className="rail-repair" role="status">
+          <span>Barra desconectada</span>
+          <button onClick={() => void load()}>Reconectar</button>
+        </div>
+      );
+    return null;
   }
+  if (state.role === "off") return null;
+  const initial =
+    state.role === "site" &&
+    !rail &&
+    !sidebar &&
+    !state.hidden &&
+    !state.pair &&
+    !state.player &&
+    state.untilChosen &&
+    (location.hash === "#muse" ||
+      (!location.hash && vw >= 815 && state.apps.some((a) => a.id === "muse")));
+  const s: RailState = { ...state, drawer: initial ? "muse" : state.drawer };
+  const edge = s.side;
+  const size = sidebar
+    ? 46
+    : vw <= 600
+      ? 50
+      : Math.round(Math.min(72, Math.max(60, vw * 0.0485)));
+  const { width, inline, offset, outer, railOffset, floating, occupied } =
+    arrange(vw, s, size);
+  const tools =
+    s.role === "site" &&
+    !sidebar &&
+    !rail &&
+    document.getElementById("orla-home-tools");
+  const showDrawer = s.showPanel && !s.hidden && !!s.drawer && !rail;
+  const movie =
+    s.player && s.showPanel && !s.hidden && !sidebar && !rail
+      ? s.player
+      : undefined;
+  const grouped = showDrawer || !!(movie && !floating);
+  return (
+    <>
+      {tools &&
+        createPortal(
+          <>
+            <button
+              className="glass pane-shortcut"
+              title={s.pair ? "Gerenciar divisão" : "Dividir páginas"}
+              aria-pressed={s.pair || s.drawer === "divide"}
+              onClick={() => void act({ type: "divide" })}
+            >
+              <Columns2 />
+              <span>{s.pair ? "Divisão" : "Dividir"}</span>
+            </button>
+            <button
+              className="glass pane-shortcut"
+              title={titleFor(s.side)}
+              onClick={() => void act(switchEdge(s))}
+            >
+              {s.side === "left" ? <PanelRightClose /> : <PanelLeftClose />}
+              <span>
+                {s.side === "left" ? "Barra à direita" : "Barra à esquerda"}
+              </span>
+            </button>
+          </>,
+          tools,
+        )}
+      {s.showRail && (p.dock || sidebar || rail) && (
+        <Bar
+          s={s}
+          act={act}
+          toast={toast}
+          shift={showDrawer && !sidebar && !inline ? railOffset : 0}
+        />
+      )}
+      {grouped && (
+        <section
+          className={
+            "orla-drawer " +
+            edge +
+            (initial && !location.hash ? " auto-muse" : "") +
+            (!showDrawer ? " film-only" : "") +
+            (!showDrawer && movie?.minimal && !movie.tabs && !movie.chapters
+              ? " snug"
+              : "") +
+            (outer ? " outer" : "") +
+            (!inline && !sidebar ? " overlay" : "") +
+            (sidebar ? " in-browser" : "")
+          }
+          aria-label="Painel do Orla"
+          style={
+            {
+              "--drawer-width": width + "px",
+              "--rail-size": offset + "px",
+            } as CSSProperties
+          }
+        >
+          {movie && !floating && (
+            <MovieCard info={movie} suspended={suspended} toast={toast} />
+          )}
+          {showDrawer && (
+            <Body s={s} act={act} props={props} suspended={suspended} />
+          )}
+          {showDrawer && !sidebar && <Resize s={s} act={act} />}
+        </section>
+      )}
+      {movie && floating && (
+        <MovieCard
+          info={movie}
+          rect={floatingMovie(vw, vh, s.side, occupied, movie)}
+          suspended={suspended}
+          toast={toast}
+        />
+      )}
+    </>
+  );
+}
+export function AppsManager({
+  p,
+  toast,
+  compact = false,
+}: Props & { compact?: boolean }) {
   const items = useApps();
   const [sites, setSites] = useState<ReturnType<typeof appOrigins>>([]);
   useEffect(() => {
@@ -407,24 +1059,25 @@ export function AppsManager({ p, toast, dismiss }: Props) {
   }
   return (
     <>
-      <Toggle
-        label="Barra de aplicativos"
-        value={p.dock}
-        set={(dock) => change({ dock })}
-        sub="Na nova aba e no painel de abas."
-      />
-      {p.dock && host && location.pathname !== "/panel.html" && (
-        <Row action={() => void placePanel()}>
-          {host.open ? <PanelLeftClose /> : <PanelLeftOpen />}
-          {host.open ? "Fechar barra desta janela" : "Manter barra ao navegar"}
-        </Row>
+      {!compact && (
+        <>
+          <Toggle
+            label="Barra de aplicativos"
+            value={p.dock}
+            set={(dock) => change({ dock })}
+            sub="Na nova aba, no painel e nos sites."
+          />
+          {p.dock && (
+            <Toggle
+              label="Mostrar barra nos sites"
+              value={!p.siteRailHidden}
+              set={(visible) => change({ siteRailHidden: !visible })}
+              sub="Quando oculta, use a alça na borda para reabrir."
+            />
+          )}
+          <BarSettings p={p} toast={toast} />
+        </>
       )}
-      <Toggle
-        label="Abrir ao lado da página"
-        value={p.sideApps}
-        set={(sideApps) => change({ sideApps })}
-        sub="Quando a divisão não estiver disponível, o site abrirá em outra aba."
-      />
       <h3>Adicionar aplicativo</h3>
       <form
         className="stack app-form"
@@ -560,8 +1213,8 @@ export function AppsManager({ p, toast, dismiss }: Props) {
         </>
       )}
       <p>
-        Ctrl ou ⌘ e clique abre o app como aba. O login acontece no próprio
-        site. Remover um atalho não sai da conta.
+        O painel mantém uma sessão por perfil, separada das abas. Para sair da
+        conta, use o menu do próprio site antes de remover o atalho.
       </p>
     </>
   );

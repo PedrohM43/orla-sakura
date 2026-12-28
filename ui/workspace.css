@@ -1,0 +1,126 @@
+.workspace-group {
+  margin-block: 8px;
+  gap: 4px;
+}
+.workspace {
+  --workspace-accent: color-mix(in srgb, var(--ink) 66%, var(--accent));
+  --workspace-pair: color-mix(in srgb, var(--accent) 19%, var(--paper));
+  container-type: inline-size;
+}
+.workspace-count {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 5px 7px;
+  color: var(--dim);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.workspace-prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 5px 8px 10px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  margin-bottom: 6px;
+}
+.workspace-prompt > svg {
+  width: 18px;
+  flex: none;
+  color: var(--workspace-accent);
+}
+.workspace-prompt .icon {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+}
+.workspace-list {
+  max-height: clamp(160px, 39svh, 480px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 3px;
+  margin: -3px;
+  overscroll-behavior: contain;
+}
+.workspace-list .tab {
+  padding: 4px 5px 4px 9px;
+  min-height: 52px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+}
+.workspace-list .tab.paired {
+  background: var(--workspace-pair);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+.workspace-list .tab.paired.active {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--ink));
+}
+.workspace-list .tabname {
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.workspace-list .tabname svg,
+.workspace-actions button > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--workspace-accent);
+}
+.workspace-side {
+  flex: none;
+  font-size: 10.5px;
+  line-height: 20px;
+  padding: 0 6px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  font-weight: 600;
+  border-radius: 6px;
+}
+.workspace-side.fixed {
+  background: #deb4ff;
+  color: #281238;
+}
+.workspace-actions {
+  margin-top: 13px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.workspace-actions .row {
+  min-height: 38px;
+  border: none;
+  padding: 7px 9px;
+  font-size: 13px;
+}
+.workspace-actions .row:first-child {
+  color: var(--workspace-accent);
+}
+.workspace-actions small {
+  margin: 7px 8px 0;
+  line-height: 1.5;
+}
+@media (hover: hover) and (pointer: fine) {
+  .workspace-list .tab:not(:hover, :focus-within) .workspace-close {
+    opacity: 0;
+  }
+}
+@container (width < 232px) {
+  .workspace-list .tab {
+    padding-inline: 4px;
+  }
+  .workspace-list .tabname {
+    gap: 5px;
+  }
+  .workspace-list .tabname > svg {
+    display: none;
+  }
+  .workspace-actions .row {
+    padding-inline: 4px;
+    gap: 6px;
+    font-size: 12px;
+  }
+}

@@ -1,4 +1,4 @@
-/* The dock is a trusted extension surface. It never injects UI into a web document. */
+/* The new tab and the native panel share this dock. Website styles live in site-rail.css. */
 body {
   background: #100b18;
 }
@@ -177,9 +177,29 @@ body {
 .rail-only .app-rail {
   flex-basis: 100%;
 }
+.rail-only .app-rail button {
+  width: calc(100% - 8px);
+  flex-basis: 36px;
+  min-height: 32px;
+  border-radius: 11px;
+}
+.rail-only .app-rail .orla-wave {
+  width: 26px;
+}
+.rail-only .app-rail .dock-action svg {
+  width: 18px;
+  height: 18px;
+}
 .rail-only .social-button svg {
-  width: 28px;
-  height: 28px;
+  width: 23px;
+  height: 23px;
+}
+.rail-only .app-rail button::after {
+  left: -4px;
+}
+.rail-only .app-rail,
+.rail-only .app-rail .dock-scroll {
+  gap: 5px;
 }
 .rail-only .dock-bottom {
   gap: 2px;
@@ -688,4 +708,104 @@ body {
   .sakura .link {
     transition: none;
   }
+}
+
+.app-rail .social-button.resting:not([aria-pressed="true"])::after {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: calc(50% - 2px);
+  border-radius: 6px;
+  width: 4px;
+  height: 4px;
+  background: #c89aec;
+}
+.edge-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 14px 0 8px;
+}
+.edge-picker span {
+  flex: 1;
+  min-width: 135px;
+}
+.edge-picker button {
+  display: flex;
+  gap: 6px;
+  padding: 9px;
+  font-size: 13px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+}
+.edge-picker button[aria-pressed="true"] {
+  background: #b974ef28;
+  border-color: #bc81ed9c;
+}
+.edge-picker svg {
+  height: 17px;
+  width: 17px;
+}
+.pane-tip {
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.8;
+  margin: 8px 0 14px;
+}
+.app-rail:has(.dock-bottom button:nth-child(4)) .dock-bottom {
+  gap: 2px;
+}
+.app-rail:has(.dock-bottom button:nth-child(4)) .dock-bottom button {
+  flex-basis: clamp(32px, 4.8vh, 44px);
+}
+@media (max-height: 435px) {
+  .app-rail {
+    overflow: auto;
+    scrollbar-width: none;
+  }
+  .app-rail .dock-scroll {
+    overflow: visible;
+    flex: 0 0 auto;
+  }
+}
+.rail-repair {
+  position: fixed;
+  z-index: 24;
+  bottom: 68px;
+  left: min(88px, 18vw);
+  display: grid;
+  gap: 8px;
+  width: min(345px, 76vw);
+  padding: 18px;
+  border: 1px solid #d8a5ff66;
+  border-radius: 18px;
+  color: #fff;
+  background: #21152ff5;
+  box-shadow: 0 12px 38px #07021166;
+  font-size: 14px;
+  text-align: left;
+  line-height: 1.4;
+}
+.rail-repair span {
+  color: #e3d6ee;
+  font-size: 13px;
+}
+.rail-repair button {
+  display: inline-flex;
+  justify-self: start;
+  gap: 8px;
+  align-items: center;
+  border: 0;
+  border-radius: 10px;
+  margin-top: 4px;
+  padding: 9px 14px;
+  background: #dfb6ff;
+  color: #281137;
+  cursor: pointer;
+  font-weight: 650;
+}
+.rail-repair button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
 }

@@ -1,3 +1,4 @@
+import { displayedPane, parkedPanes } from "./pane-controls.mjs";
 // Verify that a public sign-in page can return to the same split without
 // starting a second tab. The default test uses four local client-side routes.
 import assert from "node:assert/strict";
@@ -79,6 +80,7 @@ try {
       ...flags,
       "--user-data-dir=" + profile,
       "--headless",
+      "--screen-info={1920x1080}",
       "--remote-debugging-pipe",
       "--window-size=1536,960",
       ...(online ? [] : ["--host-resolver-rules=MAP * ~NOTFOUND"]),
@@ -129,40 +131,16 @@ try {
     const pair = () =>
       until(
         home,
-        async ({ homeId, appOrigin }) => {
-          const tabs = await chrome.tabs.query({ currentWindow: true });
-          if (
-            tabs.length !== 2 ||
-            tabs[0].index >= tabs[1].index ||
-            tabs[1].id !== homeId ||
-            !(tabs[0].splitViewId >= 0) ||
-            tabs[0].splitViewId !== tabs[1].splitViewId ||
-            !tabs[0].url?.startsWith(appOrigin + "/")
-          )
-            return false;
-          return tabs[0].id;
-        },
-        { homeId, appOrigin },
+        displayedPane,
+        { homeId, url: appOrigin + "/" },
         { timeout: 45000 },
       );
     const closePair = async (appId) => {
       await home
-        .getByRole("button", { name: "Encerrar divisão do app", exact: true })
+        .getByRole("button", { name: "Recolher painéis", exact: true })
         .first()
         .click();
-      await until(
-        home,
-        async ({ appId, homeId }) => {
-          const tabs = await chrome.tabs.query({ currentWindow: true });
-          return (
-            tabs.length === 2 &&
-            tabs.every((t) => !(t.splitViewId >= 0)) &&
-            tabs.some((t) => t.id === appId) &&
-            tabs.some((t) => t.id === homeId && t.active)
-          );
-        },
-        { appId, homeId },
-      );
+      await until(home, parkedPanes, { homeId, ids: [appId] });
     };
     const [page] = await Promise.all([
       ctx.waitForEvent("page", { timeout: 45000 }),

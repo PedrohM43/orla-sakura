@@ -2,6 +2,48 @@
 
 Use perfis novos e dados sintéticos. Nunca selecione uma pasta de sincronização real ou envie credenciais pessoais. Execute os comandos da raiz. As verificações do navegador usam Playwright Core contra o executável local. Aponte `ORLA_ENGINE` para o motor específico quando necessário.
 
+## Orla Player 0.4.1
+
+A prévia passou pela conferência visual inicial e por testes locais no Windows. Os resultados se aplicam ao vídeo de demonstração. YouTube, Netflix, DRM, áudio real e desempenho em sessões longas continuam fora desta verificação.
+
+`node --import tsx --test tests/player.test.ts` cobre os cálculos e as preferências. `node tests/player.mjs` cria um vídeo silencioso local, envia pelo menu de contexto e compara quadros distintos na página de leitura e na nova aba. Confere o encaixe padrão, o modo flutuante, o estado de mudo, a posição do painel, os capítulos opcionais, o retorno à origem, a recarga e a alternativa de divisão para `srcObject`. Os perfis são descartáveis. Nenhum serviço de vídeo real é acessado.
+
+Para ampliar a conferência manual em ambientes diferentes, use o roteiro a seguir.
+
+1. Use duas abas comuns com conteúdo de demonstração. Envie o vídeo pelo menu do botão direito e confirme a troca para a última página compatível, sem criação de aba ou janela. Verifique a imagem em movimento, uma única saída de áudio, pausa e retomada.
+2. Confira se o menu original permanece acessível com Shift. Clique fora do vídeo, em campos de formulário e em links. O menu do player deve ficar restrito à área do vídeo.
+3. Confira o modo inicial minimalista, abas e capítulos desligados, cada lista isolada e ambas ligadas. Confira os controles de tempo, volume, velocidade, foco e teclado.
+4. Mude os ícones e o app de lado. Abra e feche o Muse e um app local. Mude de aba, redimensione, arraste para cada canto, encaixe e volte à origem. Verifique o alinhamento do WebView2 abaixo do player e ausência de áudio duplicado.
+5. Troque o vídeo, feche ou mova a aba de origem e recarregue a página. Confira a liberação do canal, a suspensão automática e o isolamento entre janelas. Uma imagem restrita deve oferecer a divisão sem tentar extrair o vídeo.
+
+## Painel integrado do Windows 0.4.1
+
+No pacote instalado, execute os comandos abaixo a partir da raiz. O painel precisa estar [registrado para o usuário](PAINEL.md). Os dois testes do Windows usam uma área de trabalho separada e perfis temporários. Mantenha o Orla fechado durante essa verificação para evitar que duas instâncias escrevam no mesmo índice de regras do perfil Pessoal.
+
+```powershell
+$env:ORLA_ENGINE = (Resolve-Path 'release/Orla/runtime/chrome.exe').Path
+$env:ORLA_EXTENSION = (Resolve-Path 'release/Orla/extension').Path
+npm run integration
+python tests/windows-panel.py --integrated
+python tests/windows-profiles.py --verify-icon
+```
+
+| Verificação | Escopo |
+| --- | --- |
+| `tests/dock.mjs` e `tests/panes.mjs` | Uma cópia temporária da extensão usa o componente simulado de `tests/integrated-fixture.mjs`. Confere a barra compacta, a persistência das preferências, os endereços de destino e os identificadores de abas e janelas. |
+| `tests/workspace.mjs` | Abre três páginas locais, divide duas, inverte os lados e fixa uma delas. Troca a página livre e verifica que o rascunho e as abas continuam presentes. |
+| `windows-panel.py --integrated` | No Windows, compara o retângulo da janela filha WebView2 com o espaço abaixo do vídeo nas duas bordas e nas duas ordens, além da sobreposição. Verifica zoom, tratamento de falha de navegação e recolhimento. A conexão local de teste é interrompida de propósito, sem conta nem exceção de certificado. As cinco capturas e o registro ficam em `artifacts/integrated`. |
+| `windows-profiles.py --verify-icon` | Inicia Pessoal, Trabalho e Estudo simultaneamente, fecha as instâncias temporárias e repete. Verifica o título, o ícone, as regras de rede indexadas e as preferências iniciais. Os resultados ficam em `artifacts/windows-startup`. |
+
+O teste do Muse usa respostas simuladas. Execute `node tests/muse.mjs --optional` para verificar também a permissão opcional em uma instalação que compartilha a conexão nativa com o painel. O funcionamento das contas de aplicativos externos requer uma conferência separada.
+
+## Histórico da barra do Windows 0.2.0
+
+- A edição 0.2.0 usava janelas auxiliares para os sites sintéticos. A versão atual de `tests/panes.mjs` cobre o painel integrado.
+- O roteiro antigo de nove vistas em `artifacts/windows-panes` corresponde à arquitetura da versão 0.2.0. Ele esperava três janelas auxiliares na composição de quatro páginas.
+- Use `python tests/windows-launch.py --verify-icon --verify-network` para comparar o ícone do iniciador, do motor e da janela com os recursos de 16 e 32 px e verificar o isolamento do serviço de rede.
+- Os resultados publicados para a versão 0.1.0 correspondem ao fluxo anterior de divisão nativa. A série 0.2 usava o teste de painéis como parte da integração.
+
 ## Sequência básica
 
 ```sh
@@ -13,6 +55,9 @@ npm run build
 npm run smoke
 node tests/dock.mjs
 node tests/apps.mjs --report
+node tests/panes.mjs
+node tests/player.mjs
+node tests/workspace.mjs
 node tests/muse.mjs
 node tests/features.mjs
 node tests/exceptions.mjs
@@ -41,8 +86,8 @@ python3 scripts/chromium.py --src "$HOME/orla-engine/src" --check
 
 | Área | Arquivo | Aceite |
 | --- | --- | --- |
-| Sakura e Luar | `tests/dock.mjs` | Verificar persistência da paisagem, foco do painel, sete tamanhos da página inicial, 64 px do trilho, troca e encerramento de divisões, ícones locais e atalhos HTTPS. Conferir a navegação por setas, Home e End, o botão Personalizar e a paleta em 390 × 460. Responder às requisições com dados locais. |
-| Aplicativos | `tests/apps.test.ts`, `tests/apps.mjs` | Abrir, adicionar, remover, reordenar e manter rascunhos. Recusar endereços inseguros. Testar divisões alheias, aba fixada, endereço pendente, cliques simultâneos e alterações da lista feitas em duas abas. |
+| Sakura e Luar | `tests/dock.mjs` | Verificar persistência da paisagem, sete tamanhos da página inicial, ícones locais, atalhos HTTPS, navegação pelo teclado e controles em 390 × 460. |
+| Aplicativos | `tests/apps.test.ts`, `tests/apps.mjs`, `tests/panes.mjs` | Adicionar, remover e reordenar em duas abas. Conferir sugestões pela origem, recusa de endereços inseguros e ausência de novas abas ao usar o painel. |
 | Muse | `tests/muse.test.ts`, `tests/muse.mjs` | Conferir leitura limitada, abas privadas, prévia, limite e cópia em cinco tamanhos. Testar o protocolo do auxiliar real sem chave e simular autorização, resposta, cancelamento e texto contendo HTML sem executá-lo. |
 | Densidade dos filtros | `tests/filter-inventory.py` | Comparar os diretórios de regras antigo e novo. Expandir grupos de domínio e conferir cada combinação de ação, tipo, prioridade, origem e exceções. A simulação de DNS precisa cobrir o ponto final do nome. |
 | Muse nativo | `tests/muse-prompt.py`, `tests/muse-linux.mjs` | No Windows, cancelar a janela do sistema em desktop descartável. Em Xvfb no Linux, testar registro, permissão opcional, janela GTK, conexão com uma chave fictícia sem consulta, revogação e desativação. |
@@ -70,7 +115,7 @@ python3 scripts/chromium.py --src "$HOME/orla-engine/src" --check
 | Identificação | `tests/fingerprint.mjs` | Comparar sinais booleanos nos modos Padrão, Rigoroso, Agressivo e sem normalização JS, inclusive em um quadro da mesma origem. Conservar o fuso explicitamente solicitado. Registrar separadamente o comportamento do canvas e do worker. |
 | Rede | `tests/audit.mjs` | Observar ociosidade de nova aba, preferências iniciais e switches reais. Contar serviços solicitados e conexões. Um teste de 30 segundos não comprova ausência permanente de telemetria. |
 
-O comando `npm run integration` reúne as 17 suítes locais de interface, compatibilidade simulada, isolamento e comportamento. A auditoria de rede, o teste específico do WebAssembly e as navegações externas têm comandos separados. O relatório `integration.json` registra o resultado de cada suíte e os hashes SHA-256 do teste, do manifesto, do código de interface e do serviço de fundo. Em máquinas virtuais sob carga, `ORLA_TEST_SLOW=1` amplia o prazo para interações da barra, sem alterar os resultados esperados. Em `tests/until.mjs` o processo de teste confere o resultado de consultas assíncronas à extensão. Uma promessa ainda pendente pode produzir um falso positivo em `waitForFunction` nesta versão do Playwright.
+O comando `npm run integration` reúne as 20 suítes locais de interface, compatibilidade simulada, isolamento e comportamento. A auditoria de rede, o teste específico do WebAssembly e as navegações externas têm comandos separados. O relatório `integration.json` registra o resultado de cada suíte e os hashes SHA-256 do teste, do manifesto, do código de interface e do serviço de fundo. Em máquinas virtuais sob carga, `ORLA_TEST_SLOW=1` amplia o prazo para interações da barra, sem alterar os resultados esperados. Em `tests/until.mjs` o processo de teste confere o resultado de consultas assíncronas à extensão. Uma promessa ainda pendente pode produzir um falso positivo em `waitForFunction` nesta versão do Playwright.
 
 ## Janelas reais e Linux sem tela física
 
@@ -157,7 +202,7 @@ Na segunda abertura, outro perfil não deve oferecer o atalho nem ter a marca do
 
 ### Usar o Muse entre duas páginas
 
-Com `ORLA_ENGINE` e `ORLA_EXTENSION` definidos para o mesmo pacote, rode `node tests/panel-workflow.mjs`. O teste sem janela usa um perfil temporário, bloqueia a resolução de nomes e atende duas navegações com documentos sintéticos em memória. Ele abre **Manter barra ao navegar**, exibe o aplicativo à esquerda do artigo, digita um rascunho no aplicativo e seleciona um trecho do artigo. Na prévia de **Resumir esta página**, procura o trecho e verifica a ausência de marcadores colocados na outra página, no formulário, no parágrafo fora da seleção e no endereço. Desfaz a divisão, confere foco e rascunho, fecha o painel e verifica a volta dos ícones na nova aba. O relatório `panel-workflow.json` registra apenas o resultado das verificações e a identificação da compilação.
+Com `ORLA_ENGINE` e `ORLA_EXTENSION` definidos para o mesmo pacote, rode `node tests/panel-workflow.mjs`. O teste sem janela usa um perfil temporário, bloqueia a resolução de nomes e atende duas navegações com documentos sintéticos em memória. Ele abre **Abrir painel de abas**, exibe o aplicativo à esquerda do artigo, digita um rascunho no aplicativo e seleciona um trecho do artigo. Na prévia de **Resumir esta página**, procura o trecho e verifica a ausência de marcadores colocados na outra página, no formulário, no parágrafo fora da seleção e no endereço. Desfaz a divisão, confere foco e rascunho, fecha o painel e verifica a volta dos ícones na nova aba. O relatório `panel-workflow.json` registra apenas o resultado das verificações e a identificação da compilação.
 
 ### Sessão longa da barra de aplicativos
 

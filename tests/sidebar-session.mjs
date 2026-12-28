@@ -1,3 +1,4 @@
+import { displayedPane, parkedPanes } from "./pane-controls.mjs";
 // A long, local UI session. Block resolution and fulfill all app documents
 // from memory. No account, external services, API key or user profile.
 import assert from "node:assert/strict";
@@ -49,7 +50,7 @@ const report = {
   ),
   offline: true,
   cycles: 0,
-  splits: 0,
+  openings: 0,
   previews: 0,
   draftChecks: 0,
   crashes: 0,
@@ -80,6 +81,7 @@ try {
       ...flags,
       "--user-data-dir=" + profile,
       "--headless",
+      "--screen-info={1920x1080}",
       "--remote-debugging-pipe",
       "--window-size=1536,960",
       "--host-resolver-rules=MAP * ~NOTFOUND",
@@ -132,23 +134,7 @@ try {
         : Promise.resolve(tracked.get(app.id).page);
       const [page] = await Promise.all([created, icon(app.id).click()]);
       await page.waitForURL(app.url, { waitUntil: "domcontentloaded" });
-      const tabId = await until(
-        home,
-        async ({ homeId, url }) => {
-          const tabs = (
-            await chrome.tabs.query({ currentWindow: true })
-          ).filter((t) => t.splitViewId >= 0);
-          return (
-            tabs.length === 2 &&
-            tabs[0].splitViewId === tabs[1].splitViewId &&
-            tabs[0].url === url &&
-            tabs[1].id === homeId &&
-            tabs[0].index < tabs[1].index &&
-            tabs[0].id
-          );
-        },
-        { homeId, url: app.url },
-      );
+      const tabId = await until(home, displayedPane, { homeId, url: app.url });
       await home
         .locator(
           `button[data-app="${app.id}"][aria-pressed="true"][aria-busy="false"]`,
@@ -162,22 +148,13 @@ try {
       }
       assert.equal(tabId, tracked.get(app.id).tabId);
       assert.equal(await field.inputValue(), "ensaio-" + app.id);
-      report.splits++;
+      report.openings++;
     }
-    await button("Encerrar divisão do app").click();
-    await until(
-      home,
-      async ({ homeId, ids }) => {
-        const tabs = await chrome.tabs.query({ currentWindow: true });
-        return (
-          tabs.length === ids.length + 1 &&
-          tabs.every((t) => !(t.splitViewId >= 0) && !t.discarded) &&
-          tabs.some((t) => t.id === homeId && t.active) &&
-          ids.every((id) => tabs.some((t) => t.id === id))
-        );
-      },
-      { homeId, ids: Array.from(tracked.values(), (v) => v.tabId) },
-    );
+    await button("Recolher painéis").click();
+    await until(home, parkedPanes, {
+      homeId,
+      ids: Array.from(tracked.values(), (v) => v.tabId),
+    });
     for (const [id, { page }] of tracked) {
       assert.equal(
         await page.getByLabel("Rascunho").inputValue(),
@@ -210,8 +187,8 @@ try {
       console.log(
         "Cycle",
         n + 1,
-        "splits",
-        report.splits,
+        "panel openings",
+        report.openings,
         "draft checks",
         report.draftChecks,
       );
@@ -219,7 +196,7 @@ try {
     await delay(Math.max(0, session + (n + 1) * pause - performance.now()));
   }
   const final = await home.evaluate(async () =>
-    (await chrome.tabs.query({ currentWindow: true })).map((t) => ({
+    (await chrome.tabs.query({})).map((t) => ({
       id: t.id,
       discarded: t.discarded,
       split: t.splitViewId >= 0,
@@ -239,7 +216,11 @@ try {
     report.draftChecks++;
   }
   report.elapsedSeconds = Math.floor((performance.now() - session) / 1000);
-  report.finalTabs = final.length;
+  report.finalTabs = await home.evaluate(
+    async () => (await chrome.tabs.query({ currentWindow: true })).length,
+  );
+  assert.equal(report.finalTabs, 1);
+  report.parkedPanels = tracked.size;
   assert(Object.values(report.loads).every((n) => n === 1));
   assert.equal(report.pageErrors + report.outsideRequests + report.crashes, 0);
   await ctx.close();
@@ -250,8 +231,8 @@ try {
     "OK",
     report.cycles,
     "cycles",
-    report.splits,
-    "splits",
+    report.openings,
+    "panel openings",
     report.draftChecks,
     "draft checks",
     report.elapsedSeconds,

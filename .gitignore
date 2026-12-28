@@ -2,6 +2,8 @@
 dist/
 node_modules/
 target/
+native/panel/obj/
+native/panel/bin/
 release/
 artifacts/
 *.log

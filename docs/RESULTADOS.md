@@ -1,5 +1,7 @@
 # Resultados da avaliação 0.1.0
 
+> Esta página registra a primeira avaliação do Orla. Para a **prévia 0.4.1**, consulte os [testes do player e da barra](TESTES.md) e as [evidências da versão](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.1).
+
 Medições de 27 e 28 de dezembro de 2026 em UTC. Host Windows x64, AMD Ryzen 5 3600X e 32 GB instalados. Linux x64 em Debian 13 virtualizado com WHPX, sete vCPUs, 8 GiB e janelas Xvfb na série atual. Testes com perfis descartáveis. Consulte [o protocolo](TESTES.md). Os JSONs com as amostras ficam em `artifacts/` na área de trabalho e no pacote de evidências. Os números descrevem as versões de avaliação com ungoogled-chromium, salvo indicação explícita de outro motor.
 
 ## Aceite

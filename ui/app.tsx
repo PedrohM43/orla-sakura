@@ -42,7 +42,8 @@ import { Permissions } from "./permissions";
 import { Controls } from "./controls";
 import { localActions, keyOf, label, safeRules } from "../core/customize";
 import { Panel } from "./panel";
-import { Dock, AppsManager } from "./dock";
+import { Dock, AppsManager, Embedded } from "./dock";
+import { controlPane } from "../core/pane-api";
 import { Wave } from "./glyphs";
 import { Vault } from "./vault";
 const sidebar = location.pathname === "/panel.html";
@@ -342,7 +343,7 @@ function App() {
       }
     >
       {(p.dock || rail || sidebar) && (
-        <Dock {...props} rail={rail} sidebar={sidebar} />
+        <Dock {...props} rail={rail} sidebar={sidebar} suspended={open} />
       )}
       {rail ? null : sidebar ? (
         <div className="body">
@@ -358,13 +359,20 @@ function App() {
           <header>
             <button
               className="brand"
-              onClick={() => show("panel")}
+              onClick={() =>
+                p.dock
+                  ? void controlPane({ type: "panel" }).catch(() =>
+                      show("panel"),
+                    )
+                  : show("panel")
+              }
               title="Meu espaço"
             >
               <Wave />
               Orla
             </button>
             <nav>
+              <span id="orla-home-tools" />
               <button
                 className="glass protect"
                 aria-label={warning ? "Verificar proteção" : "Proteção ativa"}
@@ -374,14 +382,16 @@ function App() {
                 {warning ? <ShieldAlert /> : <ShieldCheck />}
                 <span>{warning ? "Verificar proteção" : "Proteção ativa"}</span>
               </button>
-              <button
-                aria-label="Painel de abas"
-                className="glass icon"
-                title="Painel de abas"
-                onClick={() => show("panel")}
-              >
-                <PanelLeft />
-              </button>
+              {!p.dock && (
+                <button
+                  aria-label="Painel de abas"
+                  className="glass icon"
+                  title="Painel de abas"
+                  onClick={() => show("panel")}
+                >
+                  <PanelLeft />
+                </button>
+              )}
               <button
                 aria-label="Abrir comandos"
                 className="glass icon"
@@ -660,4 +670,20 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("app")!).render(<App />);
+async function mount() {
+  if (location.pathname === "/surface.html") {
+    if (window.top === window) return;
+    const token = location.hash.slice(1);
+    history.replaceState(null, "", location.pathname);
+    if (!token) return;
+    const auth = await chrome.runtime.sendMessage({
+      cmd: "orla-verify-frame",
+      token,
+    });
+    if (auth?.ok === true)
+      createRoot(document.getElementById("app")!).render(<Embedded />);
+    return;
+  }
+  createRoot(document.getElementById("app")!).render(<App />);
+}
+void mount().catch(() => {});

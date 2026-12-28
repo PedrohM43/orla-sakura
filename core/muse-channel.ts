@@ -7,6 +7,13 @@ const permission: chrome.permissions.Permissions = {
 const model = "muse-spark-1.3";
 export type MuseAnswer = { text: string; partial: boolean };
 
+// Windows also uses native messaging for the WebView2 panel. Only an
+// optional permission can be requested or revoked for Muse separately.
+export function nativeMessagingRequired(): boolean {
+  const { permissions } = chrome.runtime.getManifest();
+  return permissions?.includes("nativeMessaging") === true;
+}
+
 const explanations = {
   permission: "Permita a comunicação com o aplicativo local para continuar.",
   closed: "Sessão encerrada. Para enviar, conecte o Muse Spark de novo.",
@@ -46,10 +53,12 @@ export class MuseChannel {
   constructor(private onClosed: (reason?: Error) => void) {}
 
   async connect(): Promise<void> {
-    let allowed = false;
-    try {
-      allowed = await chrome.permissions.request(permission);
-    } catch {}
+    let allowed = nativeMessagingRequired();
+    if (!allowed) {
+      try {
+        allowed = await chrome.permissions.request(permission);
+      } catch {}
+    }
     if (this.ended) return;
     if (!allowed) throw failure("permission");
     try {
@@ -134,6 +143,7 @@ export class MuseChannel {
 }
 
 export async function revokeMuse() {
+  if (nativeMessagingRequired()) return false;
   try {
     if (await chrome.permissions.contains(permission))
       return await chrome.permissions.remove(permission);

@@ -8,8 +8,9 @@ A edição de avaliação é destinada a dados de teste. Para experimentar a int
 | --- | --- | --- | --- |
 | Iniciador, cofre e interface em português | Sim | Sim | Sim |
 | Motor incluído | ungoogled-chromium | ungoogled-chromium | Chromium com os [patches do Orla](BUILD.md) |
-| Barra de apps na nova aba e opção de mantê-la aberta | Sim | Sim | Sim |
-| Faixa de 64 px no próprio navegador em páginas elegíveis | Não | Não | Sim |
+| Barra de aplicativos na nova aba | Sim | Sim | Sim |
+| Faixa compacta de 46 px em sites compatíveis | Extensão | Extensão | Faixa nativa |
+| Sites dentro do painel de apps | WebView2 com [registro local](PAINEL.md) | Indisponível | Indisponível |
 | Painel e prévia local do Muse | Sim | Sim | Sim |
 | Tratamento de aliases no resolvedor C++ | Não | Não | Lista limitada |
 | Normalização de núcleos e memória também nos workers pelo Blink | Não aplicada pelo Orla | Não aplicada pelo Orla | Sim |
@@ -19,13 +20,16 @@ Para o macOS há [instruções de compilação](BUILD.md) e um [script](../scrip
 
 ## Aplicativos, navegação e aparência
 
+O [Orla Player](PLAYER.md) da prévia 0.4.1 permite assistir ao vídeo de uma aba comum enquanto se navega em outra. A visualização começa integrada e minimalista. Flutuação, lista de abas e capítulos são opcionais. Mídias protegidas continuam sujeitas às restrições do serviço.
+
 No Windows, o aviso **Você quis modificar esta página?** pode aparecer ao abrir a nova aba. Verifique a origem da instalação e o nome da extensão. Escolha **Manter assim** para usar a página do Orla ou **Mudar para configuração anterior** se preferir restaurar a anterior.
 
 | Para experimentar | Como funciona e onde estão os limites | Implementação e teste |
 | --- | --- | --- |
-| WhatsApp, Instagram, Discord, X e Telegram | Abra pelo ícone. O site entra à esquerda quando a divisão é possível. Use **Encerrar divisão do app** para voltar à página original mantendo o aplicativo aberto. Cada serviço controla sua autenticação e a permanência dos rascunhos. | [Abertura e reaproveitamento](../core/apps.ts) · [Duas janelas](../tests/app-windows.mjs) |
+| WhatsApp, Instagram, Discord, X e Telegram | Na prévia do Windows, o app abre no painel integrado. Clique novamente para recolher. O alfinete alterna entre fixação e sobreposição. | [Painel do Windows](PAINEL.md) · [Código nativo](../native/panel/) |
 | Adicionar um app | Use **+ → Adicionar aplicativo** e informe um endereço HTTPS. Ao escolher um site aberto, confira o endereço sugerido. O Orla sugere a origem para evitar salvar dados privados do caminho. Gerencie a posição na mesma tela. | [Barra e edição](../ui/dock.tsx) · [Atalhos personalizados](../tests/dock.mjs) |
-| Manter a barra | Escolha **Manter barra ao navegar**. Para chamar o painel, use **Alt+Shift+O**. No Linux com motor próprio, a faixa nativa é independente da opção da nova aba. | [Painel](../core/side-panel.ts) · [Faixa nativa](../patches/0007-native-dock.patch) · [Janela](../tests/sidebar-window.mjs) |
+| Mostrar ou ocultar a barra | Use o botão da base ou a alça na borda. O app abre junto à barra, à direita dos ícones. A seta do app inverte a ordem. A seta da barra move o conjunto. A engrenagem salva as preferências. | [Barra nos sites](../core/site-rail.ts) · [Preferências](../ui/options.tsx) |
+| Dividir páginas | Escolha uma segunda aba da mesma janela, mantenha uma das páginas fixa, alterne a outra pela lista ou desfaça a divisão. | [Duplas de abas](../core/split.ts) · [Meu espaço](../ui/panel.tsx) |
 | Muse | Pressione **Alt+Shift+M**. Prepare uma pergunta ou selecione um trecho do artigo. Confira a prévia antes de copiar para o site ou enviar pela integração opcional. [Como configurar a API](MUSE.md). As respostas autenticadas não foram testadas. | [Interface](../ui/muse.tsx) · [Coleta do texto](../core/muse.ts) · [Auxiliar](../native/muse/main.rs) · [Seleção na tela dividida](../tests/panel-workflow.mjs) |
 | Abas verticais, grupos e espaços | O perfil trabalho novo usa abas verticais do Chromium. **Espaço de trabalho** filtra grupos na janela. Para separar dados entre contas, use perfis diferentes. Duas janelas do mesmo perfil compartilham armazenamento. Não há contêiner por aba. | [Perfis](../native/src/main.rs) · [Painel de abas](../ui/panel.tsx) · [Divisão](../core/split.ts) |
 | Favoritos, histórico, downloads e fixados | Use o painel para filtrar a coleção escolhida ou abrir um link fixado ao lado da página. | [Painel](../ui/panel.tsx) · [Integração](../tests/features.mjs) |

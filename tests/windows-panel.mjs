@@ -7,6 +7,7 @@ import path from "node:path";
 import { chromium } from "playwright-core";
 import { origin, ext } from "./browser.mjs";
 import { websiteInventory } from "./inventory.mjs";
+import { railButton } from "./pane-controls.mjs";
 import { story, list } from "./article.mjs";
 import { until } from "./until.mjs";
 
@@ -19,7 +20,9 @@ assert(
   /^ws:\/\/127\.0\.0\.1:\d+\/devtools\/browser\/[a-f0-9-]{36}$/.test(address),
 );
 const report = {
-  ...websiteInventory(),
+  ...(path.basename(ext) === "dist"
+    ? { development: true }
+    : websiteInventory()),
   platform: process.platform,
   started: new Date().toISOString(),
   unexpected: 0,
@@ -28,7 +31,35 @@ const report = {
 };
 const reader = "https://leitura.orla.test/";
 const shelf = "https://estante.orla.test/";
+const agenda = "https://agenda.orla.test/";
+const notes = "https://notas.orla.test/";
+const demo = (
+  title,
+  color,
+  rows,
+) => `<!doctype html><html lang="pt-BR"><meta charset="UTF-8"><title>${title}</title><link rel="icon" href="data:,">
+<style>body{margin:0;background:${color};color:#292339;font:16px/1.45 "Segoe UI",sans-serif}
+main{max-width:540px;margin:auto;padding:30px}h1{font-weight:650;letter-spacing:-1px;font-size:29px;margin:3px 0 16px}
+p{border-bottom:1px solid #25123622;padding:12px 0;margin:0}b{font-size:13px;display:inline-block;min-width:75px;color:#754980}
+small{color:#6c5278;letter-spacing:.1em;text-transform:uppercase;font-size:10px;font-weight:700}</style>
+<main><small>Exemplo local</small><h1>${title}</h1>${rows.map((row) => `<p><b>${row[0]}</b>${row[1]}</p>`).join("")}</main></html>`;
 const documents = new Map([
+  [
+    agenda,
+    demo("Minha agenda", "#eef2f8", [
+      ["09h00", "Clube de leitura"],
+      ["14h30", "Visita ao farol"],
+      ["17h00", "Passeio de barco"],
+    ]),
+  ],
+  [
+    notes,
+    demo("Notas de viagem", "#fff3eb", [
+      ["01", "Fotografar a baía ao entardecer"],
+      ["02", "Levar o caderno de desenho"],
+      ["03", "Separar os livros para o passeio"],
+    ]),
+  ],
   [reader, story],
   [shelf, list],
 ]);
@@ -131,11 +162,11 @@ try {
     await home.getByLabel("Endereço HTTPS", { exact: true }).inputValue(),
     shelf,
   );
-  await button("Manter barra ao navegar").waitFor();
+  await button("Abrir painel de abas").waitFor();
   await shot("adicionar");
   await button("Adicionar à barra").click();
   await home.getByTitle("Retirar Minha estante").waitFor();
-  await button("Manter barra ao navegar").click();
+  await button("Abrir painel de abas").click();
   await home.locator(".app-rail").waitFor({ state: "hidden" });
   await article.bringToFront();
   await until(
@@ -191,39 +222,115 @@ try {
       )?.id,
   );
   assert(custom && /^[a-z0-9_-]+$/i.test(custom));
-  await press('[data-app="' + custom + '"]');
-  await until(
-    home,
-    async ({ shelf, reader, initialAppId }) => {
-      const tabs = (await chrome.tabs.query({ currentWindow: true })).filter(
-        (t) => t.splitViewId >= 0,
-      );
-      return (
-        tabs.length === 2 &&
-        tabs[0].id === initialAppId &&
-        tabs[0].url === shelf &&
-        tabs[1].url === reader &&
-        tabs[0].splitViewId === tabs[1].splitViewId &&
-        tabs.every((t) => t.status === "complete")
-      );
-    },
-    { shelf, reader, initialAppId },
+  await home.evaluate(async () =>
+    chrome.sidePanel.close({
+      windowId: (await chrome.windows.getCurrent()).id,
+    }),
   );
+  await article.evaluate(() => getSelection().removeAllRanges());
+  await article.bringToFront();
+  await railButton(article, "Minha estante", false);
+  await shot("compacta");
+  await railButton(article, "Ocultar barra do Orla");
+  await railButton(article, "Mostrar barra do Orla", false);
+  await shot("oculta");
+  await railButton(article, "Mostrar barra do Orla");
+  await railButton(article, "Minha estante");
+  const layout = async (mode) =>
+    until(
+      home,
+      async ({ mode, shelf, reader, initialAppId }) => {
+        const main = await chrome.windows.getCurrent({ populate: true });
+        const all = await chrome.windows.getAll({ populate: true });
+        const popup = all.find(
+          (w) =>
+            w.type === "popup" && w.tabs.some((t) => t.id === initialAppId),
+        );
+        if (
+          !popup ||
+          !main.tabs.some((t) => t.url === reader) ||
+          main.tabs.some((t) => t.url === shelf || t.splitViewId >= 0) ||
+          main.tabs.length !== 2 ||
+          popup.tabs.length !== 1 ||
+          popup.tabs[0].url !== shelf
+        )
+          return false;
+        if (mode === "left")
+          return popup.left < main.left + 120 && popup.width < main.width * 0.7;
+        if (mode === "right")
+          return (
+            popup.left > main.left + main.width * 0.4 &&
+            popup.width < main.width * 0.7
+          );
+        if (mode === "split") return popup.left >= main.left + main.width - 12;
+        return popup.state === "minimized" && main.width > 1250;
+      },
+      { mode, shelf, reader, initialAppId },
+      { timeout: 9500 },
+    );
+  await layout("left");
   assert.equal(ctx.pages().length, 3);
   assert.equal(app.url(), shelf);
   report.leftApp = true;
   report.reused = true;
-  await article.evaluate(() => getSelection().removeAllRanges());
+  await railButton(app, "Mover para a direita", false);
+  await shot("esquerda");
+  await railButton(app, "Mover para a direita");
+  await layout("right");
+  await shot("direita");
+  await railButton(app, "Dividir páginas");
+  await layout("split");
   await shot("divisao");
-  await press('[aria-label="Encerrar divisão do app"]');
-  await until(
-    home,
-    async () =>
-      !(await chrome.tabs.query({ currentWindow: true })).some(
-        (t) => t.splitViewId >= 0,
-      ),
+  await home.evaluate(
+    async ([notes, agenda]) => {
+      const { apps } = await chrome.storage.local.get("apps");
+      await chrome.storage.local.set({
+        apps: [
+          { name: "Notas", id: "custom-notas", url: notes },
+          { name: "Agenda", id: "custom-agenda", url: agenda },
+          ...apps,
+        ],
+      });
+    },
+    [notes, agenda],
   );
-  assert.equal(report.loads, 2);
+  for (const [name, url] of [
+    ["Notas", notes],
+    ["Agenda", agenda],
+  ]) {
+    const [child] = await Promise.all([
+      ctx.waitForEvent("page", { timeout: 8500 }),
+      railButton(article, name),
+    ]);
+    await child.waitForURL(url);
+    await child.locator("main").waitFor();
+  }
+  await until(home, async () => {
+    const all = await chrome.windows.getAll({ populate: true });
+    if (
+      all.length !== 4 ||
+      all.find((w) => w.type === "normal")?.tabs.length !== 2 ||
+      all.filter((w) => w.type === "popup" && w.tabs.length === 1).length !== 3
+    )
+      return false;
+    return all.every((w, i) =>
+      all
+        .slice(i + 1)
+        .every(
+          (v) =>
+            w.left + w.width <= v.left + 12 ||
+            v.left + v.width <= w.left + 12 ||
+            w.top + w.height <= v.top + 12 ||
+            v.top + v.height <= w.top + 12,
+        ),
+    );
+  });
+  await shot("quatro");
+  await railButton(article, "Recolher painéis");
+  await layout("restored");
+  report.rightApp = report.split = report.noExtraTabs = true;
+  assert.equal(report.loads, 4);
+  report.pages = 4;
   assert.equal(painted.size, 2);
   report.covers = painted.size;
   assert.equal(report.unexpected + report.crashes, 0);

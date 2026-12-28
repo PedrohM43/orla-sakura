@@ -1,3 +1,4 @@
+import { displayedPane, parkedPanes } from "./pane-controls.mjs";
 // Exercise the compiled rail on a real browser window in a disposable Xvfb
 // display. The documents are local fixtures and contain only synthetic data.
 import assert from "node:assert/strict";
@@ -128,7 +129,7 @@ try {
   const full = async () =>
     until(
       article,
-      (w) => Math.abs(innerWidth - w + 64) <= 1 && innerWidth,
+      (w) => Math.abs(innerWidth - w + 46) <= 1 && innerWidth,
       width,
     );
   data.railWidth = width - (await full());
@@ -150,37 +151,12 @@ try {
       { rail, selector },
     );
   const pair = (id) =>
-    until(
-      home,
-      async ({ id, urls }) => {
-        const items = (await chrome.tabs.query({ currentWindow: true })).filter(
-          (t) => t.splitViewId >= 0,
-        );
-        return (
-          items.length === 2 &&
-          items[0].url === urls[id] &&
-          items[1].url === urls.article &&
-          items[0].splitViewId === items[1].splitViewId &&
-          items[0].id
-        );
-      },
-      { id, urls },
-    );
+    until(home, displayedPane, { url: urls[id], article: urls.article });
   const open = (id) => click('[data-app="' + id + '"]');
   const close = async () => {
     await article.bringToFront();
-    await click('[aria-label="Encerrar divisão do app"]');
-    await until(
-      home,
-      async (url) => {
-        const tabs = await chrome.tabs.query({ currentWindow: true });
-        return (
-          tabs.every((t) => !(t.splitViewId >= 0)) &&
-          tabs.some((t) => t.url === url && t.active)
-        );
-      },
-      urls.article,
-    );
+    await click('[aria-label="Recolher painéis"]');
+    await until(home, parkedPanes, { article: urls.article });
     await full();
   };
   const create = async (id) => {
@@ -207,13 +183,19 @@ try {
     draft.tab,
   );
   await close();
-  await create("discord");
-  await close();
+  await home.evaluate(
+    (url) => chrome.tabs.create({ url, active: false }),
+    urls.discord,
+  );
   const start = performance.now();
   const check = async (split) => {
     const result = await home.evaluate(
       async ({ rail, urls, tab }) => {
-        const tabs = await chrome.tabs.query({ currentWindow: true });
+        const tabs = await chrome.tabs.query({});
+        const owner = (await chrome.windows.getCurrent()).id;
+        const ws = (await chrome.storage.session.get("panes:" + owner))[
+          "panes:" + owner
+        ];
         const app = tabs.find((t) => t.id === tab),
           other = tabs.find((t) => t.url === urls.discord);
         return {
@@ -221,7 +203,7 @@ try {
           rails: (await chrome.runtime.getContexts({ documentUrls: [rail] }))
             .length,
           articleActive: tabs.some((t) => t.url === urls.article && t.active),
-          split: tabs.filter((t) => t.splitViewId >= 0).length,
+          overlay: ws?.visible.includes("whatsapp") || false,
           draftReady: !!app && !app.discarded && app.status === "complete",
           controlSuspended: other?.discarded,
         };
@@ -234,7 +216,7 @@ try {
         result.rails === 1 &&
         result.articleActive &&
         result.draftReady &&
-        result.split === (split ? 2 : 0),
+        result.overlay === split,
     );
     assert.equal(data.crashes + data.pageErrors + data.outsideRequests, 0);
     return result;
@@ -250,8 +232,8 @@ try {
       s.draftReady,
       "controls",
       s.controlSuspended,
-      "split",
-      s.split,
+      "overlay",
+      s.overlay,
     );
   };
   for (const seconds of pilot ? [0, 45] : [0, 300, 900, 1500, 1740]) {
@@ -270,8 +252,13 @@ try {
   );
   record(suspended);
   assert.equal(suspended.controlSuspended, true);
-  await open("discord");
-  const restored = await pair("discord");
+  const restored = await home.evaluate(
+    async (url) =>
+      (await chrome.tabs.query({ currentWindow: true })).find(
+        (t) => t.url === url,
+      ).id,
+    urls.discord,
+  );
   await home.evaluate(
     (id) => chrome.tabs.update(id, { active: true }),
     restored,
@@ -286,7 +273,7 @@ try {
     },
     restored,
   );
-  await close();
+  await article.bringToFront();
   await open("whatsapp");
   assert.equal(await pair("whatsapp"), draft.tab);
   await article.bringToFront();

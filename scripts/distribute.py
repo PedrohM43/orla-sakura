@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT/'release'
 PROJECT = ('assets','core','docs','extensions','native','patches','scripts','shields','sync','tests','ui','updater')
-FILES = ('.gitignore','Cargo.lock','Cargo.toml','build.rs','README.md','NOTICE.md','package.json','package-lock.json','tsconfig.json')
+FILES = ('.gitattributes','.gitignore','Cargo.lock','Cargo.toml','build.rs','README.md','NOTICE.md','package.json','package-lock.json','tsconfig.json')
 IGNORE = {'node_modules', '.cache', '.git', '__pycache__','_metadata'}
 FORBIDDEN = {'.key','.pem','.env','.sqlite','.log','.pyc','.pfx','.crt','.bak'}
 def allowed(f):
@@ -179,7 +179,11 @@ def source_files():
     for name in FILES:
         yield ROOT/name
     for name in PROJECT:
-        yield from sorted(f for f in (ROOT/name).rglob('*') if allowed(f))
+        for f in sorted((ROOT/name).rglob('*')):
+            if f.relative_to(ROOT).parts[:3] in (('native','panel','obj'), ('native','panel','bin')):
+                continue
+            if allowed(f):
+                yield f
 
 def tree():
     file=ROOT/'docs/ARVORE.md'
@@ -282,6 +286,8 @@ def package_files(root, windows):
     suffix='.exe' if windows else ''
     binaries={'Orla'+suffix:'exeHash','orla-update'+suffix:'updaterHash','orla-muse'+suffix:'museHash'}
     dirs={'runtime','extension','docs','licenses'}
+    if windows:
+        dirs.add('painel')
     names={'BUILD.json','NOTICE.md','README.md','COMECE-AQUI.html',*binaries}
     names.update('Orla - '+p+'.cmd' if windows else 'orla-'+p for p in ('estudo','trabalho'))
     if {p.name for p in root.iterdir()} != dirs | names:
@@ -294,6 +300,8 @@ def package_files(root, windows):
             raise ValueError('Invalid package file '+name)
     files=[]
     indexes={'extension':{},'runtime':{}}
+    if windows:
+        indexes['painel']={}
     extras=reference_files(windows)
     for f in sorted(root.rglob('*')):
         rel=f.relative_to(root)
@@ -317,8 +325,12 @@ def package_files(root, windows):
         files.append(f)
     if extras:raise ValueError('Missing distribution files '+str(sorted(extras)))
     for name,actual in indexes.items():
-        if not actual or actual!=record[name+'Files']:
+        field = 'panelFiles' if name == 'painel' else name+'Files'
+        if not actual or actual!=record.get(field):
             raise ValueError(name+' files differ from the build record')
+    if windows and not {'Orla.Painel.exe','Orla.Painel.dll','WebView2Loader.dll',
+                        'org.orla.painel.json','WebView2-LICENSE.txt','WebView2-NOTICE.txt'} <= indexes['painel'].keys():
+        raise ValueError('Incomplete Windows panel')
     if indexes['runtime']['chrome'+suffix]!=record['engineHash'] or indexes['extension']['manifest.json']!=record['manifestHash']:
         raise ValueError('Inconsistent receipt')
     return files

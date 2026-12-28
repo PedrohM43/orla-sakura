@@ -1,3 +1,4 @@
+import { displayedPane, railButton } from "./pane-controls.mjs";
 // One public visit in a clean profile. Compare the same document with and
 // without a split. Do not interact with site content or collect credentials.
 import assert from "node:assert/strict";
@@ -61,6 +62,7 @@ try {
       ...flags,
       "--user-data-dir=" + profile,
       "--headless",
+      "--screen-info={1920x1080}",
       "--remote-debugging-pipe",
       "--window-size=1536,960",
       ...(live ? [] : ["--host-resolver-rules=MAP * ~NOTFOUND"]),
@@ -100,21 +102,7 @@ try {
     timeout: 60000,
     waitUntil: "domcontentloaded",
   });
-  const id = await until(
-    home,
-    async (url) => {
-      const tabs = await chrome.tabs.query({ currentWindow: true });
-      if (
-        tabs.length === 2 &&
-        tabs[0].splitViewId >= 0 &&
-        tabs[1].splitViewId === tabs[0].splitViewId &&
-        tabs[0].url?.startsWith(url)
-      )
-        return tabs[0].id;
-      return false;
-    },
-    target,
-  );
+  const id = await until(home, displayedPane, { url: target });
   const documentStart = await app.evaluate(() => performance.timeOrigin);
   const read = async () => {
     await app.bringToFront();
@@ -174,10 +162,7 @@ try {
   result.split = await read();
   console.log("Split", result.split);
   assert(!result.split.challenge && result.split.status === 200);
-  await home
-    .getByRole("button", { name: "Encerrar divisão do app", exact: true })
-    .first()
-    .click();
+  await railButton(app, "Mover para a barra de abas");
   result.sameTab = await until(
     home,
     async ({ id, target }) => {

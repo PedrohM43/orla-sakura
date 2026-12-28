@@ -1,0 +1,9 @@
+{
+  "name": "org.orla.painel",
+  "description": "Orla · Aplicativos na barra lateral",
+  "path": "Orla.Painel.exe",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://fnhkbhnpccokhpiiemdoolfeiamefcbh/"
+  ]
+}

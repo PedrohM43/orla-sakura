@@ -1,5 +1,5 @@
 // Clean profile, actual launcher switches, without Playwright's default flags.
-import { engine, flags } from "./browser.mjs";
+import { engine, flags, workerURL } from "./browser.mjs";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { tmpdir } from "node:os";
@@ -78,7 +78,7 @@ try {
   const out = {
     seconds: 30,
     workerLoaded: [...early, ...tabs].some(
-      (x) => x.type === "service_worker" && x.url.endsWith("/worker.js"),
+      (x) => x.type === "service_worker" && x.url === workerURL,
     ),
     mode:
       "clean profile and launcher preferences; incognito off; " +

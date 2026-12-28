@@ -2,6 +2,26 @@
 
 Todas as linhas abaixo partem da raiz do repositório, salvo indicação contrária. Os arquivos de bloqueio fixam as dependências. Isso não atesta que duas compilações independentes gerem arquivos binários idênticos.
 
+## Painel integrado no Windows 0.4.1
+
+Use o SDK .NET 8 ou superior com suporte ao Windows Desktop e mantenha o runtime de desktop 8 x64 e o WebView2 Runtime instalados. O comando `npm run build` publica `native/panel/Orla.Painel.csproj` em `target/panel-win` com as dependências de `packages.lock.json`. O empacotador leva os arquivos para `painel` e inclui seus hashes em `BUILD.json`. A instalação por usuário é separada da compilação. Veja [como ativar e remover o painel](PAINEL.md).
+
+O iniciador do Windows usa o documento local `extension/inicio-orla.html` quando o perfil inicia em uma nova aba. O documento não precisa de rede nem de APIs privilegiadas. A extensão substitui o conteúdo da mesma aba ao ficar disponível. O iniciador preserva a restauração de sessão e listas personalizadas de URLs.
+
+Na versão 0.4.1, o perfil Pessoal usa a pasta `extension` da instalação. Quando você abre Trabalho ou Estudo, o iniciador prepara uma cópia própria da interface em `%LOCALAPPDATA%\Orla\<perfil>\OrlaUI\extension`. Assim cada processo mantém o próprio índice de regras em `_metadata`. A chave da extensão é a mesma. A lista de arquivos e os hashes vêm de `BUILD.json`. Arquivos inalterados são reutilizados. Na prévia para Windows, cada perfil adicional usou aproximadamente 42 MiB para a interface e 8 MiB para o índice, além dos dados de navegação.
+
+## Atualizar a barra em um perfil existente
+
+Desde a 0.2.1 o manifesto gerado aponta para um arquivo de entrada identificado pela versão e por parte do hash de `worker.js`. O nome muda quando o código de fundo muda. A identidade da extensão continua a mesma para preservar as preferências. O arquivo de entrada solicita a ativação do novo serviço e importa o código empacotado.
+
+Ao recarregar a extensão, o serviço reconecta a barra aos documentos HTTP e HTTPS abertos. A atualização ignora abas anônimas e descartadas. Se o serviço ainda estiver indisponível, use **Reconectar barra** na nova aba. O botão consulta o serviço novamente. Para aplicar uma atualização do pacote portátil, feche o navegador e inicie-o pelo executável do Orla. Recarregar o módulo por meio de chrome.runtime.reload() pode mudar sua origem de instalação e deixá-lo inativo.
+
+## Ícone no Windows
+
+No pacote portátil Windows 0.2.0, o [empacotador](../scripts/package.mjs) valida o arquivo de origem e o [script de recursos](../scripts/windows-icon.py) confere os hashes do executável e da biblioteca antes de aplicar os cinco tamanhos de `assets/orla.ico`. O Explorer usa o grupo `IDR_MAINFRAME` de `chrome.exe` e a janela ativa usa o grupo 101 de `chrome.dll`. A etapa opera na pasta temporária de montagem, preservando o arquivo de origem, o ícone anônimo e os ícones de documentos. Os dois resultados precisam coincidir com [o inventário de rede](../core/windows-network.json). Motores personalizados não passam por essa etapa.
+
+Para conferir o ícone efetivo dos três perfis e o isolamento da rede após empacotar, rode `python tests/windows-launch.py --verify-icon --verify-network`. O teste usa janelas em uma área de trabalho descartável.
+
 ## Ferramentas
 
 - Node.js 24.12 ou mais recente com npm. O build importa TypeScript sem transformação em Node, empacota o restante com esbuild e gera ícones com resvg.
@@ -118,7 +138,9 @@ ninja -C out/Orla -j 5 chrome
 
 ## 4. Verificação, dados e patches
 
-Para gerar a segunda distribuição com a mesma interface, copie o arquivo `BUILD.json` da primeira plataforma para uma pasta de teste. Execute `node scripts/package.mjs --compare-extension /caminho/BUILD.json` na outra plataforma. O empacotador confronta todos os arquivos da extensão antes de substituir a pasta de saída. A verificação ignora somente o diretório `_metadata` gerado pelo Chromium. Comparar dois builds locais verifica consistência e não comprova autoria.
+Entre edições do mesmo sistema, use `node scripts/package.mjs --compare-extension /caminho/BUILD.json` para exigir a igualdade de todos os arquivos da extensão antes de substituir a pasta de saída. O empacotador ignora o diretório `_metadata` gerado pelo Chromium.
+
+Entre Windows e Linux, execute `python tests/distributions.py --packages release` com os dois arquivos portáteis. O teste confere os inventários completos de cada pacote, incluindo `panelFiles` no Windows. O manifesto pede `nativeMessaging` na instalação para o painel WebView2 do Windows. No Linux a permissão é opcional para o auxiliar do Muse. A comparação exige que o restante dos manifestos seja equivalente e que os demais arquivos da extensão sejam idênticos. Compare pacotes compilados em pastas limpas para evitar arquivos de versões anteriores.
 
 ```sh
 python3 scripts/models.py

@@ -45,7 +45,17 @@ try {
   assert.equal(await p.locator("script,iframe,object,embed,form").count(), 0);
   assert.equal(await p.locator("img").count(), 3);
   assert.equal(await p.getByRole("radio").count(), 2);
-  assert.equal(await p.locator("details").count(), 4);
+  const sections = [
+    "Orla Player",
+    "WhatsApp e redes sociais",
+    "Adicionar ou reorganizar apps",
+    "Conversar com o Muse",
+    "Separar trabalho, estudo e uso pessoal",
+  ];
+  assert.deepEqual(
+    (await p.locator("details > summary").allTextContents()).map((s) => s.trim()),
+    sections,
+  );
   assert.equal(await p.locator("kbd").count(), 5);
   await p.keyboard.press("Tab");
   assert(await p.locator("#dia").evaluate((e) => e === document.activeElement));
@@ -73,7 +83,12 @@ try {
         // Reacquire the next folded section after each DOM state change.
         await p.locator("details:not([open]) summary").first().click();
       }
-      assert.equal(await p.locator("details[open]").count(), 4);
+      assert.equal(await p.locator("details[open]").count(), sections.length);
+      const player = p.locator("details[open]").filter({
+        has: p.locator("summary", { hasText: "Orla Player" }),
+      });
+      assert(await player.getByText("Enviar para o Orla Player", { exact: true }).isVisible());
+      assert.match(await player.innerText(), /Mantenha a aba de origem aberta/);
       opened = true;
     }
     for (const theme of ["noite", "dia"]) {
@@ -110,7 +125,7 @@ try {
   }
   assert.deepEqual(issues, []);
   console.log(
-    "OK guia offline, duas paisagens, quatro seções, quatro larguras e navegação pelo teclado",
+    "OK guia offline, duas paisagens, cinco seções, quatro larguras e navegação pelo teclado",
   );
 } finally {
   await browser.close();

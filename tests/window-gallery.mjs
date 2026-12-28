@@ -1,3 +1,4 @@
+import { displayedPane } from "./pane-controls.mjs";
 // Screenshots of the running browser with two local example pages.
 // All URLs are reserved for testing. All web requests stay inside Playwright.
 import fs from "node:fs";
@@ -167,20 +168,13 @@ try {
   );
   assert(custom && /^[a-z0-9_-]+$/i.test(custom));
   await click('[data-app="' + custom + '"]');
-  await until(home, async () => {
-    const tabs = (await chrome.tabs.query({ currentWindow: true })).filter(
-      (t) => t.splitViewId >= 0,
-    );
-    return (
-      tabs.length === 2 &&
-      tabs[0].url === "https://estante.orla.test/" &&
-      tabs[1].url === "https://leitura.orla.test/" &&
-      tabs.every((t) => t.status === "complete")
-    );
+  await until(home, displayedPane, {
+    article: "https://leitura.orla.test/",
+    url: "https://estante.orla.test/",
   });
-  await inside('[aria-label="Encerrar divisão do app"]');
+  await inside('[aria-label="Recolher painéis"]');
   await shot("divisao");
-  await click('[aria-label="Encerrar divisão do app"]');
+  await click('[aria-label="Recolher painéis"]');
   report.ok = true;
 } finally {
   await ctx?.close();

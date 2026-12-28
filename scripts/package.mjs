@@ -154,7 +154,10 @@ else {
     )
       copy(path.join(engine, name), dir + "/runtime/" + name);
 }
+if (win && !source && !option("--runtime"))
+  run("python", ["scripts/windows-icon.py", dir]);
 copy("dist", dir + "/extension");
+if (win) copy("target/panel-win", dir + "/painel");
 // The same offline guide runs from the source tree and the extracted package.
 fs.writeFileSync(
   path.join(dir, "COMECE-AQUI.html"),
@@ -237,17 +240,26 @@ for (const entry of [
   "index.html",
   "panel.html",
   "rail.html",
+  "surface.html",
+  "inicio-orla.html",
+  "inicio-orla.js",
+  "inicio-orla.css",
   "sakura.png",
   "luar.png",
   "app.js",
+  "content.js",
+  "site-rail.js",
+  "player-source.js",
   "worker.js",
+  JSON.parse(fs.readFileSync(dir + "/extension/manifest.json")).background
+    .service_worker,
 ])
   if (!extensionFiles[entry]) throw new Error("Missing file: " + entry);
 fs.writeFileSync(
   dir + "/BUILD.json",
   JSON.stringify(
     {
-      version: "0.1.0",
+      version: JSON.parse(fs.readFileSync("extensions/manifest.json")).version,
       engine: source
         ? "Chromium + Orla"
         : system
@@ -265,6 +277,7 @@ fs.writeFileSync(
         runtimeFiles?.[runtime] ??
         (await digest(path.join(dir, "runtime", runtime))),
       runtimeFiles,
+      ...(win ? { panelFiles: await inventory(dir + "/painel") } : {}),
       revision: source
         ? JSON.parse(fs.readFileSync("core/revision.json")).commit
         : null,

@@ -1,0 +1,710 @@
+import {
+  bounded,
+  commandPlayer,
+  receiverName,
+  unavailableVideo,
+  stamp,
+  type Chapter,
+  type MediaPacket,
+  type MediaRequest,
+  type PlayerAction,
+  type PlayerInfo,
+  type PlayerPrefs,
+} from "./player-api";
+import { button, nameButton, node, surfaceRoot } from "./player-dom";
+
+declare const __ORLA_PLAYER_CSS__: string;
+
+export function createPlayer(
+  host: HTMLElement,
+  onMessage: (text: string) => void,
+) {
+  const shadow = surfaceRoot(host, __ORLA_PLAYER_CSS__);
+  let info: PlayerInfo | undefined,
+    destroyed = false,
+    suspended = false;
+  let port: chrome.runtime.Port | undefined;
+  let connected = false,
+    waiting = false,
+    attempts = 0,
+    started = 0;
+  let idle = 0,
+    poll = 0,
+    watchdog = 0,
+    retry = 0,
+    alertTimer = 0;
+  let current: MediaPacket | undefined,
+    chapterList: Chapter[] = [];
+  let currentList: "tabs" | "chapters" = "tabs",
+    listKey = "",
+    selectedChapter = -2,
+    firstPicture = true;
+  const events = new AbortController();
+  const card = node("section", "card"),
+    screen = node("div", "screen"),
+    view = node("canvas", "film");
+  const paint = view.getContext("2d", { alpha: false });
+  const top = node("div", "top tools"),
+    bottom = node("div", "bottom tools");
+  const controls = node("div", "controls"),
+    clock = node("span", "clock");
+  const message = node("div", "notice"),
+    loading = node("span", "loading", "Abrindo vídeo…");
+  const settings = node("section", "settings"),
+    extras = node("section", "extras"),
+    choices = node("div", "choices");
+  const rows = node("div", "rows");
+  const mode = button(
+    "video",
+    "Flutuar",
+    () => act({ kind: "float" }),
+    "mode",
+    true,
+  );
+  const size = button(
+    "enlarge",
+    "Ampliar",
+    () => act({ kind: "size" }),
+    "size",
+  );
+  const gear = button(
+    "gear",
+    "Configurações do player",
+    () => openSettings(!!settings.hidden),
+    "gear",
+  );
+  const close = button("close", "Fechar e pausar", () =>
+    act({ kind: "close" }),
+  );
+  const play = button(
+    "pause",
+    "Pausar",
+    () => control({ op: "toggle" }),
+    "play",
+  );
+  const sound = button(
+    "volume",
+    "Silenciar",
+    () => control({ op: "mute" }),
+    "sound",
+  );
+  const returnButton = button(
+    "origin",
+    "Voltar à aba do vídeo",
+    () => act({ kind: "return" }),
+    "origin",
+  );
+  const seek = node("input", "timeline");
+  seek.type = "range";
+  seek.min = "0";
+  seek.max = "1";
+  seek.value = "0";
+  seek.step = "0.1";
+  seek.disabled = true;
+  seek.setAttribute("aria-label", "Posição do vídeo");
+  gear.setAttribute("aria-expanded", "false");
+  card.setAttribute("aria-label", "Orla Player");
+  screen.setAttribute("role", "group");
+  screen.setAttribute("aria-label", "Controles do vídeo");
+  view.setAttribute("aria-label", "Imagem do vídeo da aba de origem");
+  message.hidden = settings.hidden = extras.hidden = true;
+  message.setAttribute("role", "status");
+  const errorBox = node("div", "failure");
+  errorBox.hidden = true;
+  const problem = node("span");
+  const again = button(
+    "rewind",
+    "Tentar de novo",
+    () => {
+      attempts = 0;
+      disconnect();
+      connect();
+    },
+    "",
+    true,
+  );
+  const origin = button(
+    "origin",
+    "Ir ao vídeo",
+    () => act({ kind: "return" }),
+    "",
+    true,
+  );
+  const stop = button("close", "Fechar", () => act({ kind: "close" }));
+  const actionRow = node("div", "failure-actions");
+  const divide = button(
+    "divide",
+    "Dividir páginas",
+    () => act({ kind: "split" }),
+    "",
+    true,
+  );
+  actionRow.append(again, divide, origin, stop);
+  errorBox.append(problem, actionRow);
+  top.append(mode, node("span", "fill"), size, gear, close);
+  controls.append(play, sound, clock, node("span", "fill"), returnButton);
+  bottom.append(seek, controls);
+  screen.append(view, loading, top, bottom, message, errorBox, settings);
+  extras.append(choices, rows);
+  card.append(screen, extras);
+  shadow.append(card);
+  const setText = (el: Element, text: string) => {
+    if (el.textContent !== text) el.textContent = text;
+  };
+  function reveal() {
+    clearTimeout(idle);
+    card.classList.add("engaged");
+    if (!destroyed)
+      idle = window.setTimeout(() => card.classList.remove("engaged"), 2350);
+  }
+  function announce(text: string) {
+    clearTimeout(alertTimer);
+    message.textContent = text;
+    message.hidden = false;
+    alertTimer = window.setTimeout(() => (message.hidden = true), 3200);
+  }
+  function act(action: PlayerAction) {
+    if (!info) return;
+    void commandPlayer(info.id, action).catch((err) => {
+      if (!destroyed) {
+        const text =
+          err instanceof Error
+            ? err.message
+            : "Não foi possível alterar o player.";
+        announce(text);
+        onMessage(text);
+      }
+    });
+  }
+  function control(m: MediaRequest) {
+    if (!port || !connected) {
+      announce("Reconectando ao vídeo…");
+      return;
+    }
+    const link = port;
+    try {
+      link.postMessage(m);
+      reveal();
+      schedule(40);
+    } catch {
+      lost(link);
+    }
+  }
+  function openSettings(show: boolean) {
+    settings.hidden = !show;
+    gear.setAttribute("aria-expanded", String(show));
+    if (show) {
+      settings.scrollTop = 0;
+      back.focus({ preventScroll: true });
+    } else gear.focus({ preventScroll: true });
+    reveal();
+  }
+  const back = button("close", "Fechar configurações", () =>
+    openSettings(false),
+  );
+  const prefsHead = node("div", "prefs-head");
+  prefsHead.append(node("strong", "", "Orla Player"), back);
+  settings.setAttribute("aria-label", "Configurações do player");
+  settings.append(prefsHead);
+  const switches = new Map<keyof PlayerPrefs, HTMLButtonElement>();
+  for (const [key, text, glyph] of [
+    ["minimal", "Minimalista", "compact"],
+    ["tabs", "Abas", "pages"],
+    ["chapters", "Capítulos", "chapters"],
+  ] as const) {
+    const entry = button(
+      glyph,
+      text,
+      () => {
+        if (!info) return;
+        if (key !== "minimal" && !info[key]) currentList = key;
+        act({ kind: "preference", key, value: !info[key] });
+      },
+      "option",
+      true,
+    );
+    entry.setAttribute("role", "switch");
+    entry.append(node("i", "switch"));
+    switches.set(key, entry);
+    settings.append(entry);
+  }
+  const volume = node("input"),
+    rate = node("select");
+  volume.type = "range";
+  volume.min = "0";
+  volume.max = "1";
+  volume.step = ".05";
+  volume.value = "1";
+  volume.setAttribute("aria-label", "Volume");
+  rate.setAttribute("aria-label", "Velocidade");
+  for (const n of [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]) {
+    const option = node("option", "", String(n).replace(".", ",") + "×");
+    option.value = String(n);
+    rate.append(option);
+  }
+  rate.value = "1";
+  for (const [caption, field] of [
+    ["Volume", volume],
+    ["Velocidade", rate],
+  ] as const) {
+    const wrap = node("label", "option");
+    wrap.append(node("span", "", caption), field);
+    settings.append(wrap);
+  }
+  volume.oninput = (e) => {
+    if (e.isTrusted) control({ op: "volume", value: volume.valueAsNumber });
+  };
+  rate.onchange = (e) => {
+    if (e.isTrusted) control({ op: "rate", value: Number(rate.value) });
+  };
+
+  const tabButton = button("pages", "Abas", () => showList("tabs"), "", true);
+  const chapButton = button(
+    "chapters",
+    "Capítulos",
+    () => showList("chapters"),
+    "",
+    true,
+  );
+  choices.append(tabButton, chapButton);
+  function showList(list: "tabs" | "chapters") {
+    currentList = list;
+    renderList();
+  }
+  function renderList() {
+    if (!info) return;
+    extras.hidden = info.floating || (!info.chapters && !info.tabs);
+    if (extras.hidden) {
+      rows.replaceChildren();
+      listKey = "";
+      return;
+    }
+    if (!info.tabs) currentList = "chapters";
+    if (!info.chapters) currentList = "tabs";
+    const tabs = currentList === "tabs";
+    const key = JSON.stringify([
+      tabs,
+      info.tabs,
+      info.chapters,
+      tabs ? info.pages : chapterList,
+    ]);
+    if (key === listKey) return;
+    listKey = key;
+    tabButton.hidden = !info.tabs;
+    chapButton.hidden = !info.chapters;
+    tabButton.setAttribute("aria-pressed", String(tabs));
+    chapButton.setAttribute("aria-pressed", String(!tabs));
+    const scroll = rows.scrollTop;
+    rows.replaceChildren();
+    if (tabs) {
+      for (const page of info.pages || []) {
+        const linked = button(
+          page.source ? "video" : "pages",
+          page.title,
+          () => act({ kind: "tab", tab: page.id }),
+          "item",
+          true,
+        );
+        linked.setAttribute("aria-current", String(page.active));
+        linked.dir = "auto";
+        rows.append(linked);
+      }
+    } else {
+      for (const entry of chapterList) {
+        const go = button(
+          "play",
+          entry.label,
+          () => control({ op: "seek", value: entry.at }),
+          "item",
+          true,
+        );
+        go.prepend(node("time", "", stamp(entry.at)));
+        rows.append(go);
+      }
+      if (!chapterList.length)
+        rows.append(
+          node("p", "", "Nenhum capítulo publicado para este vídeo."),
+        );
+      selectedChapter = -2;
+      markChapter();
+    }
+    rows.scrollTop = scroll;
+  }
+  function markChapter() {
+    if (currentList !== "chapters" || !current || extras.hidden) return;
+    const at = chapterList.findLastIndex((c) => c.at <= current!.time);
+    if (at === selectedChapter) return;
+    selectedChapter = at;
+    rows
+      .querySelectorAll("button")
+      .forEach((item, i) =>
+        item.setAttribute("aria-current", String(i === at)),
+      );
+  }
+  let seeking = false;
+  seek.onpointerdown = () => (seeking = true);
+  seek.onpointerup =
+    seek.onpointercancel =
+    seek.onblur =
+      () => (seeking = false);
+  seek.oninput = (e) => {
+    if (e.isTrusted) setText(clock, stamp(seek.valueAsNumber));
+  };
+  seek.onchange = (e) => {
+    seeking = false;
+    if (e.isTrusted) control({ op: "seek", value: seek.valueAsNumber });
+  };
+  function status(m: MediaPacket) {
+    // Never retain an encoded frame in the UI state.
+    current = { ...m, picture: undefined };
+    card.classList.toggle("paused", m.paused);
+    const quiet = m.muted || m.volume === 0;
+    nameButton(
+      play,
+      m.paused ? "Reproduzir" : "Pausar",
+      m.paused ? "play" : "pause",
+    );
+    nameButton(
+      sound,
+      quiet ? "Ativar som" : "Silenciar",
+      quiet ? "quiet" : "volume",
+    );
+    if (shadow.activeElement !== volume)
+      volume.value = String(m.muted ? 0 : m.volume);
+    if (shadow.activeElement !== rate) rate.value = String(m.rate);
+    if (!seeking) {
+      const clockText = m.live
+        ? "Ao vivo"
+        : stamp(m.time) + " / " + stamp(m.end);
+      setText(clock, clockText);
+      seek.disabled = m.end <= m.start;
+      if (!seek.disabled) {
+        seek.min = String(m.start);
+        seek.max = String(m.end);
+        seek.value = String(m.time);
+        seek.setAttribute("aria-valuetext", clockText);
+        seek.style.setProperty(
+          "--pos",
+          bounded((100 * (m.time - m.start)) / (m.end - m.start), 0, 100) + "%",
+        );
+      }
+    }
+    if (m.chapters && info?.chapters) {
+      chapterList = m.chapters;
+      renderList();
+    }
+    markChapter();
+  }
+
+  let moving:
+    | { x: number; y: number; w: number; h: number; id: number; moved: boolean }
+    | undefined;
+  let ignoreClick = false;
+  view.onclick = (e) => {
+    if (!e.isTrusted || ignoreClick) return;
+    control({ op: "toggle" });
+  };
+  view.onpointerdown = (e) => {
+    ignoreClick = false;
+    if (
+      !info?.floating ||
+      host.hasAttribute("data-fixed-player") ||
+      !e.isTrusted ||
+      e.button !== 0 ||
+      !e.isPrimary
+    )
+      return;
+    const r = host.getBoundingClientRect();
+    moving = {
+      x: e.clientX - r.x,
+      y: e.clientY - r.y,
+      w: r.width,
+      h: r.height,
+      id: e.pointerId,
+      moved: false,
+    };
+    view.setPointerCapture(e.pointerId);
+  };
+  view.onpointermove = (e) => {
+    if (!moving || moving.id !== e.pointerId) return;
+    const r = host.getBoundingClientRect();
+    const x = bounded(e.clientX - moving.x, 0, innerWidth - moving.w);
+    const y = bounded(e.clientY - moving.y, 0, innerHeight - moving.h);
+    if (!moving.moved && Math.hypot(x - r.x, y - r.y) < 4) return;
+    moving.moved = true;
+    ignoreClick = true;
+    card.classList.add("dragging");
+    host.style.setProperty("--move-x", x + "px");
+    host.style.setProperty("--move-y", y + "px");
+    host.classList.add("moving-player");
+  };
+  function endMove(e: PointerEvent) {
+    if (!moving || moving.id !== e.pointerId) return;
+    const r = host.getBoundingClientRect(),
+      moved = moving.moved;
+    moving = undefined;
+    card.classList.remove("dragging");
+    host.classList.remove("moving-player");
+    host.style.removeProperty("--move-x");
+    host.style.removeProperty("--move-y");
+    if (moved && e.type !== "pointercancel") {
+      const top = r.y + r.height / 2 < innerHeight / 2,
+        left = r.x + r.width / 2 < innerWidth / 2;
+      act({
+        kind: "corner",
+        corner: top ? (left ? "tl" : "tr") : left ? "bl" : "br",
+      });
+    }
+    reveal();
+  }
+  view.onpointerup = view.onpointercancel = view.onlostpointercapture = endMove;
+  screen.onpointerenter = screen.onpointermove = screen.onpointerdown = reveal;
+  screen.onpointerleave = (e) => {
+    if (e.pointerType === "mouse" && !moving) card.classList.remove("engaged");
+  };
+  card.addEventListener("keydown", (e) => {
+    if (!e.isTrusted) return;
+    e.stopPropagation();
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (!settings.hidden) openSettings(false);
+      else if (info?.floating) act({ kind: "float" });
+    } else if (
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      settings.hidden &&
+      errorBox.hidden &&
+      !(e.target instanceof HTMLInputElement) &&
+      !(e.target instanceof HTMLSelectElement)
+    ) {
+      if (e.key === "k" || e.key === "K") {
+        e.preventDefault();
+        if (!e.repeat) control({ op: "toggle" });
+      }
+      if (e.key === "m" || e.key === "M") {
+        e.preventDefault();
+        if (!e.repeat) control({ op: "mute" });
+      }
+      if (
+        current &&
+        (e.key === "ArrowLeft" || e.key === "ArrowRight") &&
+        current.end > current.start
+      ) {
+        e.preventDefault();
+        control({
+          op: "seek",
+          value: current.time + (e.key === "ArrowRight" ? 10 : -10),
+        });
+      }
+    }
+  });
+  for (const key of ["pointerdown", "pointerup", "keydown", "keyup", "click"]) {
+    card.addEventListener(key, (e) => e.stopPropagation());
+  }
+  screen.oncontextmenu = (e) => {
+    if (e.shiftKey || !e.isTrusted) return;
+    e.preventDefault();
+    openSettings(true);
+  };
+  function available() {
+    return (
+      !destroyed &&
+      !suspended &&
+      !!info &&
+      host.isConnected &&
+      !document.hidden &&
+      !document.fullscreenElement
+    );
+  }
+  function disconnect() {
+    clearTimeout(poll);
+    clearTimeout(retry);
+    clearTimeout(watchdog);
+    const previous = port;
+    port = undefined;
+    connected = false;
+    waiting = false;
+    try {
+      previous?.disconnect();
+    } catch {}
+  }
+  function fail(text: string) {
+    disconnect();
+    const protectedVideo = text === unavailableVideo;
+    problem.textContent = protectedVideo
+      ? "Este vídeo só pode continuar no site de origem."
+      : text;
+    divide.hidden = !protectedVideo;
+    again.hidden = protectedVideo;
+    loading.hidden = true;
+    errorBox.hidden = false;
+    settings.hidden = true;
+    gear.setAttribute("aria-expanded", "false");
+  }
+  function lost(p: chrome.runtime.Port) {
+    if (port !== p) return;
+    disconnect();
+    if (!available()) return;
+    if (++attempts <= 3) retry = window.setTimeout(connect, attempts * 400);
+    else fail("O player perdeu a conexão com o vídeo.");
+  }
+  function schedule(ms: number) {
+    if (!available() || !connected || waiting) return;
+    clearTimeout(poll);
+    poll = window.setTimeout(pull, Math.max(0, ms));
+  }
+  function pull() {
+    if (waiting || !port || !connected || !available()) return;
+    const p = port;
+    waiting = true;
+    started = performance.now();
+    const width = Math.ceil(view.clientWidth * bounded(devicePixelRatio, 1, 2));
+    watchdog = window.setTimeout(() => lost(p), 6000);
+    try {
+      p.postMessage({ op: "next", width, chapters: info?.chapters === true });
+    } catch {
+      lost(p);
+    }
+  }
+  async function receive(p: chrome.runtime.Port, m: MediaPacket) {
+    if (p !== port || !waiting) return;
+    if (m.picture) {
+      const bytes = atob(m.picture.slice(m.picture.indexOf(",") + 1));
+      const bin = new Uint8Array(bytes.length);
+      for (let i = 0; i < bin.length; i++) bin[i] = bytes.charCodeAt(i);
+      const image = await createImageBitmap(
+        new Blob([bin], { type: "image/jpeg" }),
+      );
+      try {
+        if (p !== port || !available()) return;
+        if (view.width !== image.width) view.width = image.width;
+        if (view.height !== image.height) view.height = image.height;
+        paint!.drawImage(image, 0, 0);
+        loading.hidden = true;
+        firstPicture = false;
+      } finally {
+        image.close();
+      }
+    }
+    if (p !== port) return;
+    status(m);
+    waiting = false;
+    attempts = 0;
+    clearTimeout(watchdog);
+    schedule(
+      (m.paused ? 350 : firstPicture ? 120 : 1000 / 30) -
+        (performance.now() - started),
+    );
+  }
+  function connect() {
+    if (!available() || port) return;
+    errorBox.hidden = true;
+    loading.hidden = !firstPicture;
+    let p: chrome.runtime.Port;
+    try {
+      p = chrome.runtime.connect({ name: receiverName + info!.id });
+    } catch {
+      fail("Reabra a página para reconectar o player.");
+      return;
+    }
+    port = p;
+    watchdog = window.setTimeout(() => lost(p), 5000);
+    p.onDisconnect.addListener(() => {
+      void chrome.runtime.lastError;
+      lost(p);
+    });
+    p.onMessage.addListener((m) => {
+      if (p !== port) return;
+      if (m?.kind === "ready") {
+        connected = true;
+        renderList();
+        clearTimeout(watchdog);
+        pull();
+      } else if (m?.kind === "frame")
+        void receive(p, m).catch(() => {
+          if (port === p) fail("Não foi possível exibir este vídeo.");
+        });
+      else if (m?.kind === "failed") fail(m.message);
+      else if (m?.kind === "denied") announce(m.message);
+    });
+  }
+  function sleepView() {
+    disconnect();
+    // A long browsing session should not keep a decoded image in every
+    // previously visited tab. A new receiver always asks for a fresh frame.
+    if (!firstPicture) {
+      view.width = view.height = 1;
+      firstPicture = true;
+      current = undefined;
+      chapterList = [];
+      listKey = "";
+      rows.replaceChildren();
+    }
+  }
+  function sync() {
+    if (!available()) sleepView();
+    else if (errorBox.hidden) connect();
+  }
+  for (const event of ["visibilitychange", "fullscreenchange"])
+    document.addEventListener(event, sync, { signal: events.signal });
+  window.addEventListener("pagehide", sleepView, { signal: events.signal });
+  window.addEventListener("pageshow", sync, { signal: events.signal });
+  function update(next: PlayerInfo, blocked = false) {
+    if (info?.id !== next.id) {
+      disconnect();
+      attempts = 0;
+      firstPicture = true;
+      view.width = 320;
+      view.height = 180;
+      current = undefined;
+      chapterList = [];
+      listKey = "";
+      loading.hidden = true;
+      errorBox.hidden = true;
+      settings.hidden = true;
+      gear.setAttribute("aria-expanded", "false");
+      card.classList.remove("engaged", "paused");
+    }
+    suspended = blocked;
+    info = next;
+    if (!info.chapters) chapterList = [];
+    card.classList.toggle("minimal", info.minimal);
+    card.classList.toggle("floating", info.floating);
+    nameButton(
+      returnButton,
+      info.sourceHere
+        ? "Ver o vídeo na página original"
+        : "Voltar à aba do vídeo",
+      "origin",
+    );
+    const text = info.floating ? "Encaixar" : "Flutuar";
+    if (mode.title !== text) {
+      nameButton(mode, text, info.floating ? "dock" : "video");
+      mode.append(node("span", "", text));
+    }
+    size.hidden = !info.floating;
+    nameButton(
+      size,
+      info.large ? "Reduzir" : "Ampliar",
+      info.large ? "compact" : "enlarge",
+    );
+    switches.forEach((button, key) =>
+      button.setAttribute("aria-checked", String(next[key])),
+    );
+    renderList();
+    sync();
+  }
+  return {
+    update,
+    destroy() {
+      destroyed = true;
+      disconnect();
+      events.abort();
+      clearTimeout(idle);
+      clearTimeout(alertTimer);
+      view.width = view.height = 0;
+      shadow.replaceChildren();
+    },
+  };
+}

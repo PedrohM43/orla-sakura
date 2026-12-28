@@ -1,3 +1,4 @@
+import { displayedPane, parkedPanes } from "./pane-controls.mjs";
 // Explicit public visit only. No account, QR inspection, screenshot or input on WhatsApp.
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
@@ -50,6 +51,7 @@ try {
       ...flags,
       "--user-data-dir=" + profile,
       "--headless",
+      "--screen-info={1920x1080}",
       "--remote-debugging-pipe",
       "--window-size=1536,960",
       ...(live ? [] : ["--host-resolver-rules=MAP * ~NOTFOUND"]),
@@ -99,26 +101,12 @@ try {
   });
   const appId = await until(
     page,
-    async ({ homeId, target }) => {
-      const tabs = (await chrome.tabs.query({ currentWindow: true })).filter(
-        (t) => t.splitViewId >= 0,
-      );
-      if (
-        tabs.length !== 2 ||
-        tabs[0].splitViewId !== tabs[1].splitViewId ||
-        tabs[1].id !== homeId
-      )
-        return false;
-      if (!tabs[0].url?.startsWith(target) || tabs[0].index >= tabs[1].index)
-        return false;
-      return tabs[0].id;
-    },
-    { homeId, target },
+    displayedPane,
+    { homeId, url: target },
     { timeout: 60000 },
   );
-  report.split = true;
-  report.appFirst = true;
-  console.log("OK app first in split, original tab second");
+  report.overlay = true;
+  console.log("OK independent panel outside the original tab strip");
   const apps = ctx
     .pages()
     .filter((p) => p !== page && p.url().startsWith(target));
@@ -150,21 +138,10 @@ try {
   );
   assert.equal(new URL(app.url()).origin, new URL(target).origin);
   await page
-    .getByRole("button", { name: "Encerrar divisão do app", exact: true })
+    .getByRole("button", { name: "Recolher painéis", exact: true })
     .first()
     .click();
-  await until(
-    page,
-    async ({ appId, homeId, homeUrl, target }) => {
-      const tabs = await chrome.tabs.query({ currentWindow: true });
-      return (
-        !tabs.some((t) => t.splitViewId >= 0) &&
-        tabs.some((t) => t.id === appId && t.url?.startsWith(target)) &&
-        tabs.some((t) => t.id === homeId && t.active && t.url === homeUrl)
-      );
-    },
-    { appId, homeId, homeUrl, target },
-  );
+  await until(page, parkedPanes, { homeId, ids: [appId] });
   report.appSurvived = !app.isClosed();
   report.homeSurvived =
     !page.isClosed() && page.url() === origin + "index.html";

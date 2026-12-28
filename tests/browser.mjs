@@ -5,6 +5,10 @@ import { tmpdir } from "node:os";
 export const { id } = JSON.parse(fs.readFileSync("extensions/identity.json"));
 export const origin = "chrome-extension://" + id + "/";
 export const ext = path.resolve(process.env.ORLA_EXTENSION || "dist");
+export const workerURL =
+  origin +
+  JSON.parse(fs.readFileSync(path.join(ext, "manifest.json"))).background
+    .service_worker;
 export const engine =
   process.env.ORLA_ENGINE ||
   [
@@ -44,13 +48,18 @@ export async function browser(opts = {}) {
     timeout,
     headless: !opts.headed,
     chromiumSandbox: true,
-    viewport: opts.headed ? null : { width: 1440, height: 900 },
+    viewport:
+      opts.headed || opts.nativeSize ? null : { width: 1440, height: 900 },
     locale: "pt-BR",
     ignoreDefaultArgs: [
       "--disable-extensions",
       "--disable-component-extensions-with-background-pages",
     ],
-    args: [...flags, ...(opts.args || [])],
+    args: [
+      ...flags,
+      ...(opts.headed ? [] : ["--screen-info={1920x1080}"]),
+      ...(opts.args || []),
+    ],
   });
   if (!opts.root)
     ctx.on("close", () => {

@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import runpy
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -24,7 +25,18 @@ ui.CreateDesktopW.restype = w.HANDLE
 ui.EnumDesktopWindows.argtypes = [w.HANDLE, callback, w.LPARAM]
 ui.CloseDesktop.argtypes = [w.HANDLE]
 ui.IsWindowVisible.argtypes = [w.HWND]
-views = ("adicionar", "painel", "muse", "divisao")
+dev = "--development" in sys.argv
+extension = Path("dist").resolve() if dev else root / "extension"
+integrated = "--integrated" in sys.argv
+views = ("adicionar", "painel", "muse", "compacta", "oculta", "esquerda", "direita", "divisao", "quatro")
+if integrated:
+    views = ("flutuante", "muse", "app-direita", "app-esquerda", "barra-direita",
+             "barra-direita-invertida", "sobreposto", "recolhido", "sakura", "divisao", "troca")
+ui.EnumChildWindows.argtypes = [w.HWND, callback, w.LPARAM]
+ui.GetWindowRect.argtypes = [w.HWND, c.POINTER(w.RECT)]
+ui.ClientToScreen.argtypes = [w.HWND, c.POINTER(w.POINT)]
+ui.GetParent.argtypes = [w.HWND]
+ui.GetParent.restype = w.HWND
 
 
 class Startup(c.Structure):
@@ -50,12 +62,63 @@ def windows(desktop, pid, notice=False):
             title = c.create_unicode_buffer(400)
             ui.GetWindowTextW(handle, title, len(title))
             if (title.value == "Você quis modificar esta página?" if notice
-                    else title.value.endswith(" - Chromium")):
+                    else title.value.endswith(" - Chromium") or any(t in title.value for t in
+                        ("Minha estante","Notas de viagem","Minha agenda",".orla.test"))):
                 found.append(handle)
         return True
 
     ui.EnumDesktopWindows(desktop, collect, 0)
     return found
+
+
+def dismiss_test_notice(desktop, pid):
+    # Only the fresh test process's "Você quis modificar esta página?".
+    # The notice sometimes appears on the first return to the new tab.
+    prompts = windows(desktop, pid, notice=True)
+    assert len(prompts) <= 1
+    if not prompts:
+        return False
+    assert ui.PostMessageW(prompts[0], 0x10, 0, 0)
+    for _ in range(40):
+        if not windows(desktop, pid, notice=True):
+            time.sleep(.4)
+            return True
+        time.sleep(.1)
+    raise RuntimeError("New tab notice still open")
+
+
+def assert_panel(window, target):
+    """Compare the visible native child with the expected CSS slot in physical pixels."""
+    rect = w.RECT()
+    origin = w.POINT()
+    assert ui.GetClientRect(w.HWND(window), c.byref(rect))
+    assert ui.ClientToScreen(window, c.byref(origin))
+    for _ in range(45):
+        children = []
+        @callback
+        def visit(hwnd, _):
+            if not ui.IsWindowVisible(hwnd) or ui.GetParent(hwnd) != window:
+                return True
+            pid = w.DWORD()
+            ui.GetWindowThreadProcessId(hwnd, c.byref(pid))
+            try:
+                if Path(psutil.Process(pid.value).exe()) != root / "painel/Orla.Painel.exe":
+                    return True
+            except psutil.Error:
+                return True
+            r = w.RECT()
+            if ui.GetWindowRect(hwnd, c.byref(r)):
+                children.append((r.left-origin.x,r.top-origin.y,r.right-r.left,r.bottom-r.top))
+            return True
+        ui.EnumChildWindows(window, visit, 0)
+        if not target and not children:
+            return []
+        if target:
+            expected = [target["x"], rect.bottom-target["height"]+target["y"], target["w"], target["h"]]
+            if len(children) == 1 and all(abs(a-b) <= 8 for a,b in zip(children[0],expected)):
+                return children[0]
+        time.sleep(.08)
+    raise AssertionError(("Panel bounds",children,expected if target else []))
 
 
 def session(temp, name, desktop):
@@ -65,7 +128,7 @@ def session(temp, name, desktop):
         (profile / dest).write_bytes((Path("core") / source).read_bytes())
     switches = json.loads(Path("core/flags.json").read_bytes())
     assert "--no-sandbox" not in switches and "--site-per-process" in switches
-    args = [str(binary), "--user-data-dir=" + str(profile), "--load-extension=" + str(root / "extension"),
+    args = [str(binary), "--user-data-dir=" + str(profile), "--load-extension=" + str(extension),
             *switches, "--host-resolver-rules=MAP * ~NOTFOUND", "--remote-debugging-address=127.0.0.1",
             "--remote-debugging-port=0", "--window-size=1440,925", "--window-position=0,0",
             "--force-device-scale-factor=1", "chrome://newtab/"]
@@ -94,8 +157,9 @@ def session(temp, name, desktop):
         sockets = {s.laddr.ip for s in browser.net_connections(kind="tcp")
                    if s.status == psutil.CONN_LISTEN and s.laddr.port == int(port)}
         assert sockets == {"127.0.0.1"}
-        env = dict(os.environ, ORLA_ENGINE=str(binary), ORLA_EXTENSION=str(root / "extension"))
-        with subprocess.Popen(["node", "tests/windows-panel.mjs"], stdin=subprocess.PIPE,
+        env = dict(os.environ, ORLA_ENGINE=str(binary), ORLA_EXTENSION=str(extension))
+        script = "tests/windows-integrated.mjs" if integrated else "tests/windows-panel.mjs"
+        with subprocess.Popen(["node", script], stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE, text=True, encoding="utf8", env=env,
                               creationflags=subprocess.CREATE_NO_WINDOW) as driver:
             try:
@@ -106,26 +170,56 @@ def session(temp, name, desktop):
                 # Chromium can open a modal about the new tab in this fresh profile.
                 # Dismiss only that notice in our own process. Never send a global key.
                 assert kernel.WaitForSingleObject(handle, 0) == 258
-                prompts = windows(desktop, pi.pid, notice=True)
-                assert len(prompts) <= 1
-                if prompts:
-                    assert ui.PostMessageW(prompts[0], 0x10, 0, 0)
-                    for _ in range(40):
-                        if not windows(desktop, pi.pid, notice=True):
-                            break
-                        time.sleep(.1)
-                    else:
-                        raise RuntimeError("New tab notice still open")
+                dismissed = dismiss_test_notice(desktop, pi.pid)
                 print("ok", file=driver.stdin, flush=True)
                 hashes = {}
+                layouts = {}
                 for view in views:
                     label = driver.stdout.readline().strip()
+                    target = None
+                    if integrated and label.startswith("{"):
+                        target = json.loads(label)
+                        label = target["name"]
                     if label != view:
                         raise RuntimeError("Expected Windows panel view " + view)
                     assert kernel.WaitForSingleObject(handle, 0) == 258
-                    hwnd, = windows(desktop, pi.pid)
+                    if integrated and view == "sakura":
+                        dismissed |= dismiss_test_notice(desktop, pi.pid)
+                    handles = windows(desktop, pi.pid)
+                    expected = 1 if integrated else 4 if view == "quatro" else 2 if view in ("esquerda", "direita", "divisao") else 1
+                    if len(handles)!=expected and dev:
+                        @callback
+                        def titles(handle, _):
+                            actual = w.DWORD()
+                            ui.GetWindowThreadProcessId(handle, c.byref(actual))
+                            if actual.value == pi.pid and ui.IsWindowVisible(handle):
+                                title = c.create_unicode_buffer(220)
+                                ui.GetWindowTextW(handle, title, len(title))
+                                print("Test window:", title.value)
+                            return True
+                        ui.EnumDesktopWindows(desktop, titles, 0)
+                    assert len(handles) == expected, (view, len(handles), expected)
+                    if integrated and (target or view == "recolhido"):
+                        layouts[view] = assert_panel(handles[0], target)
+                        print("OK", view, layouts[view], flush=True)
+                        print("ok", file=driver.stdin, flush=True)
+                        continue
                     image = temp / ("janela-" + view + ".png")
-                    assert launch["snapshot"](hwnd, image), "The client area did not paint"
+                    if len(handles) == 1:
+                        def floating_video(img):
+                            # The reader is mostly blank paper. Check the sunset,
+                            # violet ridge and bright sun in the actual corner.
+                            width = img.width
+                            corner = img.crop((width-365,105,width-30,292))
+                            colors = corner.getcolors(corner.width*corner.height)
+                            return (corner.entropy() >= 4 and
+                                    sum(n for n,(r,g,b) in colors if r>234 and g>213 and 135<b<214) > 500 and
+                                    sum(n for n,(r,g,b) in colors if b>r+15 and r>45 and g<100) > 800)
+                        validate = floating_video if integrated and view == "flutuante" else None
+                        assert launch["snapshot"](handles[0], image, validate=validate), "The client area did not paint"
+                    else:
+                        from window_pair import capture_pair
+                        capture_pair(handles, image)
                     hashes[view] = sha256(image)
                     with Image.open(image) as frame:
                         assert max(channel[1] for channel in frame.getextrema()) > 220, "Window still dimmed"
@@ -135,9 +229,12 @@ def session(temp, name, desktop):
                 if not summary:
                     raise RuntimeError("Windows panel validation did not finish")
                 report = json.loads(summary)
-                assert driver.wait(timeout=15) == 0 and report["ok"] and len(set(hashes.values())) == len(views)
+                assert driver.wait(timeout=15) == 0 and report["ok"] and len(set(hashes.values())) + len(layouts) == len(views)
+                if integrated:
+                    assert len(layouts) == 6
+                    report["layouts"] = layouts
                 report["images"] = hashes
-                report["dismissedNewTabPrompt"] = bool(prompts)
+                report["dismissedNewTabPrompt"] = dismissed
                 return report
             finally:
                 if driver.poll() is None:
@@ -159,8 +256,11 @@ if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Run without Python optimization")
     before = inventory(root)
-    with tempfile.TemporaryDirectory(prefix="orla-gallery-") as directory:
+    with tempfile.TemporaryDirectory(prefix="orla-gallery-", ignore_cleanup_errors=True) as directory:
         folder = Path(directory)
+        if integrated:
+            os.environ["WEBVIEW2_USER_DATA_FOLDER"] = str(folder / "webview")
+            os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = '--disable-background-networking --host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"'
         session_name = "OrlaPreview" + os.urandom(16).hex()
         desktop = launch["create_test_desktop"](session_name)
         if not desktop:
@@ -170,13 +270,18 @@ if __name__ == "__main__":
         finally:
             ui.CloseDesktop(desktop)
         assert before == inventory(root)
-        assert report["receiptSHA256"] == sha256(root / "BUILD.json")
+        if not dev:
+            assert report["receiptSHA256"] == sha256(root / "BUILD.json")
         report["scripts"] = {name: sha256(Path("tests") / name) for name in
-                             ("windows-panel.py", "windows-panel.mjs", "windows-launch.py", "article.mjs", "netlog.py")}
-        out = Path("artifacts")
-        out.mkdir(exist_ok=True)
-        for view in views:
+                             ("windows-panel.py", "windows-panel.mjs", "windows-launch.py", "article.mjs", "netlog.py", "pane-controls.mjs", "window_pair.py")}
+        out = Path("artifacts") / ("preview" if dev else "windows-panes")
+        if integrated:
+            out = Path("artifacts") / ("integrated-dev" if dev else "integrated")
+            report["scripts"].update({name: sha256(Path("tests") / name) for name in
+                                      ("windows-integrated.mjs", "player.mjs", "workspace.mjs")})
+        out.mkdir(exist_ok=True, parents=True)
+        for view in report["images"]:
             image = folder / ("janela-" + view + ".png")
             (out / image.name).write_bytes(image.read_bytes())
         (out / "windows-panel.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
-        print("OK four Windows views, test browser closed and package inventory verified")
+        print("OK", len(views), "Windows checks, test browser closed and package inventory verified")

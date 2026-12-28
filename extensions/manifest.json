@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Orla",
-  "version": "0.1.0",
+  "version": "0.4.1",
   "minimum_chrome_version": "155",
   "description": "Abas, privacidade e ferramentas de leitura do navegador Orla.",
   "optional_permissions": ["processes", "nativeMessaging"],
@@ -45,12 +45,21 @@
   },
   "chrome_url_overrides": { "newtab": "index.html" },
   "background": { "service_worker": "worker.js" },
+  "web_accessible_resources": [
+    { "resources": ["surface.html"], "matches": ["http://*/*", "https://*/*"] }
+  ],
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
       "run_at": "document_start",
       "all_frames": true,
-      "js": ["content.js"]
+      "js": ["content.js", "player-source.js"]
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "run_at": "document_start",
+      "all_frames": false,
+      "js": ["site-rail.js"]
     }
   ],
   "commands": {
@@ -66,6 +75,7 @@
       "suggested_key": { "default": "Ctrl+Shift+K", "mac": "Command+Shift+K" },
       "description": "Paleta de comandos"
     },
+    "toggle-rail": { "description": "Mostrar ou ocultar a barra nos sites" },
     "options": { "description": "Personalizar o Orla" },
     "controls": { "description": "Atalhos, gestos e CSS" },
     "privacy": { "description": "Privacidade e filtros" },

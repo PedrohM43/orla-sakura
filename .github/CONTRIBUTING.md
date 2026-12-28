@@ -48,4 +48,4 @@ Os exemplos de navegador precisam de uma edição compatível. Compile-a pelo ro
 
 A página de apresentação e este guia ficam em `.github/`. O [manual na raiz](../README.md) acompanha a distribuição. O índice de código em [ARVORE.md](../docs/ARVORE.md) representa o pacote de fontes. Gere-o com `python scripts/distribute.py --tree` após alterar a estrutura das fontes.
 
-Os pacotes e as evidências da versão ficam em [Releases](https://github.com/PedrohM43/orla-sakura/releases). A verificação da versão 0.1.0 usa `Orla-fontes.zip` e `SHA256SUMS.txt`, ambos enviados com o pré-lançamento.
+Os pacotes e as evidências da versão ficam em [Releases](https://github.com/PedrohM43/orla-sakura/releases). A verificação da versão 0.4.1 usa `Orla-fontes.zip` e `SHA256SUMS.txt`, ambos enviados com o pré-lançamento.

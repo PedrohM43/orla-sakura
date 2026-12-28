@@ -11,6 +11,11 @@ import os from "node:os";
 import path from "node:path";
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "orla-muse-"));
 const ext = path.join(temp, "extension");
+// The integrated Windows panel already needs native messaging. Other
+// builds request it specifically for Muse, and can therefore revoke it.
+const shared =
+  process.argv.includes("--shared") ||
+  (process.platform === "win32" && !process.argv.includes("--optional"));
 const helperName = "orla-muse" + (process.platform === "win32" ? ".exe" : "");
 const helper =
   process.env.ORLA_EXTENSION &&
@@ -81,7 +86,13 @@ try {
       version: "1.0",
       key,
       manifest_version: 3,
-      permissions: ["tabs", "scripting", "webNavigation", "nativeMessaging"],
+      permissions: [
+        "tabs",
+        "scripting",
+        "webNavigation",
+        ...(shared ? ["nativeMessaging"] : []),
+      ],
+      optional_permissions: shared ? [] : ["nativeMessaging"],
       host_permissions: ["http://127.0.0.1/*"],
     }),
   );
@@ -353,15 +364,25 @@ try {
   await draft.fill("Somente este texto foi aprovado");
   await setup();
   assert.deepEqual(await activity(), []);
-  await click("Conectar Muse Spark");
-  await panel
-    .getByRole("alert")
-    .filter({ hasText: /Permita/ })
-    .waitFor();
-  assert.deepEqual(await activity(), [{ permissions: ["nativeMessaging"] }]);
-  await panel.evaluate(() => {
-    window.access = true;
-  });
+  if (shared) {
+    assert.equal(
+      await panel
+        .getByRole("button", { name: "Revogar permissão neste perfil" })
+        .count(),
+      0,
+    );
+    await panel.getByText(/Clique em Conectar Muse Spark/).waitFor();
+  } else {
+    await click("Conectar Muse Spark");
+    await panel
+      .getByRole("alert")
+      .filter({ hasText: /Permita/ })
+      .waitFor();
+    assert.deepEqual(await activity(), [{ permissions: ["nativeMessaging"] }]);
+    await panel.evaluate(() => {
+      window.access = true;
+    });
+  }
   await click("Conectar Muse Spark");
   await draft.waitFor();
   assert.equal(await draft.inputValue(), "Somente este texto foi aprovado");
@@ -370,6 +391,8 @@ try {
     { op: "probe" },
     { op: "connect" },
   ]);
+  if (shared)
+    assert.equal((await activity()).length, 3, "sem permissão adicional");
   await click("Enviar à Meta");
   const answer = panel.getByRole("region", { name: "Resposta do Muse" });
   await answer.waitFor();
@@ -411,10 +434,27 @@ try {
   assert.equal((await activity()).at(-1), "closed");
   assert.equal(await draft.inputValue(), "Teste de limite");
   await setup();
-  await click("Revogar permissão neste perfil");
+  if (shared) {
+    assert.equal(
+      await panel
+        .getByRole("button", { name: "Revogar permissão neste perfil" })
+        .count(),
+      0,
+    );
+    await click("Conectar Muse Spark");
+    await draft.waitFor();
+    await setup();
+    await click("Desconectar");
+    assert.equal((await activity()).at(-1), "closed");
+  } else await click("Revogar permissão neste perfil");
   await panel.getByRole("button", { name: "Copiar e abrir o Muse" }).waitFor();
   assert.equal(await panel.evaluate(() => window.access), false);
   assert.deepEqual(await status(), [5, 2, 1]);
+  console.log(
+    shared
+      ? "OK conexão compartilhada com o painel do Windows"
+      : "OK pedido e revogação da permissão opcional",
+  );
   console.log(
     "OK protocolo nativo, autorização e ciclo do painel com respostas simuladas.",
   );

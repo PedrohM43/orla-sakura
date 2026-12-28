@@ -1,3 +1,4 @@
+import { displayedPane, parkedPanes } from "./pane-controls.mjs";
 // End-to-end idle test. Keep the standard alarm, clock and discard policy.
 // Both destinations are local Playwright fixtures. No account or API is used.
 import assert from "node:assert/strict";
@@ -77,6 +78,7 @@ try {
       ...flags,
       "--user-data-dir=" + profile,
       "--headless",
+      "--screen-info={1920x1080}",
       "--remote-debugging-pipe",
       "--window-size=1536,960",
       "--host-resolver-rules=MAP * ~NOTFOUND",
@@ -126,29 +128,15 @@ try {
     async () => (await chrome.tabs.getCurrent()).id,
   );
   const icon = (app) => home.locator(`button[data-app="${app.id}"]`);
-  const split = async (app) =>
-    until(
-      home,
-      async ({ homeId, url }) => {
-        const tabs = await chrome.tabs.query({ currentWindow: true });
-        const pair = tabs.filter((t) => t.splitViewId >= 0);
-        return (
-          pair.length === 2 &&
-          pair[0].splitViewId === pair[1].splitViewId &&
-          pair[0].url === url &&
-          pair[1].id === homeId &&
-          pair[0].id
-        );
-      },
-      { homeId, url: app.url },
-    );
+  const visiblePanel = (app) =>
+    until(home, displayedPane, { homeId, url: app.url });
   const open = async (app) => {
     const [page] = await Promise.all([
       ctx.waitForEvent("page", { timeout: 60000 }),
       icon(app).click(),
     ]);
     await page.waitForURL(app.url, { waitUntil: "domcontentloaded" });
-    const id = await split(app);
+    const id = await visiblePanel(app);
     await page.bringToFront();
     await page.getByRole("textbox").click();
     return { page, id };
@@ -156,19 +144,9 @@ try {
   const restoreHome = async () => {
     await home.bringToFront();
     await home
-      .getByRole("button", { name: "Encerrar divisão do app", exact: true })
+      .getByRole("button", { name: "Recolher painéis", exact: true })
       .click();
-    await until(
-      home,
-      async (id) => {
-        const tabs = await chrome.tabs.query({ currentWindow: true });
-        return (
-          tabs.every((t) => !(t.splitViewId >= 0)) &&
-          tabs.some((t) => t.id === id && t.active)
-        );
-      },
-      homeId,
-    );
+    await until(home, parkedPanes, { homeId });
   };
   const written = await open(draft);
   const field = written.page.getByRole("textbox");
@@ -183,8 +161,20 @@ try {
     written.id,
   );
   await restoreHome();
-  const blank = await open(control);
-  await restoreHome();
+  // The idle control is a regular tab. A minimized panel's sole tab
+  // remains active according to Chromium.
+  const blankPage = await ctx.newPage();
+  await blankPage.goto(control.url, { waitUntil: "domcontentloaded" });
+  await blankPage.getByRole("textbox").waitFor();
+  await home.bringToFront();
+  const blank = await until(
+    home,
+    async (url) =>
+      (await chrome.tabs.query({ currentWindow: true })).find(
+        (tab) => tab.url === url && !tab.active && tab.status === "complete",
+      ),
+    control.url,
+  );
   const ids = {
     draftId: written.id,
     controlId: blank.id,
@@ -212,14 +202,17 @@ try {
   const sample = async () => {
     const state = await home.evaluate(
       async ({ homeId, draftId, controlURL }) => {
-        const tabs = await chrome.tabs.query({ currentWindow: true });
+        const tabs = await chrome.tabs.query({});
         const a = tabs.find((t) => t.id === draftId),
           b = tabs.find((t) => t.url === controlURL);
         return {
           tabs: tabs.length,
           home: tabs.some((t) => t.id === homeId && t.active),
           draftReady:
-            !!a && !a.discarded && !a.active && a.status === "complete",
+            !!a &&
+            !a.discarded &&
+            a.windowId !== tabs.find((t) => t.id === homeId)?.windowId &&
+            a.status === "complete",
           controlSuspended: b?.discarded,
           inactive:
             !!b && !b.active && tabs.every((t) => !(t.splitViewId >= 0)),
@@ -267,17 +260,22 @@ try {
   record(last);
   assert(
     last.controlSuspended,
-    "An untouched app was never suspended by the alarm",
+    "An untouched tab was never suspended by the alarm",
   );
   assert(last.draftAge >= minutes * 60 && last.seconds >= minutes * 60 - 5);
   await icon(draft).click();
-  assert.equal(await split(draft), written.id);
+  assert.equal(await visiblePanel(draft), written.id);
   assert.equal(await field.innerText(), text);
   info.unchangedDraft = true;
   await restoreHome();
   // Reactivating a discarded tab may give it a different identifier.
-  await icon(control).click();
-  const restored = await split(control);
+  const restored = await home.evaluate(
+    async (url) =>
+      (await chrome.tabs.query({ currentWindow: true })).find(
+        (t) => t.url === url,
+      ).id,
+    control.url,
+  );
   await home.evaluate(
     (id) => chrome.tabs.update(id, { active: true }),
     restored,
@@ -296,7 +294,7 @@ try {
   );
   assert.deepEqual(info.loads, { whatsapp: 1, discord: 2 });
   info.controlReloaded = true;
-  await restoreHome();
+  await home.bringToFront();
   const final = await sample();
   assert.equal(final.controlSuspended, false);
   assert.equal(await field.innerText(), text);
@@ -307,7 +305,7 @@ try {
   assert.deepEqual(websiteInventory(), installed);
   info.ok = true;
   console.log(
-    "OK automatic suspension, unchanged draft, control reloaded in the split",
+    "OK automatic suspension, unchanged draft, control reloaded in its regular tab",
   );
 } finally {
   await ctx?.close();

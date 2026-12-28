@@ -1,0 +1,566 @@
+import { pageInsets } from "./site-insets";
+import { arrange, floatingMovie, measure, headerHeight } from "./pane-layout";
+import { createPlayer } from "./player-view";
+import { chooseVideo, commandPlayer } from "./player-api";
+import {
+  PaneUnavailable,
+  requestPane,
+  type Action,
+  type RailState,
+} from "./pane-api";
+
+declare const __ORLA_ART__: Record<string, string>;
+declare const __ORLA_RAIL_CSS__: string;
+
+// Both manifest injection and recovery after a live update can reach the
+// same document. The guard belongs to the extension's isolated world.
+const scope = globalThis as typeof globalThis & {
+  __orlaSiteRail?: { alive: () => boolean; refresh: () => void };
+};
+// One isolated-world UI per top-level web document. Site code cannot
+// inspect the closed shadow root, supply links, or synthesize button clicks.
+if (
+  window === top &&
+  !chrome.extension.inIncognitoContext &&
+  document instanceof HTMLDocument
+) {
+  if (scope.__orlaSiteRail?.alive()) scope.__orlaSiteRail.refresh();
+  else install();
+}
+
+function install() {
+  let root: HTMLDivElement | undefined;
+  let shadow: ShadowRoot | undefined;
+  const insets = pageInsets();
+  let last = "",
+    sequence = 0;
+  let messageTimer = 0;
+  let refreshing = false,
+    ready = false;
+  const style = new CSSStyleSheet();
+  style.replaceSync(__ORLA_RAIL_CSS__);
+  const artwork = new Map<string, Element>();
+  const artworkSource = __ORLA_ART__;
+  const el = (name: string, cls: string) => {
+    const node = document.createElement(name);
+    node.className = cls;
+    return node;
+  };
+  function glyph(name: string) {
+    if (!artwork.has(name)) {
+      // Only build-time SVG constants enter the parser. Service and custom
+      // names are assigned as text nodes separately.
+      const svg = new DOMParser().parseFromString(
+        artworkSource[name],
+        "image/svg+xml",
+      );
+      const icon = svg.documentElement;
+      if (icon.localName !== "svg") return document.createTextNode("•");
+      // Bare JSX <svg> has no namespace when parsed as standalone XML.
+      const copy = (node: Element) => {
+        const dest = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          node.localName,
+        );
+        for (const a of node.attributes) dest.setAttribute(a.name, a.value);
+        for (const child of node.children) dest.append(copy(child));
+        return dest;
+      };
+      artwork.set(name, copy(icon));
+    }
+    return artwork.get(name)!.cloneNode(true);
+  }
+  function detach() {
+    clearMovie();
+    release();
+    root?.remove();
+    root = shadow = undefined;
+    last = "";
+    insets.stop();
+  }
+  function message(text: string) {
+    if (!shadow) return;
+    clearTimeout(messageTimer);
+    shadow.querySelector(".notice")?.remove();
+    const node = el("div", "notice");
+    node.setAttribute("role", "status");
+    node.textContent = text;
+    shadow.append(node);
+    messageTimer = window.setTimeout(() => node.remove(), 3300);
+  }
+
+  let state: RailState | undefined;
+  let frame: HTMLIFrameElement | undefined;
+  let timer = 0;
+  let frameVersion = 0;
+  let readyApp: string | undefined;
+  let raf = 0;
+  let movie:
+    | {
+        host: HTMLDivElement;
+        ui: ReturnType<typeof createPlayer>;
+        observer: ResizeObserver;
+      }
+    | undefined;
+  function clearMovie() {
+    if (!movie) return;
+    movie.observer.disconnect();
+    movie.ui.destroy();
+    movie.host.remove();
+    movie = undefined;
+  }
+  function showMovie(s: RailState) {
+    if (!shadow || !s.player || s.hidden || !s.showPanel) {
+      clearMovie();
+      return;
+    }
+    if (!movie) {
+      const host = document.createElement("div");
+      host.className = "site-player";
+      shadow.append(host);
+      const observer = new ResizeObserver(reposition);
+      movie = { host, ui: createPlayer(host, message), observer };
+      observer.observe(host);
+    }
+    positionMovie(s);
+    movie.ui.update(s.player);
+  }
+  function positionMovie(s: RailState) {
+    if (!movie || !s.player) return;
+    const { host } = movie;
+    const { width, offset, occupied, floating } = arrange(innerWidth, s);
+    host.classList.toggle("with-panel", !!s.drawer && !floating);
+    host.style.setProperty(
+      "--film-edge",
+      !floating && !s.drawer
+        ? s.openSide === "right"
+          ? "0 0 14px 0"
+          : "0 0 0 14px"
+        : "0px",
+    );
+    host.toggleAttribute("data-fixed-player", !floating);
+    if (floating) {
+      const rect = floatingMovie(
+        innerWidth,
+        innerHeight,
+        s.side,
+        occupied,
+        s.player,
+      );
+      Object.assign(host.style, {
+        width: rect.width + "px",
+        left: rect.left + "px",
+        right: "auto",
+        top: rect.top === "auto" ? "auto" : rect.top + "px",
+        bottom: rect.bottom === "auto" ? "auto" : rect.bottom + "px",
+      });
+    } else {
+      Object.assign(host.style, {
+        top: "0px",
+        bottom: "auto",
+        left: "auto",
+        right: "auto",
+        width: width + "px",
+        [s.side]: offset + "px",
+      });
+    }
+  }
+  function playerButton(s: RailState) {
+    if (!s.player) return message(chooseVideo);
+    void commandPlayer(s.player.id, { kind: "close" }).catch(() =>
+      message("O vídeo não está mais disponível."),
+    );
+  }
+  function conceal() {
+    if (readyApp)
+      void requestPane({ type: "place", id: readyApp }).catch(() => {});
+  }
+  function release() {
+    if (readyApp) conceal();
+    clearTimeout(timer);
+    frameVersion++;
+    frame?.remove();
+    frame = undefined;
+    shadow?.querySelector(".missing")?.remove();
+    ready = false;
+    readyApp = undefined;
+  }
+  function reposition() {
+    if (!frame || !state?.drawer || !state.showPanel) return;
+    const { width, inline, offset, floating } = arrange(innerWidth, state);
+    const y =
+      movie && !floating
+        ? Math.ceil(movie.host.getBoundingClientRect().height)
+        : 0;
+    frame.style.top = y + "px";
+    frame.style.height = "max(0px, calc(100dvh - " + y + "px))";
+    const missing = shadow?.querySelector<HTMLElement>(".missing");
+    if (missing) {
+      missing.style.top = y + "px";
+      missing.style.setProperty("--rail-inset", offset + "px");
+    }
+    frame.className = "drawer " + state.side + (inline ? "" : " overlay");
+    frame.style.setProperty("--rail-inset", offset + "px");
+    frame.style.width = width + "px";
+    if (
+      ready &&
+      state.drawer === "app" &&
+      state.current?.id === readyApp &&
+      readyApp
+    ) {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        if (
+          !frame ||
+          !state ||
+          !readyApp ||
+          state.drawer !== "app" ||
+          state.current?.id !== readyApp ||
+          !ready
+        )
+          return;
+        const box = measure(frame, state.side, state.pair, headerHeight);
+        void requestPane({ type: "place", id: readyApp, box }).catch(() => {});
+      });
+    }
+  }
+  function reserve() {
+    if (!state || !root) return;
+    const { left, right, railOffset } = arrange(innerWidth, state);
+    shadow
+      ?.querySelector("nav")
+      ?.style.setProperty(state.side, railOffset + "px");
+    positionMovie(state);
+    insets.set(left, right);
+    reposition();
+  }
+  function blocked() {
+    if (!shadow || ready || !frame) return;
+    frame.remove();
+    const box = el("div", "missing " + state?.side);
+    if (state)
+      box.style.setProperty(
+        "--rail-inset",
+        arrange(innerWidth, state).offset + "px",
+      );
+    const title = el("span", "reason");
+    title.textContent =
+      "Esta página não conseguiu exibir os controles do Orla.";
+    const direct = document.createElement("button");
+    direct.textContent = "Usar o painel do navegador";
+    direct.addEventListener("click", (e) => {
+      if (e.isTrusted) void act({ type: "fallback" });
+    });
+    box.append(title, direct);
+    shadow.append(box);
+    reposition();
+  }
+  async function showSurface() {
+    if (!state?.drawer || state.hidden || !state.showPanel) {
+      release();
+      return;
+    }
+    if (frame) {
+      reposition();
+      return;
+    }
+    const mark = ++frameVersion;
+    const slot = document.createElement("iframe");
+    slot.title = "Painel do Orla";
+    slot.allow = "clipboard-write";
+    slot.referrerPolicy = "no-referrer";
+    slot.className = "drawer " + state.side;
+    frame = slot;
+    try {
+      const { token } = await chrome.runtime.sendMessage({ cmd: "orla-frame" });
+      if (!shadow || slot !== frame || mark !== frameVersion) return;
+      if (!token) throw Error();
+      // This is only an extension document. Remote applications are never
+      // framed in a visited page and get no extension API or content script.
+      slot.src = chrome.runtime.getURL("surface.html") + "#" + token;
+      shadow.append(slot);
+      timer = window.setTimeout(blocked, 7000);
+      reposition();
+    } catch {
+      if (slot === frame) blocked();
+    }
+  }
+  async function act(action: Action) {
+    const rev = ++sequence;
+    try {
+      const result = await requestPane(action);
+      if (rev === sequence) render(result);
+      else update();
+    } catch (error) {
+      message(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível atualizar a barra.",
+      );
+    }
+  }
+  function render(s: RailState) {
+    state = s;
+    if (
+      document.fullscreenElement ||
+      s.role === "off" ||
+      (!s.showRail && (!s.showPanel || (!s.drawer && !s.player) || s.hidden)) ||
+      !document.documentElement
+    ) {
+      detach();
+      return;
+    }
+    if (!root?.isConnected) {
+      clearMovie();
+      release();
+      last = "";
+      root = document.createElement("div");
+      shadow = root.attachShadow({ mode: "closed" });
+      shadow.adoptedStyleSheets = [style];
+      root.lang = "pt-BR";
+      root.dir = "ltr";
+      document.documentElement.append(root);
+    }
+    const key = JSON.stringify([
+      s.side,
+      s.openSide,
+      s.showRail,
+      s.showPanel,
+      s.drawer,
+      s.hidden,
+      s.apps,
+      s.resting,
+      s.current?.id,
+      s.pair,
+      s.pinned,
+      s.width,
+      s.player,
+    ]);
+    if (key === last) {
+      reposition();
+      return;
+    }
+    last = key;
+    showMovie(s);
+    const previous = shadow!.activeElement?.getAttribute("aria-label");
+    const scroll = shadow!.querySelector(".items")?.scrollTop || 0;
+    if (s.current?.id !== readyApp) readyApp = undefined;
+    if (!s.showRail) {
+      shadow!.querySelector("nav")?.remove();
+      reserve();
+      void showSurface();
+      return;
+    }
+    const right = s.side === "right";
+    const bar = el("nav", (s.hidden ? "handle " : "rail ") + s.side);
+    bar.setAttribute("aria-label", "Barra do Orla");
+    function button(
+      title: string,
+      icon: string,
+      action: Action | (() => void),
+      pressed?: boolean,
+      name?: string,
+    ) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.title = title;
+      b.setAttribute("aria-label", title);
+      if (pressed !== undefined)
+        b.setAttribute("aria-pressed", String(pressed));
+      if (Object.hasOwn(artworkSource, icon)) b.append(glyph(icon));
+      else {
+        const letter = el("span", "letter");
+        letter.textContent = Array.from(name || "?")[0].toUpperCase();
+        b.append(letter);
+      }
+      b.addEventListener("click", (e) => {
+        if (!e.isTrusted) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof action === "function") action();
+        else void act(action);
+      });
+      return b;
+    }
+    if (s.hidden) {
+      bar.append(button("Mostrar barra do Orla", "show", { type: "toggle" }));
+    } else {
+      const logo = button("Início do Orla", "wave", { type: "home" });
+      logo.className = "brand";
+      bar.append(
+        logo,
+        button(
+          "Meu espaço",
+          "panel",
+          { type: "panel" },
+          s.drawer === "panel" || s.drawer === "divide",
+        ),
+        el("span", "rule"),
+      );
+      const list = el("div", "items");
+      list.append(
+        button(
+          s.player ? "Fechar o Orla Player e pausar" : "Orla Player",
+          "video",
+          () => playerButton(s),
+          !!s.player,
+        ),
+      );
+      for (const app of s.apps) {
+        const active = s.drawer === "app" && s.current?.id === app.id;
+        const muse = app.id === "muse";
+        const b = button(
+          app.name,
+          "app-" + app.id,
+          muse && !active ? { type: "muse" } : { type: "app", id: app.id },
+          active || (muse && s.drawer === "muse"),
+          app.name,
+        );
+        b.title = app.name + " · " + app.host;
+        b.className = "social" + (s.resting.includes(app.id) ? " resting" : "");
+        b.addEventListener("contextmenu", (e) => {
+          if (e.isTrusted) {
+            e.preventDefault();
+            void act({ type: "apps" });
+          }
+        });
+        list.append(b);
+      }
+      list.append(
+        button(
+          "Adicionar aplicativo",
+          "add",
+          { type: "apps" },
+          s.drawer === "apps",
+        ),
+      );
+      const bottom = el("div", "bottom");
+      bottom.append(
+        button(
+          s.pair ? "Gerenciar divisão" : "Dividir páginas",
+          "divide",
+          { type: "divide" },
+          s.pair || s.drawer === "divide",
+        ),
+        button(
+          right ? "Mover barra para a esquerda" : "Mover barra para a direita",
+          right ? "left" : "right",
+          { type: "move", side: right ? "left" : "right" },
+        ),
+        button(
+          "Histórico",
+          "history",
+          { type: "history" },
+          s.drawer === "history",
+        ),
+        button("Ocultar barra do Orla", right ? "hideRight" : "hideLeft", {
+          type: "toggle",
+        }),
+        button(
+          "Configurações da barra",
+          "options",
+          { type: "options" },
+          s.drawer === "options",
+        ),
+      );
+      bar.append(list, bottom);
+    }
+    bar.addEventListener("keydown", (e) => {
+      if (!e.isTrusted || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
+        return;
+      if (e.key === "Escape" && s.drawer) {
+        e.stopPropagation();
+        void act({ type: "hide" });
+        return;
+      }
+      if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
+      const buttons = Array.from(bar.querySelectorAll("button"));
+      const i = buttons.indexOf(e.target as HTMLButtonElement);
+      e.stopPropagation();
+      e.preventDefault();
+      const next =
+        e.key === "Home"
+          ? 0
+          : e.key === "End"
+            ? buttons.length - 1
+            : (i + buttons.length + (e.key === "ArrowUp" ? -1 : 1)) %
+              buttons.length;
+      buttons[next].focus({ preventScroll: true });
+      buttons[next].scrollIntoView({ block: "nearest" });
+    });
+    shadow!.querySelector("nav")?.remove();
+    shadow!.prepend(bar);
+    const items = bar.querySelector(".items");
+    if (items) items.scrollTop = scroll;
+    if (previous) {
+      const buttons = Array.from(bar.querySelectorAll("button"));
+      (
+        buttons.find((b) => b.getAttribute("aria-label") === previous) ||
+        buttons[0]
+      ).focus({ preventScroll: true });
+    }
+    reserve();
+    void showSurface();
+  }
+
+  async function refresh() {
+    if (document.hidden || document.readyState === "loading") return;
+    if (document.fullscreenElement) {
+      conceal();
+      detach();
+      return;
+    }
+    const rev = ++sequence;
+    try {
+      const result = await requestPane({ type: "state" });
+      if (rev === sequence) render(result);
+    } catch (error) {
+      if (rev !== sequence) return;
+      if (error instanceof PaneUnavailable && chrome.runtime?.id) return;
+      detach();
+    }
+  }
+  function update() {
+    if (refreshing) return;
+    refreshing = true;
+    queueMicrotask(() => {
+      refreshing = false;
+      void refresh();
+    });
+  }
+  scope.__orlaSiteRail = { alive: () => !!chrome.runtime?.id, refresh: update };
+  chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (sender.id !== chrome.runtime.id) return;
+    if (msg?.cmd === "orla-player-surface") {
+      reply({
+        available: !!document.documentElement && !document.fullscreenElement,
+      });
+      return;
+    }
+    if (msg?.cmd === "refresh-rail") {
+      reply({ rail: true });
+      update();
+    }
+    if (msg?.cmd === "orla-surface-ready" && frame) {
+      clearTimeout(timer);
+      ready = true;
+      readyApp = msg.app || undefined;
+      reposition();
+      update();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) conceal();
+    else update();
+  });
+  document.addEventListener("fullscreenchange", update);
+  window.addEventListener("pagehide", () => {
+    conceal();
+    detach();
+  });
+  window.addEventListener("pageshow", update);
+  window.addEventListener("resize", reserve);
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", update, { once: true });
+  else update();
+}

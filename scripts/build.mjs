@@ -4,6 +4,7 @@ import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { icons, coast } from "./scene.mjs";
+import { railIcons, playerIcons } from "./rail-icons.mjs";
 import { baseRules, strictRules, aggressiveRules } from "../shields/policy.ts";
 const run = (cmd, args) => execFileSync(cmd, args, { stdio: "inherit" });
 fs.mkdirSync("dist/rules", { recursive: true });
@@ -46,6 +47,8 @@ if (
     fs.statSync("dist/coast.png").mtimeMs
 )
   coast();
+for (const ext of ["html", "css", "js"])
+  fs.copyFileSync("ui/inicio-orla." + ext, "dist/inicio-orla." + ext);
 fs.copyFileSync("assets/mark.svg", "dist/mark.svg");
 fs.copyFileSync("assets/sakura.png", "dist/sakura.png");
 fs.copyFileSync("assets/luar.png", "dist/luar.png");
@@ -68,6 +71,24 @@ run("cargo", [
   "dist/rules",
 ]);
 const manifest = JSON.parse(fs.readFileSync("extensions/manifest.json"));
+if (process.platform === "win32") {
+  // Only Windows ships the local WebView2 endpoint.
+  manifest.optional_permissions = manifest.optional_permissions.filter(
+    (p) => p !== "nativeMessaging",
+  );
+  manifest.permissions.push("nativeMessaging");
+  run("dotnet", [
+    "publish",
+    "native/panel/Orla.Painel.csproj",
+    "-c",
+    "Release",
+    "--self-contained",
+    "false",
+    "-p:RestoreLockedMode=true",
+    "-o",
+    "target/panel-win",
+  ]);
+}
 manifest.key = JSON.parse(fs.readFileSync("extensions/identity.json")).key;
 manifest.declarative_net_request = {
   rule_resources: [
@@ -92,11 +113,12 @@ for (const [id, rules] of Object.entries({
     "dist/rules/" + id + ".json",
     JSON.stringify(rules.map((rule, i) => ({ ...rule, id: i + 1 }))),
   );
-fs.writeFileSync("dist/manifest.json", JSON.stringify(manifest, null, 2));
 await build({
   entryPoints: [
     "core/worker.ts",
     "core/content.ts",
+    "core/player-source.ts",
+    "core/site-rail.ts",
     "core/gestures.ts",
     "core/reader.ts",
     "shields/fingerprint.ts",
@@ -110,17 +132,50 @@ await build({
   format: "iife",
   outdir: "dist",
   entryNames: "[name]",
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: {
+    "process.env.NODE_ENV": '"production"',
+    __ORLA_ART__: JSON.stringify(await railIcons()),
+    __ORLA_PLAYER_ART__: JSON.stringify(playerIcons()),
+    __ORLA_PLAYER_CSS__: JSON.stringify(
+      fs.readFileSync("ui/player.css", "utf8"),
+    ),
+    __ORLA_VIDEO_MENU_CSS__: JSON.stringify(
+      fs.readFileSync("ui/video-menu.css", "utf8"),
+    ),
+    __ORLA_RAIL_CSS__: JSON.stringify(
+      fs.readFileSync("ui/site-rail.css", "utf8"),
+    ),
+  },
   jsx: "automatic",
 });
-for (const view of ["index", "panel", "rail"])
+// Chromium can keep the registration of an unpacked extension across
+// launches. Give each worker revision its own entry point at the root
+// without changing the extension ID, profile or storage namespace.
+const entry = `orla-worker-${manifest.version}-${fileDigest("dist/worker.js").slice(0, 16)}.js`;
+const loader = [
+  'self.addEventListener("install", e => e.waitUntil(self.skipWaiting()));',
+  'importScripts("worker.js");',
+  "",
+].join("\n");
+for (const name of fs.readdirSync("dist")) {
+  if (
+    /^orla-worker-\d+(?:\.\d+){1,3}-[a-f0-9]{16}\.js$/.test(name) &&
+    name !== entry &&
+    fs.readFileSync("dist/" + name, "utf8") === loader
+  )
+    fs.unlinkSync("dist/" + name);
+}
+fs.writeFileSync("dist/" + entry, loader);
+manifest.background.service_worker = entry;
+fs.writeFileSync("dist/manifest.json", JSON.stringify(manifest, null, 2));
+for (const view of ["index", "panel", "rail", "surface"])
   fs.writeFileSync(
     "dist/" + view + ".html",
     `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${view === "index" ? "Nova aba" : "Painel"} · Orla</title><link rel="icon" href="icon32.png"><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head><body><div id="app"></div></body></html>`,
   );
 fs.writeFileSync(
   "dist/style.css",
-  ["style", "sakura", "muse"]
+  ["style", "sakura", "muse", "workspace", "drawer"]
     .map((f) => fs.readFileSync("ui/" + f + ".css", "utf8"))
     .join("\n"),
 );

@@ -1,152 +1,278 @@
-// Pin buttons and the tab list share Chromium's split constraints. Never
-// unpin, dissolve a group, or close a tab opened by the user to make a pair.
-type Target = { id: number } | { url: string };
-const split = (tab: chrome.tabs.Tab) => (tab.splitViewId ?? -1) >= 0;
-const same = (a: chrome.tabs.Tab, b: chrome.tabs.Tab) =>
-  a.groupId === b.groupId && a.pinned === b.pinned && !split(b);
-const change = "As abas mudaram. Escolha a divisão de novo.";
-let working = false;
-export async function beside(activeId: number, target: Target) {
-  if (working) return;
-  if (!chrome.tabs.createSplit || !chrome.tabs.unsplit)
-    throw new Error("Este motor não oferece divisão de abas.");
-  working = true;
-  try {
-    const tabs = await chrome.tabs.query({ currentWindow: true });
-    const active = tabs.find((t) => t.id === activeId);
-    if (!active || !active.active || split(active)) throw new Error(change);
-    const { windowId } = active;
-    const link = "url" in target ? target.url : undefined;
-    if (link !== undefined) {
-      const url = new URL(link);
-      if (
-        !["https:", "http:"].includes(url.protocol) ||
-        url.username ||
-        url.password
-      )
-        throw new Error("Confira o endereço do link.");
-    }
-    const candidates = tabs.filter(
-      (t) =>
-        t.id !== activeId &&
-        ("id" in target
-          ? t.id === target.id
-          : t.url === target.url && !t.pendingUrl),
-    );
-    const existing = candidates.find((t) => same(active, t));
+import { trustedUI } from "./frame";
+
+type Tab = chrome.tabs.Tab;
+export type Division = {
+  windowId: number;
+  splitId: number;
+  left: number;
+  right: number;
+  fixed: number;
+};
+
+type Command =
+  | { kind: "start"; active: number; target: number; link?: string }
+  | { kind: "replace"; pair: Division; target: number }
+  | { kind: "invert" | "fix" | "undo"; pair: Division };
+
+const stale = "As abas mudaram. Escolha a divisão de novo.";
+const invalid =
+  "Escolha outra aba do mesmo grupo, com a mesma fixação e sem outra divisão.";
+const key = (windowId: number) => "orla-split:" + windowId;
+export const inSplit = (tab: Tab) => (tab.splitViewId ?? -1) >= 0;
+export const compatible = (anchor: Tab, tab: Tab) =>
+  tab.id !== undefined &&
+  tab.id !== anchor.id &&
+  tab.windowId === anchor.windowId &&
+  tab.groupId === anchor.groupId &&
+  tab.pinned === anchor.pinned &&
+  !inSplit(tab);
+
+// Only local numeric identifiers survive a panel remount. The user can have
+// more than one pair per window. Never persist URLs, page titles or history.
+async function fixedTabs(windowId: number): Promise<Record<string, number>> {
+  const name = key(windowId);
+  return ((await chrome.storage.session.get(name))[name] ?? {}) as Record<
+    string,
+    number
+  >;
+}
+async function remember(windowId: number, pair?: Division) {
+  const [saved, tabs] = await Promise.all([
+    fixedTabs(windowId),
+    chrome.tabs.query({ windowId }),
+  ]);
+  const next: Record<string, number> = {};
+  for (const tab of tabs) {
+    if (!inSplit(tab) || tab.id === undefined) continue;
+    const id = tab.splitViewId!;
+    if ((pair && id === pair.splitId ? pair.fixed : saved[id]) === tab.id)
+      next[id] = tab.id;
+  }
+  if (Object.keys(next).length)
+    await chrome.storage.session.set({ [key(windowId)]: next });
+  else await chrome.storage.session.remove(key(windowId));
+}
+
+export async function division(tabs: Tab[]): Promise<Division | undefined> {
+  const current = tabs.find((tab) => tab.active);
+  if (!current || !inSplit(current)) return;
+  const { windowId, splitViewId: splitId } = current;
+  const pair = tabs
+    .filter((t) => t.windowId === windowId && t.splitViewId === splitId)
+    .sort((a, b) => a.index - b.index);
+  if (pair.length !== 2 || pair[0].index + 1 !== pair[1].index) return;
+  const left = pair[0].id;
+  const right = pair[1].id;
+  if (left === undefined || right === undefined || splitId === undefined)
+    return;
+  const fixed = (await fixedTabs(windowId))[splitId] === right ? right : left;
+  return { windowId, splitId, left, right, fixed };
+}
+
+// The surface can be unmounted as soon as the browser unsplits the two
+// pages. Keep the complete operation in the worker, including recovery.
+export async function runSplit(windowId: number, action: Command) {
+  const reply = await chrome.runtime.sendMessage({
+    cmd: "orla-split",
+    windowId,
+    action,
+  });
+  if (!reply?.ok)
+    throw Error(reply?.error || "O painel perdeu a conexão com a janela.");
+}
+
+function matches(expected: Tab[], actual: Tab[]) {
+  return (
+    expected.length === actual.length &&
+    expected.every((a, i) => {
+      const b = actual[i];
+      return (
+        a.id === b.id &&
+        a.windowId === b.windowId &&
+        a.pinned === b.pinned &&
+        a.groupId === b.groupId &&
+        (a.splitViewId ?? -1) === (b.splitViewId ?? -1)
+      );
+    })
+  );
+}
+
+const ordered = async (windowId: number) =>
+  (await chrome.tabs.query({ windowId })).sort((a, b) => a.index - b.index);
+
+// Chromium uses physical tab-strip order. Move one existing tab next to
+// the anchor, taking into account the slot it vacates before insertion.
+// Neither the anchor nor the other tabs change their relative order.
+async function combine(
+  tabs: Tab[],
+  anchor: Tab,
+  moving: Tab,
+  fixedOnLeft: boolean,
+  previous?: Division,
+  link?: string,
+) {
+  const { windowId } = anchor;
+  const fixed = anchor.id!;
+  const target = moving.id!;
+  const activeId = tabs.find((t) => t.active)?.id;
+  const left = fixedOnLeft ? fixed : target;
+  const right = fixedOnLeft ? target : fixed;
+  const plain = tabs.map((t) =>
+    previous && t.splitViewId === previous.splitId
+      ? { ...t, splitViewId: -1 }
+      : t,
+  );
+  const arranged = plain.filter((t) => t.id !== target);
+  const position =
+    arranged.findIndex((t) => t.id === fixed) + (fixedOnLeft ? 1 : 0);
+  arranged.splice(
+    position,
+    0,
+    plain.find((t) => t.id === target)!,
+  );
+  const needsMove = moving.index !== position;
+  const check = async (order: Tab[]) => {
+    const current = await ordered(windowId);
+    const focused = current.find((t) => t.active)?.id;
+    const selected = current.find((t) => t.id === target);
     if (
-      !existing &&
-      ("id" in target ||
-        candidates.length ||
-        active.groupId !== -1 ||
-        active.pinned)
+      !matches(order, current) ||
+      focused === undefined ||
+      (focused !== activeId &&
+        focused !== previous?.left &&
+        focused !== previous?.right) ||
+      (link !== undefined &&
+        (!selected || selected.url !== link || selected.pendingUrl))
     )
-      throw new Error(
-        "Escolha abas do mesmo grupo, com a mesma fixação e sem outra divisão.",
-      );
-    let moved = false;
-    let id = existing?.id;
-    let pair: number | undefined;
-    const position =
-      active.index + (existing && existing.index < active.index ? 0 : 1);
-    try {
-      if (existing && id !== undefined) {
-        if (existing.index !== position) {
-          await chrome.tabs.move(id, { index: position });
-          moved = true;
-        }
-      } else if (link !== undefined) {
-        // Open the actual URL only after the split succeeds.
-        id = (
-          await chrome.tabs.create({
-            active: false,
-            index: position,
-            windowId,
-            url: "about:blank",
-          })
-        ).id;
-      }
-      if (id === undefined) throw Error(change);
-      const [a, b] = await Promise.all([
-        chrome.tabs.get(activeId),
-        chrome.tabs.get(id),
-      ]);
-      if (
-        !a.active ||
-        split(a) ||
-        !same(a, b) ||
-        a.windowId !== windowId ||
-        b.windowId !== windowId ||
-        a.index + 1 !== b.index ||
-        (existing && link && (b.url !== link || b.pendingUrl)) ||
-        (!existing && (b.pendingUrl || b.url) !== "about:blank")
-      )
-        throw Error(change);
-      pair = await chrome.tabs.createSplit([activeId, id]);
-      if (!existing && link) await chrome.tabs.update(id, { url: link });
-    } catch {
-      if (id !== undefined) {
-        const current = await chrome.tabs.get(id).catch(() => null);
-        if (
-          current &&
-          current.windowId === windowId &&
-          current.index === position
-        ) {
-          if (
-            existing &&
-            moved &&
-            same(active, current) &&
-            !current.active &&
-            tabOrder(tabs, activeId, id) ===
-              tabOrder(await chrome.tabs.query({ windowId }), activeId, id)
-          )
-            await chrome.tabs
-              .move(id, { index: existing.index })
-              .catch(() => {});
-          if (
-            !existing &&
-            (current.pendingUrl || current.url) === "about:blank" &&
-            !current.pinned &&
-            current.groupId === -1 &&
-            (!split(current) || current.splitViewId === pair)
-          ) {
-            if (pair !== undefined && current.splitViewId === pair)
-              await chrome.tabs.unsplit(pair).catch(() => {});
-            const blank = await chrome.tabs.get(id).catch(() => null);
-            if (
-              blank &&
-              !split(blank) &&
-              !blank.active &&
-              !blank.pinned &&
-              blank.windowId === windowId &&
-              blank.groupId === -1 &&
-              (blank.pendingUrl || blank.url) === "about:blank"
-            )
-              await chrome.tabs.remove(id).catch(() => {});
-          }
-        }
-      }
-      throw new Error(
-        "Não foi possível combinar as abas. Confira os grupos e tente novamente.",
-      );
+      throw Error(stale);
+  };
+
+  if (previous) await chrome.tabs.unsplit(previous.splitId);
+  let splitId: number;
+  let moved = false;
+  try {
+    if (needsMove) {
+      await check(plain);
+      await chrome.tabs.move(target, { index: position });
+      moved = true;
     }
-  } finally {
-    working = false;
+    await check(arranged);
+    splitId = await chrome.tabs.createSplit([left, right]);
+  } catch {
+    // Only undo our own move. A concurrent drag, group change or close
+    // invalidates the saved positions and must never be overwritten.
+    if (moved && matches(arranged, await ordered(windowId)))
+      await chrome.tabs.move(target, { index: moving.index }).catch(() => {});
+    if (previous && matches(plain, await ordered(windowId))) {
+      const restored = await chrome.tabs
+        .createSplit([previous.left, previous.right])
+        .catch(() => undefined);
+      if (restored !== undefined)
+        await remember(windowId, { ...previous, splitId: restored });
+    }
+    throw Error(
+      "Não foi possível combinar as páginas. Confira as abas e tente de novo.",
+    );
+  }
+  await remember(windowId, { windowId, splitId, left, right, fixed });
+  if (previous && target !== previous.left && target !== previous.right) {
+    // Bring the replacement into view without stealing focus from a new
+    // selection the user made while the browser was rearranging the pair.
+    const current = await ordered(windowId);
+    const active = current.find((t) => t.active);
+    if (
+      active &&
+      (active.id === previous.left || active.id === previous.right) &&
+      current.some((t) => t.id === target && t.splitViewId === splitId)
+    )
+      await chrome.tabs.update(target, { active: true });
   }
 }
 
-// Restore the original position only while the other tabs keep their order.
-function tabOrder(tabs: chrome.tabs.Tab[], active: number, target: number) {
-  return tabs
-    .filter((t) => t.id !== target)
-    .map((t) =>
-      [
-        t.id,
-        t.groupId,
-        t.pinned,
-        t.splitViewId,
-        t.id === active && t.active,
-      ].join(":"),
-    )
-    .join("|");
+async function handle(windowId: number, action: Command) {
+  const tabs = await ordered(windowId);
+  const active = tabs.find((t) => t.active);
+  if (!active || active.incognito || active.id === undefined)
+    throw Error(stale);
+  if (action.kind === "start") {
+    if (active.id !== action.active || inSplit(active)) throw Error(stale);
+    const next = tabs.find((t) => t.id === action.target);
+    if (!next || !compatible(active, next)) throw Error(invalid);
+    return combine(tabs, active, next, true, undefined, action.link);
+  }
+  const pair = await division(tabs);
+  const expected = action.pair;
+  if (
+    !pair ||
+    pair.splitId !== expected?.splitId ||
+    pair.windowId !== expected.windowId ||
+    pair.left !== expected.left ||
+    pair.right !== expected.right ||
+    pair.fixed !== expected.fixed
+  )
+    throw Error(stale);
+  const fixedOnLeft = pair.fixed === pair.left;
+  const other = fixedOnLeft ? pair.right : pair.left;
+  if (action.kind === "fix")
+    return remember(windowId, { ...pair, fixed: other });
+  if (action.kind === "undo") {
+    await chrome.tabs.unsplit(pair.splitId);
+    return remember(windowId);
+  }
+  const fixed = tabs.find((t) => t.id === pair.fixed)!;
+  if (action.kind === "invert")
+    return combine(
+      tabs,
+      fixed,
+      tabs.find((t) => t.id === other)!,
+      !fixedOnLeft,
+      pair,
+    );
+  if (action.kind === "replace") {
+    const next = tabs.find((t) => t.id === action.target);
+    if (!next || !compatible(fixed, next)) throw Error(invalid);
+    return combine(tabs, fixed, next, fixedOnLeft, pair);
+  }
+  throw Error(stale);
+}
+
+export function trackSplits() {
+  chrome.windows.onRemoved.addListener((windowId) => {
+    void chrome.storage.session.remove(key(windowId));
+  });
+  chrome.runtime.onMessage.addListener((message, sender, reply) => {
+    if (message?.cmd !== "orla-split" || sender.id !== chrome.runtime.id)
+      return;
+    const { windowId, action } = message;
+    void (async () => {
+      if (
+        !Number.isInteger(windowId) ||
+        windowId < 0 ||
+        !action ||
+        sender.tab?.incognito ||
+        (sender.tab && sender.tab.windowId !== windowId) ||
+        !(await trustedUI(sender))
+      )
+        throw Error(stale);
+      if (!chrome.tabs.createSplit || !chrome.tabs.unsplit)
+        throw Error("Este navegador não oferece divisão de páginas.");
+      const win = await chrome.windows.get(windowId);
+      if (win.incognito || win.type !== "normal") throw Error(stale);
+      await navigator.locks.request(
+        key(windowId),
+        { ifAvailable: true },
+        async (lock) => {
+          if (!lock) throw Error("Aguarde o ajuste das páginas.");
+          await handle(windowId, action);
+        },
+      );
+    })()
+      .then(() => reply({ ok: true }))
+      .catch((error) =>
+        reply({
+          error: error instanceof Error ? error.message : stale,
+        }),
+      );
+    return true;
+  });
 }

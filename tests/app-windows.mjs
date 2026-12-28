@@ -96,23 +96,22 @@ const pair = (page, active = true) =>
     async ({ active, url }) => {
       const win = await chrome.windows.getCurrent();
       const tabs = await chrome.tabs.query({ windowId: win.id });
-      if (tabs.length !== 2) return false;
-      const app = tabs.find((t) => t.url?.startsWith(url));
-      // The tabs API may expose chrome://newtab/ for the extension document.
-      const current = await chrome.tabs.getCurrent();
-      const home = tabs.find((t) => t.id === current?.id);
-      if (!app || !home || app.id === home.id) return false;
-      const key = "appPane:" + win.id;
+      const [home] = tabs;
+      if (tabs.length !== 1 || !home.active || home.splitViewId >= 0)
+        return false;
+      const key = "panes:" + win.id;
       const info = (await chrome.storage.session.get(key))[key];
+      if (info?.items.length !== 1) return false;
+      const [item] = info.items;
+      const side = await chrome.windows.get(item.win, { populate: true });
+      const [app] = side.tabs;
       if (
-        active
-          ? app.index !== 0 ||
-            !(app.splitViewId >= 0) ||
-            app.splitViewId !== home.splitViewId ||
-            info?.mainTabId !== home.id ||
-            info?.appTabId !== app.id ||
-            info?.splitViewId !== app.splitViewId
-          : info || !home.active || tabs.some((t) => t.splitViewId >= 0)
+        side.type !== "popup" ||
+        side.tabs.length !== 1 ||
+        app.id !== item.tab ||
+        !app.url?.startsWith(url) ||
+        info.visible.includes(item.id) !== active ||
+        (side.state === "minimized") === active
       )
         return false;
       return { windowId: win.id, mainTabId: home.id, appTabId: app.id };
@@ -150,12 +149,12 @@ const noPane = (page) =>
   page.evaluate(
     async () =>
       !Object.keys(await chrome.storage.session.get(null)).some((k) =>
-        /^(appPane|appStarts):/.test(k),
+        /^(panes|appStarts):/.test(k),
       ),
   );
 const closePair = async ({ home, ids }) => {
   await home.bringToFront();
-  await button(home, "Encerrar divisão do app").click();
+  await button(home, "Recolher painéis").click();
   assert.deepEqual(await pair(home, false), ids);
 };
 let saved;

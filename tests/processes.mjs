@@ -26,7 +26,13 @@ if (headed) {
   fs.cpSync(ext, variant, { recursive: true });
   const file = path.join(variant, "manifest.json");
   const m = JSON.parse(fs.readFileSync(file));
-  assert.deepEqual(m.optional_permissions, ["processes", "nativeMessaging"]);
+  // The integrated Windows panel shares nativeMessaging with Muse.
+  // The monitor must stay optional with either permission layout.
+  const shared = m.permissions.includes("nativeMessaging");
+  assert.deepEqual(
+    m.optional_permissions,
+    shared ? ["processes"] : ["processes", "nativeMessaging"],
+  );
   m.permissions.push("processes");
   m.optional_permissions = m.optional_permissions.filter(
     (p) => p !== "processes",

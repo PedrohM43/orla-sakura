@@ -12,7 +12,7 @@ from netlog import summarize, seconds, inventory
 import psutil
 import service
 from PIL import Image
-def snapshot(handle, filename):
+def snapshot(handle, filename, *, validate=None):
     # Capture the client area of this test's Chromium window, never the desktop.
     gdi=ctypes.WinDLL("gdi32",use_last_error=True)
     gdi.CreateCompatibleDC.restype=wt.HDC
@@ -34,7 +34,7 @@ def snapshot(handle, filename):
         gdi.GetBitmapBits(bitmap,len(mem),mem)
         img=Image.frombytes("RGB",(width,height),mem.raw,"raw","BGRX")
         img.thumbnail((1440,1000))
-        if img.entropy()<4:return False
+        if not (validate(img) if validate else img.entropy() >= 4):return False
         img.save(filename)
         return True
     finally:
@@ -75,7 +75,7 @@ def create_test_desktop(name):
     attrs=SecurityAttributes(ctypes.sizeof(SecurityAttributes),ctypes.cast(data,wt.LPVOID),False)
     return ui.CreateDesktopW(name,None,None,0,0x01FF,ctypes.byref(attrs))
 
-def check(home,profile,desk,name):
+def check(home,profile,desk,name,output=Path("artifacts")):
     folder=home/'Orla'/profile
     pref=folder/'Default'/'Preferences'
     audit='--audit' in sys.argv
@@ -146,6 +146,9 @@ def check(home,profile,desk,name):
         print(profile,list(handles.values()),flush=True)
         window=next(h for h,t in handles.items() if 'Chromium' in t or 'Orla' in t)
         assert "Nova aba · Orla" in handles[window]
+        if "--verify-icon" in sys.argv:
+            from window_icon import check_window_icon
+            check_window_icon(window, root, output)
         if inspect:
             assert any(arg.startswith('--enable-features=') and 'NetworkServiceSandbox' in arg.split('=',1)[1].split(',')
                        for arg in p.cmdline())
@@ -156,7 +159,7 @@ def check(home,profile,desk,name):
             if inspect:network.append(service.check(p.pid))
         else:
             for attempt in range(15):
-                if snapshot(window,'artifacts/window-'+profile+'.png'):break
+                if snapshot(window,output/('window-'+profile+'.png')):break
                 time.sleep(.5)
             else:raise RuntimeError('The new tab did not paint')
     finally:

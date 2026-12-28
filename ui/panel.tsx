@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import {
   PanelsTopLeft,
+  ArrowRightLeft,
   Bookmark,
+  Check,
   History,
   Download,
   Pin,
@@ -29,7 +31,14 @@ import { change, overBudget, type Link } from "../core/settings";
 import { launch, type Props } from "./common";
 import { Translation } from "./translate";
 import { capture } from "../core/capture";
-import { beside } from "../core/split";
+import { controlPane } from "../core/pane-api";
+import {
+  compatible,
+  division,
+  inSplit,
+  runSplit,
+  type Division,
+} from "../core/split";
 function host(url: string) {
   try {
     if (/^chrome(-extension)?:/.test(url)) return "Orla";
@@ -38,27 +47,45 @@ function host(url: string) {
     return "";
   }
 }
-export function Panel({ p, toast, show }: Props) {
+type PanelProps = Props & { startSection?: "tabs" | "history" | "divide" };
+
+export function Panel({ p, toast, show, startSection = "tabs" }: PanelProps) {
   const [tabs, setTabs] = useState<chrome.tabs.Tab[]>([]),
     [groups, setGroups] = useState<chrome.tabGroups.TabGroup[]>([]),
-    [view, choose] = useState(0),
+    [view, choose] = useState(startSection === "history" ? 2 : 0),
+    [picking, pick] = useState(startSection === "divide"),
+    [pair, setPair] = useState<Division>(),
+    [working, setWorking] = useState(false),
     [q, search] = useState(""),
     [result, items] = useState<{ section: number; links: Link[] }>(),
     [busy, set] = useState(""),
     [filter, group] = useState(-2),
+    [groupName, nameGroup] = useState<string>(),
     [translating, translate] = useState<chrome.tabs.Tab>(),
     [usage, sample] = useState<Usage>(),
     [metrics, meter] = useState<any>();
   const content =
     view === 4 ? p.pins : result?.section === view ? result.links : [];
   const generation = useRef(0);
+  const changing = useRef(false);
+  useEffect(() => {
+    choose(startSection === "history" ? 2 : 0);
+    pick(startSection === "divide");
+    search("");
+    group(-2);
+    nameGroup(undefined);
+  }, [startSection]);
   async function refresh() {
+    if (changing.current) return;
     const id = ++generation.current;
     const [tabs, groups] = await Promise.all([
       chrome.tabs.query({ currentWindow: true }),
       chrome.tabGroups.query({ windowId: chrome.windows.WINDOW_ID_CURRENT }),
     ]);
-    if (id !== generation.current) return;
+    const current = await division(tabs);
+    if (id !== generation.current || changing.current) return;
+    setPair(current);
+    if (current) pick(false);
     setTabs(tabs);
     setGroups(groups);
   }
@@ -70,14 +97,25 @@ export function Panel({ p, toast, show }: Props) {
       chrome.tabs.onActivated,
       chrome.tabs.onRemoved,
       chrome.tabs.onMoved,
+      chrome.tabs.onAttached,
+      chrome.tabs.onDetached,
+      chrome.tabs.onReplaced,
       chrome.tabGroups.onUpdated,
       chrome.tabGroups.onRemoved,
       chrome.tabGroups.onCreated,
     ];
     events.forEach((e) => e.addListener(refresh));
+    const onSession = (
+      values: Record<string, chrome.storage.StorageChange>,
+    ) => {
+      if (Object.keys(values).some((key) => key.startsWith("orla-split:")))
+        void refresh();
+    };
+    chrome.storage.session.onChanged.addListener(onSession);
     return () => {
       generation.current++;
       events.forEach((e) => e.removeListener(refresh));
+      chrome.storage.session.onChanged.removeListener(onSession);
     };
   }, []);
   useEffect(() => {
@@ -153,6 +191,7 @@ export function Panel({ p, toast, show }: Props) {
     };
   }, [view]);
   const active = tabs.find((t) => t.active);
+  useEffect(() => nameGroup(undefined), [active?.id]);
   const web = active?.id && active.url?.startsWith("http") ? active : undefined;
   const tabId = web?.id || 0;
   useEffect(() => {
@@ -201,7 +240,42 @@ export function Panel({ p, toast, show }: Props) {
   const labels = ["Abas", "Favoritos", "Histórico", "Downloads", "Fixados"];
   const services = [PanelsTopLeft, Bookmark, History, Download, Pin];
   const match = (s?: string) => s?.toLowerCase().includes(q.toLowerCase());
-  const split = (active?.splitViewId ?? -1) >= 0;
+  const split = !!active && inSplit(active);
+  const visible = tabs.filter(
+    (t) =>
+      (filter === -2 || t.groupId === filter) &&
+      (match(t.title) || match(t.url)),
+  );
+  const otherSide = pair && pair.fixed === pair.left ? "direita" : "esquerda";
+  const eligible = active && tabs.some((t) => compatible(active, t));
+  async function adjust(action: Parameters<typeof runSplit>[1]) {
+    if (!active || changing.current || busy) return;
+    changing.current = true;
+    setWorking(true);
+    try {
+      await runSplit(active.windowId, action);
+      pick(false);
+      search("");
+      group(-2);
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Confira a divisão.");
+    } finally {
+      changing.current = false;
+      setWorking(false);
+      await refresh();
+    }
+  }
+  function start(tab: chrome.tabs.Tab, link?: string) {
+    if (!active?.id || !tab.id) return;
+    return adjust({ kind: "start", active: active.id, target: tab.id, link });
+  }
+  function select(tab: chrome.tabs.Tab) {
+    if (!tab.id || tab.active) return;
+    if (pair && tab.id !== pair.left && tab.id !== pair.right)
+      return adjust({ kind: "replace", pair, target: tab.id });
+    if (picking && !split) return start(tab);
+    return act(() => chrome.tabs.update(tab.id!, { active: true }));
+  }
   if (translating)
     return <Translation tab={translating} close={() => translate(undefined)} />;
   return (
@@ -212,9 +286,12 @@ export function Panel({ p, toast, show }: Props) {
             className={"icon " + (i === view ? "active" : "")}
             title={labels[i]}
             aria-label={labels[i]}
+            aria-pressed={i === view}
             key={i}
             onClick={() => {
               choose(i);
+              pick(false);
+              nameGroup(undefined);
               search("");
             }}
           >
@@ -224,6 +301,7 @@ export function Panel({ p, toast, show }: Props) {
       </div>
       <input
         type="search"
+        aria-label={"Filtrar " + labels[view].toLowerCase()}
         placeholder={"Filtrar " + labels[view].toLowerCase()}
         value={q}
         onChange={(e) => search(e.target.value)}
@@ -246,15 +324,12 @@ export function Panel({ p, toast, show }: Props) {
             </select>
             <button
               title="Criar grupo com a aba ativa"
+              aria-label="Criar grupo com a aba ativa"
+              aria-expanded={groupName !== undefined}
               className="icon"
+              disabled={!active?.id || working}
               onClick={() =>
-                act(async () => {
-                  const title = prompt("Nome do grupo");
-                  if (!title || !active?.id) return;
-                  const id = await chrome.tabs.group({ tabIds: [active.id] });
-                  await chrome.tabGroups.update(id, { title });
-                  group(id);
-                })
+                nameGroup(groupName === undefined ? "" : undefined)
               }
             >
               <FolderPlus />
@@ -263,9 +338,12 @@ export function Panel({ p, toast, show }: Props) {
               className="icon"
               title="Nova aba"
               aria-label="Nova aba"
+              disabled={working}
               onClick={() =>
                 act(async () => {
-                  const t = await chrome.tabs.create({});
+                  const t = await chrome.tabs.create({
+                    windowId: active?.windowId,
+                  });
                   if (filter >= 0)
                     await chrome.tabs.group({
                       tabIds: [t.id!],
@@ -277,62 +355,230 @@ export function Panel({ p, toast, show }: Props) {
               <Plus />
             </button>
           </div>
-          {tabs
-            .filter(
-              (t) =>
-                (filter === -2 || t.groupId === filter) &&
-                (match(t.title) || match(t.url)),
-            )
-            .map((t) => (
-              <div key={t.id} className={"tab " + (t.active ? "active" : "")}>
-                <button
-                  className="tabname"
-                  onClick={() => chrome.tabs.update(t.id!, { active: true })}
-                  title={t.title}
-                >
-                  {t.audible ? (
-                    <Volume2 />
-                  ) : t.discarded ? (
-                    <Moon />
-                  ) : t.pinned ? (
-                    <Pin />
-                  ) : (
-                    <Globe />
-                  )}
-                  <span>
-                    {t.title || "Carregando…"}
-                    <small>{host(t.url || "") || "Orla"}</small>
-                  </span>
-                </button>
-                {!t.active && active?.id && !split && (
-                  <button
-                    className="icon"
-                    title="Dividir com a aba ativa"
-                    onClick={() => act(() => beside(active.id!, { id: t.id! }))}
-                  >
-                    <Columns2 />
-                  </button>
-                )}
+          {groupName !== undefined && (
+            <form
+              className="inline workspace-group"
+              onKeyDown={(event) => {
+                if (event.key !== "Escape") return;
+                event.preventDefault();
+                event.stopPropagation();
+                nameGroup(undefined);
+              }}
+              onSubmit={(event) => {
+                event.preventDefault();
+                const title = groupName.trim();
+                if (!title || !active?.id || working) return;
+                void act(async () => {
+                  const id = await chrome.tabs.group({ tabIds: [active.id!] });
+                  await chrome.tabGroups.update(id, { title });
+                  group(id);
+                  nameGroup(undefined);
+                });
+              }}
+            >
+              <input
+                autoFocus
+                aria-label="Nome do grupo"
+                placeholder="Nome do grupo"
+                value={groupName}
+                onChange={(event) => nameGroup(event.target.value)}
+              />
+              <button
+                className="icon"
+                type="submit"
+                aria-label="Salvar grupo"
+                disabled={!groupName.trim() || working}
+              >
+                <Check />
+              </button>
+              <button
+                className="icon"
+                type="button"
+                aria-label="Cancelar grupo"
+                onClick={() => nameGroup(undefined)}
+              >
+                <X />
+              </button>
+            </form>
+          )}
+          <section
+            className="workspace"
+            aria-label="Páginas desta janela"
+            aria-busy={working}
+          >
+            <div className="workspace-count">
+              <span>Abas abertas</span>
+              <span>
+                {visible.length === tabs.length
+                  ? tabs.length
+                  : visible.length + " de " + tabs.length}
+              </span>
+            </div>
+            {picking && !split && (
+              <div className="workspace-prompt" role="status">
+                <Columns2 />
+                <span>
+                  {tabs.length < 2
+                    ? "Abra uma segunda página para dividir a tela."
+                    : eligible
+                      ? "Escolha outra aba. A atual ficará à esquerda."
+                      : "Use abas do mesmo grupo, com a mesma fixação e fora de outras divisões."}
+                </span>
                 <button
                   className="icon"
-                  title="Fechar aba"
-                  onClick={() => chrome.tabs.remove(t.id!)}
+                  aria-label="Cancelar escolha"
+                  title="Cancelar escolha"
+                  onClick={() => pick(false)}
                 >
                   <X />
                 </button>
               </div>
-            ))}
-          {split && (
-            <button
-              className="row"
-              onClick={() =>
-                act(() => chrome.tabs.unsplit(active!.splitViewId!))
-              }
-            >
-              <Columns2 />
-              Desfazer divisão
-            </button>
-          )}
+            )}
+            <div className="workspace-list">
+              {!visible.length && tabs.length > 0 && (
+                <p>Nenhuma aba corresponde ao filtro.</p>
+              )}
+              {visible.map((t) => {
+                const side =
+                  !pair || !t.id
+                    ? ""
+                    : t.id === pair.left
+                      ? "esquerda"
+                      : t.id === pair.right
+                        ? "direita"
+                        : "";
+                const fixed = !!side && pair?.fixed === t.id;
+                const canJoin = active && compatible(active, t);
+                const choosing =
+                  (!!pair && !side) || (picking && !split && !t.active);
+                const title = t.title || host(t.url || "") || "Carregando…";
+                const hint =
+                  choosing && !canJoin
+                    ? "Use uma aba do mesmo grupo, com a mesma fixação e fora de outra divisão."
+                    : pair && !side
+                      ? "Mostrar à " + otherSide + " · " + title
+                      : picking && !split && !t.active
+                        ? "Dividir com a aba ativa · " + title
+                        : title;
+                return (
+                  <div
+                    key={t.id}
+                    className={
+                      "tab" +
+                      (t.active ? " active" : "") +
+                      (side ? " paired" : "")
+                    }
+                  >
+                    <button
+                      className="tabname"
+                      onClick={() => select(t)}
+                      title={hint}
+                      aria-current={t.active ? "page" : undefined}
+                      disabled={working || (choosing && !canJoin)}
+                    >
+                      {t.audible ? (
+                        <Volume2 />
+                      ) : t.discarded ? (
+                        <Moon />
+                      ) : t.pinned ? (
+                        <Pin />
+                      ) : (
+                        <Globe />
+                      )}
+                      <span>
+                        {title}
+                        <small>{host(t.url || "") || "Orla"}</small>
+                      </span>
+                    </button>
+                    {side && (
+                      <span
+                        className={"workspace-side" + (fixed ? " fixed" : "")}
+                        title={
+                          fixed ? "Página fixa à " + side : "Página da " + side
+                        }
+                        aria-label={
+                          fixed ? "Página fixa à " + side : "Página da " + side
+                        }
+                      >
+                        {fixed ? "Fixa" : side === "esquerda" ? "E" : "D"}
+                      </span>
+                    )}
+                    {!split && canJoin && (
+                      <button
+                        className="icon"
+                        title="Dividir com a aba ativa"
+                        aria-label={"Dividir com a aba ativa · " + title}
+                        disabled={working}
+                        onClick={() => start(t)}
+                      >
+                        <Columns2 />
+                      </button>
+                    )}
+                    <button
+                      className="icon workspace-close"
+                      title="Fechar aba"
+                      aria-label={"Fechar aba · " + title}
+                      disabled={working}
+                      onClick={() => act(() => chrome.tabs.remove(t.id!))}
+                    >
+                      <X />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="workspace-actions">
+              {pair ? (
+                <>
+                  <button
+                    className="row"
+                    disabled={working}
+                    onClick={() => adjust({ kind: "undo", pair })}
+                  >
+                    <Columns2 />
+                    Desfazer divisão
+                  </button>
+                  <button
+                    className="row"
+                    disabled={working}
+                    onClick={() => adjust({ kind: "invert", pair })}
+                  >
+                    <ArrowRightLeft />
+                    Inverter páginas
+                  </button>
+                  <button
+                    className="row"
+                    disabled={working}
+                    onClick={() => adjust({ kind: "fix", pair })}
+                  >
+                    <Pin />
+                    Fixar página da {otherSide}
+                  </button>
+                  <small role="status">
+                    Escolha outra aba na lista para trocar só a página da{" "}
+                    {otherSide}.
+                  </small>
+                </>
+              ) : (
+                !split && (
+                  <button
+                    className="row"
+                    type="button"
+                    disabled={working}
+                    aria-pressed={picking}
+                    onClick={() => {
+                      pick(!picking);
+                      search("");
+                      group(-2);
+                    }}
+                  >
+                    <Columns2 />
+                    {picking ? "Cancelar divisão" : "Dividir páginas"}
+                  </button>
+                )
+              )}
+            </div>
+          </section>
           {web && (
             <>
               <h3>Ferramentas da página</h3>
@@ -543,7 +789,17 @@ export function Panel({ p, toast, show }: Props) {
                   onClick={() =>
                     act(async () => {
                       if (view === 3) chrome.downloads.show(Number(x.icon));
-                      else await launch(x.url);
+                      else if (view === 4) {
+                        if (!x.url.startsWith("https://"))
+                          throw Error(
+                            "Use um link HTTPS para abrir no painel.",
+                          );
+                        await controlPane({
+                          type: "pin",
+                          url: x.url,
+                          split: false,
+                        });
+                      } else await launch(x.url);
                     })
                   }
                 >
@@ -557,9 +813,24 @@ export function Panel({ p, toast, show }: Props) {
                   <button
                     className="icon"
                     title="Abrir fixado ao lado"
-                    onClick={() =>
-                      act(() => beside(active.id!, { url: x.url }))
-                    }
+                    aria-label={"Dividir com aba aberta · " + x.title}
+                    disabled={working}
+                    onClick={() => {
+                      const tab = tabs.find(
+                        (t) =>
+                          t.url === x.url &&
+                          !t.pendingUrl &&
+                          compatible(active, t),
+                      );
+                      if (!tab) {
+                        toast(
+                          "Abra o link em outra aba do mesmo grupo para dividir.",
+                        );
+                        return;
+                      }
+                      choose(0);
+                      void start(tab, x.url);
+                    }}
                   >
                     <Columns2 />
                   </button>

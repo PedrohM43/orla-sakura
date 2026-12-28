@@ -14,7 +14,7 @@
     "uncollapsed_width": 214
   },
   "side_panel": {
-    "is_right_aligned": false
+    "is_right_aligned": true
   },
   "https_only_mode_enabled": true,
   "credentials_enable_service": false,

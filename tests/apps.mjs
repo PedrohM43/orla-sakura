@@ -77,142 +77,72 @@ try {
   });
   assert.equal(requested.length, 0);
   const state = () =>
-    page.evaluate(async () => ({
-      pane: await dock.getAppPane(),
-      tabs: (await chrome.tabs.query({ currentWindow: true })).map((t) => ({
-        id: t.id,
-        active: t.active,
-        pair: t.splitViewId,
-        index: t.index,
-        pinned: t.pinned,
-      })),
-    }));
-  const open = (idx, mode = "side") =>
-    page.evaluate(
-      async ([idx, mode]) => {
-        const list = await dock.getApps();
-        return (await dock.openApp(list[idx], mode)).id;
-      },
-      [idx, mode],
-    );
-  const close = () => page.evaluate(() => dock.closeAppPane());
-  const activate = (id) =>
-    page.evaluate((id) => chrome.tabs.update(id, { active: true }), id);
-  const [a, aAgain, first] = await Promise.all([
-    open(0),
-    open(0),
-    ctx.waitForEvent("page", { timeout: 60000 }),
-  ]);
-  assert.equal(a, aAgain);
-  let s = await state();
-  assert.equal(s.tabs.length, 2);
-  assert.equal(s.pane?.appTabId, a, JSON.stringify(s));
-  assert.equal(s.pane?.mainTabId, primary);
-  assert.equal(s.tabs[0].id, a);
-  assert.equal(s.tabs[0].pair, s.tabs[1].pair);
-  pass(
-    "Abertura sem pré-carga, painel à esquerda e cliques simultâneos sem duplicação",
-  );
-  // Reproduce a transient tab state observed on a loaded test machine.
-  // Keep the actual native split and tab IDs. Only delay visibility of URLs.
-  const openBeforeCommit = (tab, nth) =>
-    page.evaluate(
-      async ([id, nth]) => {
-        const list = await dock.getApps();
-        const original = chrome.tabs.query;
-        chrome.tabs.query = async (query) =>
-          (await original.call(chrome.tabs, query)).map((t) =>
-            t.id === id
-              ? { ...t, status: "loading", url: "", pendingUrl: undefined }
-              : t,
-          );
-        try {
-          return (await dock.openApp(list[nth])).id;
-        } finally {
-          chrome.tabs.query = original;
-        }
-      },
-      [tab, nth],
-    );
-  assert.equal(await openBeforeCommit(a, 0), a);
-  assert.equal((await state()).tabs.length, 2);
-  pass("Uma URL ainda pendente na divisão recém-criada não duplica o app");
-  first.setDefaultTimeout(60000);
-  await first.getByLabel("Rascunho").fill("preservar");
-  await first.evaluate(() => history.pushState({}, "", "/inbox/thread/123"));
-  assert.equal(await open(0), a);
-  await activate(a);
-  const b = await open(1);
-  s = await state();
-  assert.equal(s.tabs.length, 3);
-  assert.equal(s.pane?.mainTabId, primary, JSON.stringify(s));
-  assert.equal(s.pane?.appTabId, b);
-  assert.equal(await open(0), a);
-  assert.equal((await state()).tabs.length, 3);
-  assert.equal(await first.getByLabel("Rascunho").inputValue(), "preservar");
-  pass("Troca de aplicativos mantém a página principal e o rascunho anterior");
-  await activate(a);
-  assert.equal(await close(), true);
-  assert.equal(await close(), false);
-  s = await state();
-  assert.equal(s.pane, null);
-  assert.equal(s.tabs.find((t) => t.active).id, primary);
-  assert.equal(await open(0, "tab"), a);
-  assert.equal((await state()).tabs.length, 3);
-  pass(
-    "Fechar o painel desfaz só a divisão e o modo aba reutiliza o aplicativo",
-  );
-  await activate(primary);
-  await open(0);
-  const owned = (await state()).pane;
-  const personal = await page.evaluate(async (p) => {
-    await chrome.tabs.unsplit(p.splitViewId);
-    return chrome.tabs.createSplit([p.appTabId, p.mainTabId]);
-  }, owned);
-  assert.equal(await close(), false);
-  const c = await open(2);
-  s = await state();
-  assert.equal(s.pane, null);
-  assert.equal(s.tabs.filter((t) => t.pair === personal).length, 2);
-  assert.equal(s.tabs.find((t) => t.active).id, c);
-  pass("Uma divisão feita pelo usuário com as mesmas abas é preservada");
-  await page.evaluate((id) => chrome.tabs.unsplit(id), personal);
-  await page.evaluate(
-    (id) => chrome.tabs.update(id, { pinned: true, active: true }),
-    primary,
-  );
-  assert.equal(await openBeforeCommit(b, 1), b);
-  assert.equal((await state()).tabs.length, 4);
-  s = await state();
-  assert.equal(s.tabs.find((t) => t.id === primary).pinned, true);
-  assert.equal(s.pane, null);
-  await page.evaluate(
-    (id) => chrome.tabs.update(id, { pinned: false, active: true }),
-    primary,
-  );
-  pass(
-    "A aba principal fixada é preservada em vez de ser movida para uma divisão incompatível",
-  );
-  await page.evaluate(async () => {
-    chrome.tabs.createSplit = async () => {
-      throw Error("Split denied by test");
+    page.evaluate(async () => chrome.tabs.query({ currentWindow: true }));
+  // Apps now use a native child. Editing or inspecting their origins must
+  // not create, pin or navigate tabs. Interaction with the integrated app
+  // is exercised by panes.mjs and windows-integrated.mjs.
+  const before = await state();
+  const survey = await page.evaluate(async () => {
+    const [alpha] = await dock.getApps();
+    const pages = [
+      { url: "https://alpha.orla.test/inbox/4" },
+      { url: "https://independente.orla.test/notes/120?a=b#draft" },
+      { url: "https://ideias.orla.test/pasta", active: true },
+      { url: "https://independente.orla.test/notes/331" },
+      { url: "https://privado.orla.test/", incognito: true },
+      { url: "chrome://settings/" },
+      { url: "http://inseguro.orla.test/" },
+    ];
+    return {
+      known: dock.match(alpha, pages[0]),
+      distinct: dock.match(alpha, pages[1]),
+      suggested: dock.appOrigins(pages, await dock.getApps()),
     };
   });
-  await activate(primary);
-  assert.equal(await open(1), b);
-  s = await state();
-  assert.equal(s.pane, null);
-  assert.equal(s.tabs.length, 4);
-  assert.equal(s.tabs.find((t) => t.active).id, b);
-  await activate(primary);
-  const delta = await page.evaluate(async () => {
-    const app = dock.makeApp("Quarto", "delta.orla.test");
-    return (await dock.openApp(app)).id;
+  assert.equal(survey.known, true);
+  assert.equal(survey.distinct, false);
+  assert.deepEqual(survey.suggested, [
+    { host: "ideias.orla.test", url: "https://ideias.orla.test/" },
+    { host: "independente.orla.test", url: "https://independente.orla.test/" },
+  ]);
+  assert.deepEqual(
+    before.map((t) => t.id),
+    [primary],
+  );
+  assert.equal(requested.length, 0);
+  pass(
+    "Sugestões de apps limitadas à origem HTTPS, sem consultas nem endereços privados",
+  );
+  const invalid = await page.evaluate(async () => {
+    const apps = await dock.getApps();
+    const rejected = [];
+    for (const extra of [
+      { ...apps[0], id: "outro" },
+      { ...apps[0], url: "https://outro.orla.test/" },
+      { ...apps[0], id: "whatsapp", url: "https://outro.orla.test/" },
+      { ...apps[0], id: "incorreto", url: "http://inseguro.orla.test/" },
+    ]) {
+      try {
+        await dock.saveApps([...apps, extra]);
+        rejected.push(false);
+      } catch {
+        rejected.push(true);
+      }
+    }
+    return {
+      rejected,
+      unchanged: JSON.stringify(await dock.getApps()) === JSON.stringify(apps),
+    };
   });
-  s = await state();
-  assert.equal(s.tabs.find((t) => t.active).id, delta);
-  assert.equal(s.tabs.length, 5);
-  pass("Quando a divisão falha, o app abre em aba normal sem duplicação");
+  assert.deepEqual(invalid, {
+    rejected: [true, true, true, true],
+    unchanged: true,
+  });
+  assert.deepEqual(
+    (await state()).map((t) => [t.id, t.url, t.pinned]),
+    before.map((t) => [t.id, t.url, t.pinned]),
+  );
+  pass("Entradas inválidas e duplicadas preservam a barra e as abas");
   const other = await ctx.newPage();
   await other.goto(origin + "index.html");
   assert.equal(
@@ -252,7 +182,11 @@ try {
   assert.deepEqual(after, await names(other));
   await other.close();
   pass("Duas abas adicionam, removem e reordenam os apps sem perder edições");
-  assert(requested.every((host) => host.endsWith(".orla.test")));
+  assert.equal(requested.length, 0);
+  assert.deepEqual(
+    (await state()).map((t) => t.id),
+    [primary],
+  );
   report.ok = true;
 } finally {
   await ctx?.close();

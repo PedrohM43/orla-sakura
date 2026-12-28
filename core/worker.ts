@@ -1,3 +1,5 @@
+import { trackSplits } from "./split";
+import { trackPanes, openTool } from "./panes";
 import { underPressure } from "./processes";
 import { openMusePanel, trackPanel } from "./side-panel";
 import {
@@ -15,6 +17,8 @@ const internal = "chrome-extension://" + chrome.runtime.id + "/";
 const matches = ["http://*/*", "https://*/*"];
 const local = chrome.storage.local;
 trackPanel();
+trackPanes();
+trackSplits();
 async function configure(p: Settings) {
   await local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
   await applyPolicy(p);
@@ -112,6 +116,60 @@ async function startup() {
   if (alarm?.periodInMinutes !== 1)
     await chrome.alarms.create("orla-sleep", { periodInMinutes: 1 });
   await refreshRules().catch(log);
+}
+
+// The launcher opens this plain document from the local package. It
+// contains no profile information or routing parameters. Only replace
+// the same document if the user has not already navigated away.
+const booting = new Set<number>();
+function landing(raw?: string) {
+  if (!raw || !raw.startsWith("file:///")) return false;
+  try {
+    const u = new URL(raw);
+    return (
+      !u.host &&
+      !u.search &&
+      !u.hash &&
+      u.pathname.endsWith("/extension/inicio-orla.html")
+    );
+  } catch {
+    return false;
+  }
+}
+async function finishBoot(tab: chrome.tabs.Tab) {
+  if (!tab.id || tab.incognito || tab.pinned || booting.has(tab.id)) return;
+  const id = tab.id;
+  booting.add(id);
+  try {
+    const current = await chrome.tabs.get(id);
+    if (
+      !current.pendingUrl &&
+      current.windowId === tab.windowId &&
+      landing(current.url) &&
+      current.url === tab.url &&
+      !current.pinned &&
+      !current.incognito
+    )
+      await chrome.tabs.update(id, {
+        url: chrome.runtime.getURL("index.html"),
+      });
+  } finally {
+    booting.delete(id);
+  }
+}
+let adopting: Promise<void> | undefined;
+function requestHome() {
+  if (!adopting)
+    adopting = adoptHome()
+      .catch(log)
+      .finally(() => {
+        adopting = undefined;
+      });
+  return adopting;
+}
+// Register this before awaiting policy initialization. Chromium may open an
+// empty local tab before installing the unpacked extension on an upgrade.
+async function adoptHome() {
   const blank = (s?: string) =>
     !!s &&
     /^chrome:\/\/(newtab|new-tab-page|new-tab-page-third-party)\/?$/.test(s);
@@ -119,6 +177,11 @@ async function startup() {
     await new Promise((resolve) => setTimeout(resolve, ms));
     const tabs = await chrome.tabs.query({ windowType: "normal" });
     if (!tabs.length) continue;
+    const packaged = tabs.filter((t) => landing(t.url));
+    if (packaged.length) {
+      await Promise.allSettled(packaged.map(finishBoot));
+      return;
+    }
     const [t] = tabs;
     if (!t.pendingUrl && (!t.url || t.url === "about:blank")) continue;
     if (
@@ -130,10 +193,12 @@ async function startup() {
     )
       return;
     if (t.status !== "complete" && ms < 1500) continue;
-    const loaded = await chrome.runtime.getContexts({
-      tabIds: [t.id],
-      documentUrls: [internal + "index.html"],
-    });
+    const loaded = await chrome.runtime
+      .getContexts({
+        tabIds: [t.id],
+        documentUrls: [internal + "index.html"],
+      })
+      .catch(() => []);
     if (loaded.length) return;
     const latest = await chrome.tabs.get(t.id);
     if (!blank(latest.pendingUrl || latest.url)) return;
@@ -142,6 +207,13 @@ async function startup() {
   }
 }
 chrome.tabs.onUpdated.addListener((id, change, tab) => {
+  if (
+    landing(tab.url) &&
+    (change.status === "complete" || change.title?.endsWith(" · Orla"))
+  ) {
+    void finishBoot(tab).catch(log);
+    return;
+  }
   if (
     change.status !== "complete" ||
     tab.pinned ||
@@ -192,6 +264,7 @@ let starting: Promise<void> | undefined;
 function startProfile() {
   // Unpacked builds can receive both installation and startup events.
   // Coalesce overlapping requests, without suppressing later preference edits.
+  void requestHome();
   if (!starting)
     starting = beginSession()
       .catch(cleanupFailed)
@@ -202,9 +275,21 @@ function startProfile() {
 }
 chrome.runtime.onStartup.addListener(startProfile);
 chrome.runtime.onInstalled.addListener(({ reason }) => {
+  void requestHome();
   if (reason === "install") startProfile();
   else void startup().catch(log);
 });
+// An unpacked upgrade can evaluate the new worker after both startup
+// events. The adopted document must still be the one empty normal tab.
+void chrome.storage.session
+  .get("homeBoot")
+  .then(async ({ homeBoot }) => {
+    const v = chrome.runtime.getManifest().version;
+    if (homeBoot === v) return;
+    await chrome.storage.session.set({ homeBoot: v });
+    await requestHome();
+  })
+  .catch(log);
 chrome.windows.onCreated.addListener(() => {
   void navigator.locks
     .request("orla-prefs", async () => {
@@ -306,6 +391,7 @@ async function suspend() {
     try {
       const state = await chrome.storage.session.get(null);
       if (
+        state["player-owner:" + tab.id] !== undefined ||
         Object.entries(state).some(
           ([k, v]) => k.startsWith("busy:" + tab.id + ":") && v,
         )
@@ -369,15 +455,15 @@ chrome.windows.onRemoved.addListener(async () => {
 chrome.commands.onCommand.addListener(async (cmd, activeTab) => {
   if (cmd === "muse") {
     const id = activeTab?.windowId;
-    if (id !== undefined && id >= 0) {
-      try {
-        await openMusePanel(id);
-        return;
-      } catch (e) {
-        log(e);
-      }
+    if (id !== undefined && id >= 0 && !activeTab?.incognito) {
+      if (
+        /^(https?:|chrome:\/\/newtab|chrome-extension:)/.test(
+          activeTab?.url || "",
+        )
+      )
+        await openTool(id, "muse").catch(log);
+      else await openMusePanel(id).catch(log);
     }
-    await chrome.tabs.create({ url: internal + "index.html#muse" });
     return;
   }
   if (cmd === "panel") {

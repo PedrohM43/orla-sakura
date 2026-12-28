@@ -440,7 +440,7 @@
   <body>
     <header>
       <b><img src="../assets/mark.svg" alt="" />Orla</b
-      ><span>Guia rápido · 0.1.0</span>
+      ><span>Guia rápido · 0.4.1</span>
     </header>
     <main>
       <article aria-label="Prévia das paisagens do Orla">
@@ -458,8 +458,8 @@
         />
         <h1>Sua primeira aba</h1>
         <p>
-          Escolha uma paisagem, deixe o WhatsApp ao lado do site que está lendo
-          e abra o Muse pela estrela violeta.
+          Escolha uma paisagem, abra duas páginas lado a lado e experimente
+          o player enquanto lê.
         </p>
         <div class="switch">
           <label for="dia">Sakura</label><label for="noite">Luar</label>
@@ -479,8 +479,8 @@
           </h3>
           <p>
             Extraia todo o ZIP em uma pasta sem vírgulas no caminho. Dentro de
-            <code>Orla</code>, abra <strong>Orla.exe</strong>. Mantenha
-            <code>runtime</code> e <code>extension</code> ao lado dele.
+            <code>Orla</code>, abra <strong>Orla.exe</strong>. Para usar os apps
+            integrados, siga <b>docs/PAINEL.md</b> com o navegador fechado.
           </p>
         </div>
         <div>
@@ -493,8 +493,8 @@
           <p>
             Extraia o <code>.tar.gz</code>. Abra o terminal na pasta
             <code>Orla</code> ou <code>Orla-fork</code> e execute
-            <strong><code>./Orla</code></strong> na sessão gráfica com sua
-            conta de usuário comum.
+            <strong><code>./Orla</code></strong> na sessão gráfica com sua conta
+            de usuário comum.
           </p>
         </div>
         <aside>
@@ -511,10 +511,30 @@
           <h2>Monte a sua barra</h2>
           <p class="note">
             Se o Chromium perguntar <b>“Você quis modificar esta página?”</b>,
-            confira se a extensão indicada é <b>Orla</b>. Escolha <b>Manter
-            assim</b> se quiser usar a nova aba do Orla. Para restaurar a
-            anterior, escolha <b>Mudar para configuração anterior</b>.
+            confira se a extensão indicada é <b>Orla</b>. Escolha
+            <b>Manter assim</b> se quiser usar a nova aba do Orla. Para
+            restaurar a anterior, escolha
+            <b>Mudar para configuração anterior</b>.
           </p>
+          <details>
+            <summary>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="3" width="20" height="18" rx="3" />
+                <path d="M11 11h8v7h-8ZM5 6l4 3M5 9h4V6" /></svg
+              >Orla Player
+            </summary>
+            <p>
+              Clique com o botão direito sobre um vídeo em reprodução e escolha
+              <b>Enviar para o Orla Player</b>. Mantenha a aba de origem aberta.
+              Use <b>Flutuar</b> para mudar de canto e <b>Encaixar</b> para
+              voltar à barra.
+            </p>
+            <p>
+              A engrenagem permite ativar <b>Abas</b> e <b>Capítulos</b>. Se o
+              vídeo for protegido, use <b>Dividir páginas</b> com a aba
+              original.
+            </p>
+          </details>
           <details open>
             <summary>
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -523,10 +543,11 @@
               >WhatsApp e redes sociais
             </summary>
             <p>
-              Na nova aba, clique em <b>+</b> na coluna esquerda e escolha
-              <b>Manter barra ao navegar</b>. A opção vale para a janela atual.
-              O outro <b>+</b>, abaixo da busca, adiciona atalhos à página
-              inicial.
+              A ordem inicial é <b>Ícones → App → Página</b>. Use a seta do app
+              para colocá-lo à esquerda dos ícones. A seta na base da barra leva
+              o conjunto para a outra borda. A engrenagem salva a ordem. Por
+              padrão, o app ocupa espaço próprio. Use o alfinete para alternar
+              entre <b>Lado a lado</b> e <b>Sobreposição</b>.
             </p>
             <p>
               Com o foco na barra, use <b>↑</b> e <b>↓</b> para escolher um
@@ -534,9 +555,17 @@
               Pressione <b>Enter</b> para abrir.
             </p>
             <p>
-              Em um site, clique no ícone do <b>WhatsApp</b> para abrir a
-              divisão. Clique outra vez para desfazê-la. O app continua em uma
-              aba. Com <b>Ctrl + clique</b>, ele abre direto em aba comum.
+              No Windows, clique no <b>WhatsApp</b> para abri-lo no painel. O
+              modo <b>Lado a lado</b> reserva espaço para o app. Use o alfinete
+              para mudar para <b>Sobreposição</b>. Clique no nome do app para
+              ajustar o zoom. Outro clique no ícone recolhe o painel, mantendo a
+              sessão.
+            </p>
+            <p>
+              Use <b>Dividir páginas</b> para escolher outra aba aberta. Em
+              <b>Meu espaço</b>, mantenha uma página fixa e clique na lista para
+              trocar a outra. Use <b>Inverter páginas</b> para trocar os lados
+              ou <b>Desfazer divisão</b> para voltar às abas individuais.
             </p>
             <p>
               O login acontece no próprio site. Retirar o ícone da barra mantém
@@ -558,8 +587,13 @@
             </p>
             <p>
               Confira o destino e clique em <b>Adicionar à barra</b>. Use as
-              setas para mover um ícone e a lixeira para removê-lo. Se a divisão
-              não estiver disponível, o app abre em uma aba.
+              setas para mover um ícone e a lixeira para removê-lo. O
+              <b>+</b> abaixo da pesquisa cria atalhos na nova aba.
+            </p>
+            <p>
+              O painel de apps da versão Windows exige .NET Desktop Runtime 8 x64,
+              WebView2 Runtime e registro por usuário. As sessões ficam separadas
+              das abas comuns. No Linux, use as abas do navegador para os sites.
             </p>
           </details>
           <details>
@@ -610,8 +644,8 @@
               mudar a posição, use o menu da faixa de abas.
             </p>
             <p>
-              No Linux, as duas edições usam a mesma pasta de perfis. Feche
-              uma antes de iniciar a outra e use perfis de teste diferentes.
+              No Linux, as duas edições usam a mesma pasta de perfis. Feche uma
+              antes de iniciar a outra e use perfis de teste diferentes.
             </p>
           </details>
         </section>
@@ -643,8 +677,8 @@
             Se o sistema já usa uma combinação, ajuste os atalhos da extensão no
             navegador. Para trocar a paisagem, os comandos e os gestos, abra
             <b>Personalizar</b> sobre a imagem da nova aba. O botão
-            <b>Personalizar o Chromium</b> no rodapé, quando aparece, abre
-            as opções do próprio Chromium.
+            <b>Personalizar o Chromium</b> no rodapé, quando aparece, abre as
+            opções do próprio Chromium.
           </p>
         </section>
       </div>

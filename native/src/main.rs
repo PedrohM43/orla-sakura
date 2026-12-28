@@ -2,6 +2,8 @@
 // Deliberately accepts no arbitrary Chromium switches or executable names.
 #[cfg(windows)]
 mod network;
+#[cfg(windows)]
+mod profile_extension;
 use serde_json::{Value, json};
 use std::{
     env, fs,
@@ -95,6 +97,12 @@ fn run() -> io::Result<()> {
         eprintln!("Orla: {error}");
     }
     let user = data_home()?.join(profile);
+    #[cfg(windows)]
+    let ext = if profile == "pessoal" {
+        ext
+    } else {
+        profile_extension::prepare(root, &user)?
+    };
     let default = user.join("Default");
     fs::create_dir_all(&default)?;
     #[cfg(unix)]
@@ -123,6 +131,23 @@ fn run() -> io::Result<()> {
         .args(serde_json::from_str::<Vec<String>>(include_str!(
             "../../core/flags.json"
         ))?);
+    // During startup the engine can navigate before --load-extension has
+    // finished. Use one ordinary local document and let the ready extension
+    // replace it. Never request a privileged URL from the command line.
+    #[cfg(windows)]
+    {
+        let mode = fs::read(default.join("Preferences"))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+            .and_then(|p| {
+                p.pointer("/session/restore_on_startup")
+                    .and_then(Value::as_i64)
+            });
+        let landing = ext.join("inicio-orla.html");
+        if matches!(mode, None | Some(5)) && landing.is_file() {
+            cmd.arg(landing);
+        }
+    }
     cmd.spawn()?;
     // Disabled in builds without a pinned release channel. Never block startup
     // or pass profile information to the verifier.

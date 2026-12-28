@@ -1,6 +1,6 @@
 import { chromium } from "playwright-core";
 import { createHash } from "node:crypto";
-import { engine, flags, ext, origin } from "./browser.mjs";
+import { engine, flags, ext, origin, workerURL } from "./browser.mjs";
 import { createServer } from "node:http";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -102,7 +102,7 @@ async function run(name, i) {
     );
     if (isOrla)
       assert(
-        ctx.serviceWorkers().some((w) => w.url() === origin + "worker.js"),
+        ctx.serviceWorkers().some((w) => w.url() === workerURL),
         "O módulo do Orla está ausente",
       );
     const samples = [];
@@ -164,7 +164,7 @@ async function run(name, i) {
       assert.equal(await pages[0].title(), "Enseada");
       assert.equal(ctx.browser().version(), row.version);
       if (isOrla) {
-        const worker = (w) => w.url() === origin + "worker.js";
+        const worker = (w) => w.url() === workerURL;
         const live =
           ctx.serviceWorkers().find(worker) ??
           (await ctx.waitForEvent("serviceworker", {

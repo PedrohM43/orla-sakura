@@ -1,3 +1,4 @@
+import { displayedPane, parkedPanes } from "./pane-controls.mjs";
 // Exercise a real side panel from the browser shortcut on an isolated Xvfb.
 // No credential, QR code, real service response or clipboard access is needed.
 import assert from "node:assert/strict";
@@ -144,16 +145,9 @@ try {
     "O painel oferece seis apps e prepara o texto da aba ativa sem enviá-lo",
   );
   await click('[data-app="whatsapp"]');
-  await until(p, async () => {
-    const tabs = (await chrome.tabs.query({ currentWindow: true })).filter(
-      (t) => t.splitViewId >= 0,
-    );
-    return (
-      tabs.length === 2 &&
-      tabs[0].url === "https://web.whatsapp.com/" &&
-      tabs[0].status === "complete" &&
-      tabs[1].url === "https://reader.orla.test/"
-    );
+  const item = await until(p, displayedPane, {
+    article: "https://reader.orla.test/",
+    url: "https://web.whatsapp.com/",
   });
   await until(
     p,
@@ -161,17 +155,11 @@ try {
       !!chrome.extension
         .getViews()
         .find((v) => v.location.href === url)
-        ?.document.querySelector('[aria-label="Encerrar divisão do app"]'),
+        ?.document.querySelector('[aria-label="Recolher painéis"]'),
     side,
   );
-  await click('[aria-label="Encerrar divisão do app"]');
-  await until(
-    p,
-    async () =>
-      !(await chrome.tabs.query({ currentWindow: true })).some(
-        (t) => t.splitViewId >= 0,
-      ),
-  );
+  await click('[aria-label="Recolher painéis"]');
+  await until(p, parkedPanes, { ids: [item] });
   assert.equal(
     await p.evaluate(
       async (url) =>
@@ -245,7 +233,7 @@ try {
     .getByRole("button", { name: "Adicionar aplicativo", exact: true })
     .click();
   await p
-    .getByRole("button", { name: "Manter barra ao navegar", exact: true })
+    .getByRole("button", { name: "Abrir painel de abas", exact: true })
     .click();
   await panelOpen(true);
   await p.locator(".app-rail").waitFor({ state: "hidden", timeout: 8000 });
