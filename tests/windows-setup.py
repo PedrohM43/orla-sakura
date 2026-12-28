@@ -1,0 +1,142 @@
+"""Exercise the actual per-user EXE without assigning apps or launching user sessions."""
+import argparse
+from contextlib import chdir
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+import winreg
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text("utf-8"))["package"]["version"]
+UNINSTALL = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\OrlaSakura_is1"
+PANEL = r"Software\Chromium\NativeMessagingHosts\org.orla.painel"
+FLAGS = ["/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]
+DISABLE = "/MERGETASKS=!startmenu,!desktop,!panel,!transfer,!runtimes"
+
+
+def read_key(key, prop=""):
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key, 0,
+                            winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as handle:
+            return winreg.QueryValueEx(handle, prop)[0] if prop is not None else True
+    except FileNotFoundError:
+        return None
+
+
+def digest(file):
+    with file.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def check(condition, reason):
+    if not condition:
+        raise RuntimeError(reason)
+
+
+def paths_checked(folder):
+    installer = folder / "OrlaSetup.exe"
+    archive = folder / "Orla-Windows-x64.zip"
+    for name, file in (("OrlaSetup.exe.sha256", installer), ("SHA256SUMS.txt", archive)):
+        lines = (folder / name).read_text("ascii").splitlines()
+        check(digest(file) + "  " + file.name in lines, f"Wrong digest for {file.name}")
+    return installer, archive
+
+
+def compare_zip(zipfile_path, target):
+    with zipfile.ZipFile(zipfile_path) as package:
+        for item in package.infolist():
+            relative = item.filename.removeprefix("Orla/")
+            file = target / relative
+            check(item.filename.startswith("Orla/") and file.resolve().is_relative_to(target),
+                  "Not a file under the app directory")
+            with package.open(item) as entry:
+                check(hashlib.file_digest(entry, "sha256").hexdigest() == digest(file),
+                      "File differs from ZIP: " + relative)
+        print("Checked all", len(package.infolist()), "files from the ZIP", flush=True)
+
+
+def run(folder, launch):
+    installer, archive = paths_checked(folder)
+    check(not read_key(UNINSTALL, None), "The installer is already in use for this user")
+    panel = read_key(PANEL)
+    with tempfile.TemporaryDirectory(prefix="Orla QA instalação ") as home:
+        temp = Path(home).resolve()
+        target = temp / "release/Orla"
+        check("," not in home and len(str(target)) < 176, "Use a shorter temporary path without commas")
+        reserved = temp / "Não substituir"
+        reserved.mkdir()
+        marker = reserved / "nota.txt"
+        marker.write_bytes(b"keep")
+        stages = []
+        try:
+            for step, dest in (("occupied", reserved), ("comma", temp / "Com,virgula"),
+                               ("install", target), ("repair", target)):
+                cmd = [str(installer), *FLAGS, DISABLE, "/NOICONS", "/DIR=" + str(dest),
+                       "/LOG=" + str(temp / (step + ".log"))]
+                result = subprocess.run(cmd, cwd=temp, timeout=180)
+                stages.append(dest)
+                check(read_key(PANEL) == panel, "The panel registration changed")
+                check(marker.read_bytes() == b"keep", "An unrelated file was changed")
+                if dest != target:
+                    check(result.returncode in (7, 8) and not read_key(UNINSTALL, None)
+                          and not (dest / "Orla.exe").exists(), f"Destination check {step}: {result.returncode}")
+                else:
+                    check(result.returncode == 0, f"Setup failed: {step} ({result.returncode})")
+                    check(Path(read_key(UNINSTALL, "InstallLocation")).resolve() == target,
+                          "Unexpected installation directory")
+                    check(read_key(UNINSTALL, "DisplayVersion") == VERSION, "Wrong Add/Remove version")
+                    compare_zip(archive, target)
+                    if step == "install":
+                        (target / "minhas-notas.txt").write_bytes(b"keep")
+                print("OK", step, flush=True)
+            if launch:
+                # windows-launch.py creates its own hidden desktop and disposable LOCALAPPDATA.
+                with chdir(temp):
+                    subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "tests/windows-launch.py")],
+                                   timeout=180, check=True)
+                    profiles = json.loads(Path("artifacts/launcher.json").read_bytes())
+                    check([p["profile"] for p in profiles] == ["pessoal", "trabalho", "estudo"],
+                          "Not all three test profiles launched")
+                    check((target / "extension/_metadata/generated_indexed_rulesets").is_dir(),
+                          "No generated rules to test")
+        finally:
+            location = read_key(UNINSTALL, "InstallLocation")
+            if location:
+                path = Path(location).resolve()
+                check(path in stages and path.is_relative_to(temp), "Not this temporary installation")
+                uninstaller = path / "unins000.exe"
+                check(uninstaller.resolve().parent == path and uninstaller.is_file(), "No test uninstaller")
+                subprocess.run([str(uninstaller), *FLAGS, "/LOG=" + str(temp / "uninstall.log")],
+                               cwd=temp, check=True, timeout=120)
+                # Inno runs the final removal in a second process from the temp folder.
+                # The original uninstaller can exit before that process closes the log.
+                deadline = time.monotonic() + 30
+                while True:
+                    try:
+                        log = (temp / "uninstall.log").read_bytes()
+                        if not uninstaller.exists() and b"Log closed." in log:
+                            break
+                    except (FileNotFoundError, PermissionError):
+                        pass
+                    if time.monotonic() >= deadline:
+                        raise RuntimeError("The final uninstall process did not complete")
+                    time.sleep(.25)
+        check(not read_key(UNINSTALL, None) and read_key(PANEL) == panel, "Unexpected registry change")
+        check((target / "minhas-notas.txt").read_bytes() == b"keep", "Extra file removed")
+        remaining = sorted(file.relative_to(target).as_posix() for file in target.rglob("*") if file.is_file())
+        check(remaining == ["minhas-notas.txt"], f"Leftover files: {remaining}")
+        print("OK uninstall, generated indexes, extra file and panel", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release", type=Path, default=ROOT / "release" / f"v{VERSION}")
+    parser.add_argument("--launch", action="store_true", help="Also run the three-profile smoke test")
+    arguments = parser.parse_args()
+    run(arguments.release.resolve(), arguments.launch)

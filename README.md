@@ -4,7 +4,7 @@ Navegador de desktop experimental com interface em português, arte de anime, ba
 
 [Baixar a prévia 0.4.1](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.1) · [Guia do player](docs/PLAYER.md) · [Painel integrado no Windows](docs/PAINEL.md) · [Verificações](docs/TESTES.md)
 
-No Windows, mantenha a pasta inteira após extrair e abra `Orla.exe`. O [registro do painel de apps](docs/PAINEL.md#ativar-e-remover-no-windows) é uma etapa separada, por usuário, com o Orla fechado. O painel usa .NET Desktop Runtime 8 x64 e o WebView2 Runtime. No Linux, use abas comuns para os sites e a divisão de páginas.
+No Windows x64, use o [instalador](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/OrlaSetup.exe) ou extraia o [ZIP portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Windows-x64.zip) inteiro e abra `Orla\Orla.exe`. [Confira o download e veja as opções de instalação](https://github.com/PedrohM43/orla-sakura/blob/main/.github/GUIA.md#conferir-o-download). O assistente oferece o registro do painel. No ZIP, o [registro do painel de apps](docs/PAINEL.md#ativar-e-remover-no-windows) é manual. O painel usa .NET Desktop Runtime 8 x64 e WebView2. No Linux, use abas comuns para os sites e a divisão de páginas.
 
 ## Arquitetura
 

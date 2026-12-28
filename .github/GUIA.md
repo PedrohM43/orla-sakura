@@ -6,7 +6,16 @@ O caminho mais curto para conhecer o Orla é abrir a nova aba, fixar um site e l
 
 ## Conferir o download
 
-Baixe um pacote para seu sistema e o arquivo [SHA256SUMS.txt](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/SHA256SUMS.txt) na mesma pasta. Execute os comandos nessa pasta antes de abrir o pacote.
+Baixe o pacote e seu arquivo de verificação na mesma pasta. Execute o comando correspondente antes de abrir o pacote.
+
+**Instalador Windows x64** · Baixe [OrlaSetup.exe](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/OrlaSetup.exe) e [OrlaSetup.exe.sha256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/OrlaSetup.exe.sha256). O PowerShell deve mostrar `True`.
+
+```powershell
+$esperado = ((Get-Content -LiteralPath .\OrlaSetup.exe.sha256 -Raw) -split '\s+')[0]
+(Get-FileHash -LiteralPath .\OrlaSetup.exe -Algorithm SHA256).Hash -eq $esperado
+```
+
+**Pacotes portáteis** · Use [SHA256SUMS.txt](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/SHA256SUMS.txt) para conferir o ZIP ou os arquivos TAR.GZ.
 
 **Windows x64** · O PowerShell mostra `True` quando o ZIP corresponde ao resumo publicado.
 
@@ -25,9 +34,23 @@ sha256sum --ignore-missing -c SHA256SUMS.txt
 
 Se o resultado divergir, interrompa a instalação e confira a versão e a origem do download. Um resumo igual indica que o conteúdo corresponde ao arquivo listado. A distribuição ainda não é assinada.
 
+## Instalar no Windows
+
+| Assistente em português | Quando outra cópia já usa o painel |
+| --- | --- |
+| ![Tela inicial do instalador do Orla Sakura](media/041-instalador.png) | ![Opções de atalhos e transferência do painel](media/041-opcoes.png) |
+
+1. Feche as janelas do Orla e execute `OrlaSetup.exe`. A pasta sugerida é `%LOCALAPPDATA%\Programs\Orla Sakura`. Para mudar, escolha uma pasta vazia, sem vírgulas.
+2. Escolha os atalhos do menu Iniciar e da área de trabalho. Para usar WhatsApp e outros sites na barra, selecione **Ativar os apps da barra lateral**.
+3. Se o painel já estiver registrado em outra cópia, aparece a opção **Transferir o painel da outra cópia do Orla para esta**. Ela começa desmarcada. Marque-a para usar o painel no Orla instalado. Deixe-a desmarcada para continuar usando o painel na cópia anterior.
+4. Se faltar o .NET Desktop Runtime 8 x64 ou o WebView2, você pode autorizar o WinGet a instalar os componentes necessários. Isso requer internet. Se preferir, instale os componentes à parte e execute o assistente novamente.
+5. Confira as opções, clique em **Instalar** e depois em **Concluir**. Para remover o programa, abra **Configurações → Aplicativos**, procure **Orla Sakura** e escolha **Desinstalar**.
+
+Os dois pacotes usam os perfis em `%LOCALAPPDATA%\Orla`. Feche uma cópia antes de abrir a outra. A desinstalação preserva os perfis e restaura o painel transferido se a cópia anterior ainda for válida e o registro continuar apontando para esta instalação.
+
 ## Abrir o navegador
 
-- **Windows** · Extraia todo o ZIP para uma pasta sem vírgulas. Abra `Orla\Orla.exe`. Mantenha as subpastas ao lado do executável. Para usar sites no painel integrado, siga o [registro por usuário](../docs/PAINEL.md#ativar-e-remover-no-windows) com o navegador fechado. São necessários o .NET Desktop Runtime 8 x64 e o WebView2 Runtime.
+- **Windows portátil** · Extraia todo o [ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Windows-x64.zip) para uma pasta sem vírgulas. Abra `Orla\Orla.exe`. Mantenha as subpastas ao lado do executável. Para usar sites no painel integrado, siga o [registro por usuário](../docs/PAINEL.md#ativar-e-remover-no-windows) com o navegador fechado.
 - **Linux portátil** · Execute `tar -xzf Orla-Linux-x64.tar.gz` e depois `./Orla/Orla`.
 - **Linux com motor próprio** · Execute `tar -xzf Orla-Linux-fork-x64.tar.gz` e depois `./Orla-fork/Orla`.
 

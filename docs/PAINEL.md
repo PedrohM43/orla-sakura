@@ -15,7 +15,11 @@ A edição para Windows x64 exibe cada serviço em uma área filha da janela do 
 
 ## Ativar e remover no Windows
 
-Use o pacote completo na pasta onde ele ficará instalado. São necessários o .NET Desktop Runtime 8 x64 e o Microsoft Edge WebView2 Runtime. Para compilar o componente, instale o SDK do .NET. As instruções abaixo aplicam-se à pasta que contém `Orla.exe`.
+O painel usa o [.NET Desktop Runtime 8 x64](https://dotnet.microsoft.com/pt-br/download/dotnet/8.0) e o [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/pt-br/microsoft-edge/webview2/). Para compilar o componente, instale o SDK do .NET.
+
+**Instalador** · Feche o Orla, execute `OrlaSetup.exe` e siga o [guia de instalação](https://github.com/PedrohM43/orla-sakura/blob/main/.github/GUIA.md#instalar-no-windows). Se o assistente encontrar uma cópia registrada, a transferência fica desmarcada. Só aceite a troca para usar a barra na nova cópia. Se faltar um componente, o assistente oferece instalação opcional via WinGet. Também é possível instalar os componentes pelos links acima e executar o assistente novamente.
+
+**ZIP portátil** · Use o pacote completo na pasta onde ele ficará instalado. As instruções abaixo aplicam-se à pasta que contém `Orla.exe`.
 
 Com o Orla fechado, registre o componente para o usuário atual em PowerShell. O comando abaixo mostra o código de saída. Zero indica sucesso.
 
