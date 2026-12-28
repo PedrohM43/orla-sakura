@@ -4,7 +4,11 @@ O Orla Sakura Dev usa um certificado autoassinado para testar a cadeia de compil
 
 A versão original e a Dev têm atalhos e pastas de instalação distintos. Os dados dos perfis continuam em `%LOCALAPPDATA%\Orla`. Feche uma cópia antes de abrir a outra. Só uma pasta pode ter o painel registrado por vez.
 
-## Verificar os arquivos da prévia 0.4.1
+## Conferir a edição Dev 0.4.2
+
+Baixe [SHA256SUMS-Dev.txt](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/SHA256SUMS-Dev.txt) junto com o instalador ou o ZIP Dev. Confira o arquivo correspondente seguindo o [guia de verificação](https://github.com/PedrohM43/orla-sakura/blob/main/.github/GUIA.md#conferir-o-download). A impressão SHA-256 do certificado continua a mesma. Cada versão tem suas próprias somas dos arquivos.
+
+## Histórico de verificação da prévia 0.4.1
 
 | Pacote | Conteúdo | SHA-256 |
 | --- | --- | --- |

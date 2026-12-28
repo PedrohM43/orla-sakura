@@ -14,6 +14,8 @@
 
 <p align="center"><em>Sakura ao entardecer</em> &nbsp; · &nbsp; <a href="media/041-luar.png">Ver o tema Luar</a></p>
 
+**Novidade da 0.4.2** · Corrigimos o retorno à tela de entrada do Instagram ao usar **Entrar com o Facebook** em uma aba comum. No modo **Padrão**, o Orla permite que os dois sites reconheçam a sessão por alguns instantes. A permissão termina automaticamente e o bloqueio geral de cookies de terceiros continua ativo. [Como funciona e quais são os limites](../docs/SEGURANCA.md#instagram-pelo-facebook).
+
 O **Orla Sakura** é um navegador em português para **Windows e Linux**, baseado no Chromium 159. A interface combina paisagens de anime com uma barra lateral que acompanha a navegação. Você escolhe onde ficam os aplicativos, quais páginas aparecem juntas e quanto espaço sobra para ler.
 
 ## Duas páginas, uma referência fixa
@@ -46,7 +48,7 @@ O player começa no modo **Minimalista**. Passe o ponteiro sobre o vídeo para v
 
 ## Muse na lateral
 
-Na versão atual do código para Windows, clique na estrela violeta ou pressione <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd>. O site muse.ai abre direto no painel, na mesma janela. Clique de novo na estrela para recolhê-lo.
+No Windows, clique na estrela violeta ou pressione <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd>. O site muse.ai abre direto no painel, na mesma janela. Clique de novo na estrela para recolhê-lo.
 
 [![Site muse.ai aberto no painel esquerdo do Orla, com a paisagem Sakura e uma única aba no topo](media/muse-direto.png)](media/muse-direto.png)
 
@@ -54,7 +56,7 @@ Na versão atual do código para Windows, clique na estrela violeta ou pressione
 
 Em **Configurações da barra → Ferramentas do Muse**, prepare um trecho para resumir ou uma lista de abas para organizar. Revise o conteúdo antes de enviar. A integração opcional com a API do Muse Spark exige chave própria e pode ter custo.
 
-> Na prévia 0.4.1, a estrela abre primeiro as ferramentas locais. Para ir ao site no Windows, clique no nome **Muse** no cabeçalho. No Linux, a estrela abre as ferramentas locais.
+> No Linux, a estrela abre as ferramentas locais.
 
 [Como usar as ferramentas do Muse](GUIA.md#muse) · [Dados enviados e configuração da API](../docs/MUSE.md)
 
@@ -77,42 +79,42 @@ Em **Configurações da barra → Ferramentas do Muse**, prepare um trecho para 
 ## Baixar a prévia
 
 > [!IMPORTANT]
-> A versão **0.4.1** é experimental. Use um perfil de teste e evite senhas reais. Ainda faltam assinatura pública de distribuição, auditoria independente e um canal de atualizações de produção. [Confira o SHA-256](GUIA.md#conferir-o-download) antes de abrir o pacote.
+> A versão **0.4.2** é experimental. Use um perfil de teste e evite senhas reais. Ainda faltam assinatura pública de distribuição, auditoria independente e um canal de atualizações de produção. [Confira o SHA-256](GUIA.md#conferir-o-download) antes de abrir o pacote.
 
 | Sistema x64 | Download | Primeiros passos |
 | --- | --- | --- |
-| Windows | [Instalador EXE · 191,9 MB](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/OrlaSetup.exe) | Execute o [assistente em português](GUIA.md#instalar-no-windows). |
-| Windows | [Portátil ZIP · 246,2 MB](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Windows-x64.zip) | Extraia a pasta inteira e abra `Orla\Orla.exe`. |
-| Linux | [Portátil · 313,7 MB](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Linux-x64.tar.gz) | Extraia e execute `./Orla/Orla`. |
-| Linux | [Motor próprio · 367,1 MB](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Linux-fork-x64.tar.gz) | Extraia e execute `./Orla-fork/Orla`. |
+| Windows | [Instalador EXE](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/OrlaSetup.exe) | Execute o [assistente em português](GUIA.md#instalar-no-windows). |
+| Windows | [Portátil ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Windows-x64.zip) | Extraia a pasta inteira e abra `Orla\Orla.exe`. |
+| Linux | [Portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Linux-x64.tar.gz) | Extraia e execute `./Orla/Orla`. |
+| Linux | [Motor próprio](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Linux-fork-x64.tar.gz) | Extraia e execute `./Orla-fork/Orla`. |
 
 No Windows, feche o Orla antes de instalar. O painel de apps usa **.NET Desktop Runtime 8 x64** e **WebView2**. O instalador oferece o registro e a transferência do painel. Na versão portátil, siga o [registro manual](../docs/PAINEL.md#ativar-e-remover-no-windows). No Linux, use uma conta comum em sessão gráfica.
 
 <details>
 <summary><strong>Edição Dev para Windows e verificação de assinatura</strong></summary>
 
-[Instalador Dev](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/OrlaSetup-Dev.exe) · [Portátil Dev](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Windows-x64-Dev.zip) · [Somas SHA-256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/SHA256SUMS-Dev.txt)
+[Instalador Dev](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/OrlaSetup-Dev.exe) · [Portátil Dev](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Windows-x64-Dev.zip) · [Somas SHA-256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/SHA256SUMS-Dev.txt)
 
 Os executáveis próprios da edição Dev usam uma assinatura de teste. O Windows pode exibir avisos de confiança. As cópias compartilham perfis. Feche uma antes de abrir a outra. Consulte o [guia de verificação](../native/setup/ASSINATURA.md).
 
 </details>
 
-[Ver todos os arquivos da 0.4.1](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.1) · [Solução de problemas](GUIA.md#se-algo-não-abrir) · [Relatar um problema ou sugerir uma melhoria](https://github.com/PedrohM43/orla-sakura/issues/new/choose)
+[Ver todos os arquivos da 0.4.2](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Solução de problemas](GUIA.md#se-algo-não-abrir) · [Relatar um problema ou sugerir uma melhoria](https://github.com/PedrohM43/orla-sakura/issues/new/choose)
 
 ## O que foi verificado
 
-A prévia 0.4.1 do Windows passou por **36 testes unitários**, **20 roteiros de integração**, **11 verificações da janela** e **6 aberturas de perfis**. Em 12 repetições da troca de páginas, o rascunho de demonstração permaneceu intacto.
+A suíte da 0.4.2 simula a entrada no Instagram pelo Facebook em um perfil temporário. Ela verifica quando a permissão é concedida, se o bloqueio volta após o retorno e se a exceção fica desativada nos modos Rigoroso e Agressivo.
 
 As capturas usam páginas de exemplo. Os testes usaram vídeo local silencioso e respostas simuladas do Muse. Áudio real, serviços com login, YouTube, Netflix e conteúdo protegido ainda precisam de validação.
 
-[Resultados e evidências](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-evidencias.zip) · [Como repetir os testes](../docs/TESTES.md) · [Resultados históricos da 0.1.0](../docs/RESULTADOS.md)
+[Resultados e evidências](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-evidencias.zip) · [Como repetir os testes](../docs/TESTES.md) · [Resultados históricos da 0.1.0](../docs/RESULTADOS.md)
 
 ## Para quem desenvolve
 
 | Quero entender | Onde começar |
 | --- | --- |
 | Como os módulos se comunicam | [Arquitetura](../docs/ARQUITETURA.md) · [Árvore das fontes](../docs/ARVORE.md) |
-| Como rodar e compilar | [Manual do projeto](../README.md) · [Build por sistema](../docs/BUILD.md) · [Fontes da prévia](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-fontes.zip) |
+| Como rodar e compilar | [Manual do projeto](../README.md) · [Build por sistema](../docs/BUILD.md) · [Fontes da prévia](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-fontes.zip) |
 | Como gerar o EXE do Windows | [Compilação e testes do instalador](../native/setup/README.md) · [Assistente em português](../native/setup/Orla.iss) |
 | Como o navegador exibe o vídeo | [Origem](../core/player-source.ts) · [Player](../core/player-view.ts) · [Testes](../tests/player.mjs) |
 | Como o Muse trata uma seleção | [Guia do Muse](../docs/MUSE.md) · [Interface](../ui/muse.tsx) · [Seleção](../core/muse.ts) |

@@ -1,4 +1,4 @@
-# Painel integrado do Orla · Prévia 0.4.1
+# Painel integrado do Orla · Prévia 0.4.2
 
 A edição para Windows x64 exibe cada serviço em uma área filha da janela do Orla. O conteúdo do aplicativo é carregado pelo Microsoft Edge WebView2. A barra usa a extensão local do Orla, com ícones incluídos no pacote. Não é preciso abrir uma aba do aplicativo nem mover outra janela.
 

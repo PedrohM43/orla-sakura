@@ -11,11 +11,13 @@ import {
   type Settings,
 } from "./settings";
 import { refreshRules, timer } from "./permissions";
+import { trackInstagramLogin } from "./instagram-login";
 import { applyPolicy } from "../shields/policy";
 const log = (err: unknown) => console.warn("Orla", String(err));
 const internal = "chrome-extension://" + chrome.runtime.id + "/";
 const matches = ["http://*/*", "https://*/*"];
 const local = chrome.storage.local;
+trackInstagramLogin();
 trackPanel();
 trackPanes();
 trackSplits();
@@ -288,6 +290,11 @@ void chrome.storage.session
     if (homeBoot === v) return;
     await chrome.storage.session.set({ homeBoot: v });
     await requestHome();
+    // When an unpacked worker is replaced, Chromium can miss both events.
+    // Reapply the privacy policy without running end-of-session data removal
+    // during a live extension update.
+    if (!starting && !(await chrome.storage.session.get("started")).started)
+      await startup();
   })
   .catch(log);
 chrome.windows.onCreated.addListener(() => {

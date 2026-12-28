@@ -19,6 +19,7 @@ const cases = [
   "features",
   "exceptions",
   "permissions",
+  "instagram-login",
   "processes",
   "transfer",
   "restart",

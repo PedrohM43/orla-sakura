@@ -259,7 +259,9 @@ fs.writeFileSync(
   dir + "/BUILD.json",
   JSON.stringify(
     {
-      version: JSON.parse(fs.readFileSync("extensions/manifest.json")).version,
+      // A fourth extension component refreshes the unpacked worker without
+      // changing the three-component browser/installer release.
+      version: JSON.parse(fs.readFileSync("package.json")).version,
       engine: source
         ? "Chromium + Orla"
         : system

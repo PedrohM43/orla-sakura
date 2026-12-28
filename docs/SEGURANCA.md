@@ -6,7 +6,7 @@ O objetivo é reduzir rastreamento entre sites, exposição de dados e acesso in
 
 | Ameaça | Defesa implementada | Risco residual e verificação |
 | --- | --- | --- |
-| Correlação de navegação | Filtros DNR locais, cookies de terceiros desativados, parâmetros conhecidos, redução de Client Hints, DNT e Sec-GPC. | Contas autenticadas, IP, redirecionamentos e impressões comportamentais ainda permitem correlação. Ver `tests/features.mjs`. |
+| Correlação de navegação | Filtros DNR locais, cookies de terceiros desativados por padrão, remoção de parâmetros conhecidos, redução de Client Hints, DNT e Sec-GPC. | Contas autenticadas, IP, redirecionamentos e impressões comportamentais ainda permitem correlação. Veja a [exceção de login](#instagram-pelo-facebook) e `tests/features.mjs`. |
 | Impressão digital | Generalização de CPU, RAM, WebGL, precisão de áudio e integrações de canvas conforme o motor. Modos superiores alteram consultas de fontes e fuso. | Scripts podem detectar as alterações. Workers e contextos recém-criados podem revelar diferenças. Ver `tests/fingerprint.mjs`. |
 | Página maliciosa | Sandbox de renderização, isolamento de sites, controles nativos de JIT, HTTPS, conteúdo misto e lista local de ameaças. | Vulnerabilidades do motor, sites novos e falsos positivos. Filtros e HTTPS não autenticam a reputação de um site. |
 | Falso painel de login | Os serviços abrem em abas reais, com origem visível no navegador. O Orla não pede a senha dos serviços. A barra tem recursos locais. | Um nome de app personalizado pode enganar. Confira o domínio no botão e no endereço do site. A sessão permanece após remover o ícone. |
@@ -22,6 +22,16 @@ O objetivo é reduzir rastreamento entre sites, exposição de dados e acesso in
 | Atualização adulterada | Verificação Ed25519 antes de aceitar o manifesto, SHA-256, versão crescente e alvo da distribuição. | Ativação local e retorno por falha de integridade testados. Sem chaves de produção, serviço publicado ou rotação. A instalação original e o cache de regras do Chromium dependem da integridade da conta local. |
 | Coleta de dados pessoais | Sem coletor Orla. Métricas desativadas pelo iniciador e pelo patch de compilação. Registros de testes têm escopo local. | Chamadas do motor dependem da versão. Uma captura curta de rede não demonstra silêncio permanente. |
 | Edição perdida ao suspender | Restrições de aba, formulário, mídia, incerteza e exceções configuráveis. | Aplicativos que não emitem eventos detectáveis podem perder estado. Fixe sites sensíveis ou adicione exceções. |
+
+### Instagram pelo Facebook
+
+No modo **Padrão**, o Orla reconhece o botão de login em português ou inglês na página inicial ou de entrada do Instagram. Somente um clique real na página principal de uma aba comum seguido, em até 15 segundos, pelo acesso a `https://www.facebook.com/oidc/` na mesma aba inicia a exceção. Abrir um dos sites por conta própria não a ativa.
+
+O bloqueio geral continua ligado. A exceção permite cookies de terceiros apenas entre `www.instagram.com` e `www.facebook.com`, nos dois sentidos, por HTTPS na porta 443. Enquanto ela estiver ativa, os sites podem reconhecer a sessão entre si em outras abas do perfil. Janelas anônimas podem herdar a regra. A barra lateral mantém a própria sessão.
+
+O limite é de cinco minutos. Ao voltar ao Instagram, o prazo cai para no máximo seis segundos para concluir as primeiras solicitações. Fechar a aba, ir para outro site ou escolher **Rigoroso** ou **Agressivo** encerra a exceção. Suspender o computador pode atrasar a remoção. O Orla verifica o prazo ao retomar o processamento e remove as regras pendentes ao reiniciar.
+
+O recurso não lê credenciais nem valores de cookies. Guarda apenas o número da aba e o prazo na memória da sessão e um sinal local de limpeza pendente. A remoção da regra preserva os dados dos sites. O teste local em `node tests/instagram-login.mjs` simula o fluxo sem uma conta. A opção `--real-time` mede os cinco minutos completos.
 
 ### Controles de execução
 

@@ -2,13 +2,13 @@
 
 Todas as linhas abaixo partem da raiz do repositório, salvo indicação contrária. Os arquivos de bloqueio fixam as dependências. Isso não atesta que duas compilações independentes gerem arquivos binários idênticos.
 
-## Painel integrado no Windows 0.4.1
+## Painel integrado no Windows 0.4.2
 
 Use o SDK .NET 8 ou superior com suporte ao Windows Desktop e mantenha o runtime de desktop 8 x64 e o WebView2 Runtime instalados. O comando `npm run build` publica `native/panel/Orla.Painel.csproj` em `target/panel-win` com as dependências de `packages.lock.json`. O empacotador leva os arquivos para `painel` e inclui seus hashes em `BUILD.json`. A instalação por usuário é separada da compilação. Veja [como ativar e remover o painel](PAINEL.md).
 
 O iniciador do Windows usa o documento local `extension/inicio-orla.html` quando o perfil inicia em uma nova aba. O documento não precisa de rede nem de APIs privilegiadas. A extensão substitui o conteúdo da mesma aba ao ficar disponível. O iniciador preserva a restauração de sessão e listas personalizadas de URLs.
 
-Na versão 0.4.1, o perfil Pessoal usa a pasta `extension` da instalação. Quando você abre Trabalho ou Estudo, o iniciador prepara uma cópia própria da interface em `%LOCALAPPDATA%\Orla\<perfil>\OrlaUI\extension`. Assim cada processo mantém o próprio índice de regras em `_metadata`. A chave da extensão é a mesma. A lista de arquivos e os hashes vêm de `BUILD.json`. Arquivos inalterados são reutilizados. Na prévia para Windows, cada perfil adicional usou aproximadamente 42 MiB para a interface e 8 MiB para o índice, além dos dados de navegação.
+Na versão 0.4.2, o perfil Pessoal usa a pasta `extension` da instalação. Quando você abre Trabalho ou Estudo, o iniciador prepara uma cópia própria da interface em `%LOCALAPPDATA%\Orla\<perfil>\OrlaUI\extension`. Assim cada processo mantém o próprio índice de regras em `_metadata`. A chave da extensão é a mesma. A lista de arquivos e os hashes vêm de `BUILD.json`. Arquivos inalterados são reutilizados. Na prévia para Windows, cada perfil adicional usou aproximadamente 42 MiB para a interface e 8 MiB para o índice, além dos dados de navegação.
 
 ## Atualizar a barra em um perfil existente
 

@@ -1,6 +1,6 @@
 # Primeiros passos no Orla Sakura
 
-[Voltar à apresentação](README.md) · [Baixar a versão de avaliação](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.1) · [Solução de problemas](#se-algo-não-abrir)
+[Voltar à apresentação](README.md) · [Baixar a versão de avaliação](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Solução de problemas](#se-algo-não-abrir)
 
 Use páginas públicas e dados de demonstração nesta versão. Se já instalou o Orla, escolha o que quer experimentar.
 
@@ -10,14 +10,14 @@ Use páginas públicas e dados de demonstração nesta versão. Se já instalou 
 
 Baixe o pacote e seu arquivo de verificação na mesma pasta. Execute o comando correspondente antes de abrir o pacote.
 
-**Instalador Windows x64** · Baixe [OrlaSetup.exe](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/OrlaSetup.exe) e [OrlaSetup.exe.sha256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/OrlaSetup.exe.sha256). O PowerShell deve mostrar `True`.
+**Instalador Windows x64** · Baixe [OrlaSetup.exe](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/OrlaSetup.exe) e [OrlaSetup.exe.sha256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/OrlaSetup.exe.sha256). O PowerShell deve mostrar `True`.
 
 ```powershell
 $esperado = ((Get-Content -LiteralPath .\OrlaSetup.exe.sha256 -Raw) -split '\s+')[0]
 (Get-FileHash -LiteralPath .\OrlaSetup.exe -Algorithm SHA256).Hash -eq $esperado
 ```
 
-**Pacotes portáteis** · Use [SHA256SUMS.txt](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/SHA256SUMS.txt) para conferir o ZIP ou os arquivos TAR.GZ.
+**Pacotes portáteis** · Use [SHA256SUMS.txt](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/SHA256SUMS.txt) para conferir o ZIP ou os arquivos TAR.GZ.
 
 **Windows x64** · O PowerShell mostra `True` quando o ZIP corresponde ao resumo publicado.
 
@@ -36,7 +36,7 @@ sha256sum --ignore-missing -c SHA256SUMS.txt
 
 Se o resultado divergir, interrompa a instalação e confira a versão e a origem do download. Um resumo igual indica que o conteúdo corresponde ao arquivo listado. Os pacotes originais do Orla continuam sem assinatura de distribuição.
 
-**Edição Dev** · Os nomes dos arquivos dessa edição terminam em `-Dev.exe` e `-Dev.zip`. Para esses dois downloads, use [SHA256SUMS-Dev.txt](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/SHA256SUMS-Dev.txt) e o [guia da assinatura de desenvolvimento](../native/setup/ASSINATURA.md). O instalador, o desinstalador e cinco arquivos próprios do Orla têm uma assinatura de teste. O Windows pode exibir avisos de confiança. A edição Dev tem nome e atalhos próprios e compartilha os perfis com a prévia original.
+**Edição Dev** · Os nomes dos arquivos dessa edição terminam em `-Dev.exe` e `-Dev.zip`. Para esses dois downloads, use [SHA256SUMS-Dev.txt](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/SHA256SUMS-Dev.txt) e o [guia da assinatura de desenvolvimento](../native/setup/ASSINATURA.md). O instalador, o desinstalador e cinco arquivos próprios do Orla têm uma assinatura de teste. O Windows pode exibir avisos de confiança. A edição Dev tem nome e atalhos próprios e compartilha os perfis com a prévia original.
 
 ## Instalar no Windows
 
@@ -54,7 +54,7 @@ Os dois pacotes usam os perfis em `%LOCALAPPDATA%\Orla`. Feche uma cópia antes 
 
 ## Abrir o navegador
 
-- **Windows portátil** · Extraia todo o [ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Windows-x64.zip) para uma pasta sem vírgulas. Abra `Orla\Orla.exe`. Mantenha as subpastas ao lado do executável. Para usar sites no painel integrado, siga o [registro por usuário](../docs/PAINEL.md#ativar-e-remover-no-windows) com o navegador fechado.
+- **Windows portátil** · Extraia todo o [ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Windows-x64.zip) para uma pasta sem vírgulas. Abra `Orla\Orla.exe`. Mantenha as subpastas ao lado do executável. Para usar sites no painel integrado, siga o [registro por usuário](../docs/PAINEL.md#ativar-e-remover-no-windows) com o navegador fechado.
 - **Linux portátil** · Execute `tar -xzf Orla-Linux-x64.tar.gz` e depois `./Orla/Orla`.
 - **Linux com motor próprio** · Execute `tar -xzf Orla-Linux-fork-x64.tar.gz` e depois `./Orla-fork/Orla`.
 
@@ -68,7 +68,7 @@ Se o Chromium perguntar **“Você quis modificar esta página?”**, confira a 
 | :---: | :---: |
 | [![Botão de adição e controles de ordem dos aplicativos com a barra à esquerda](media/041-aplicativos.png)](media/041-aplicativos.png) | [![Engrenagem da barra com os ícones à direita, o app à esquerda e o modo Lado a lado](media/041-barra.png)](media/041-barra.png) |
 
-1. No Windows, a prévia 0.4.1 usa o [componente integrado do painel](../docs/PAINEL.md). Clique no **+** lateral e informe nome e endereço HTTPS ou escolha **Usar site aberto**. Confira o domínio e clique em **Adicionar à barra**.
+1. No Windows, a prévia 0.4.2 usa o [componente integrado do painel](../docs/PAINEL.md). Clique no **+** lateral e informe nome e endereço HTTPS ou escolha **Usar site aberto**. Confira o domínio e clique em **Adicionar à barra**.
 2. A barra começa à esquerda. A seta no topo do app alterna entre **Ícones → App → Página** e **App → Ícones → Página**. A seta na base muda a borda do conjunto. A engrenagem salva a ordem para as próximas janelas.
 3. Em **Lado a lado**, o app abre em uma área reservada. Use **Sobreposição** para posicioná-lo sobre a página. Alterne pelo alfinete. Arraste a borda ou clique no nome do app para ajustar o zoom. Outro clique no ícone recolhe o painel.
 4. Use as setas duplas na base da barra para ocultá-la. Para reabrir, clique na alça na borda da janela. Use **Alt+Shift+O** para o painel de abas do navegador.
@@ -77,7 +77,7 @@ O painel de sites do Windows mantém uma sessão própria em cada perfil. Sair d
 
 ## Assistir enquanto navega
 
-Na prévia 0.4.1, abra um vídeo em uma aba da mesma janela da página que quer ler. Clique com o botão direito na imagem e escolha **Enviar para o Orla Player**. A engrenagem oferece as opções **Minimalista**, **Abas** e **Capítulos**. Para mudar de canto, escolha **Flutuar** e arraste o vídeo. **Encaixar** devolve o vídeo à barra. Mantenha a aba de origem aberta. Veja o [guia do player](../docs/PLAYER.md).
+Na prévia 0.4.2, abra um vídeo em uma aba da mesma janela da página que quer ler. Clique com o botão direito na imagem e escolha **Enviar para o Orla Player**. A engrenagem oferece as opções **Minimalista**, **Abas** e **Capítulos**. Para mudar de canto, escolha **Flutuar** e arraste o vídeo. **Encaixar** devolve o vídeo à barra. Mantenha a aba de origem aberta. Veja o [guia do player](../docs/PLAYER.md).
 
 [![Orla Player flutuante no canto da página com conteúdo de demonstração](media/041-flutuante.png)](media/041-flutuante.png)
 
@@ -89,15 +89,19 @@ Em **Meu espaço**, escolha qual página manter fixa e clique em outra aba para 
 
 [![Estante aberta e caderno de anotações na segunda metade da divisão](media/041-troca.png)](media/041-troca.png)
 
+## Instagram em uma aba comum
+
+No modo **Padrão**, abra o Instagram e clique em **Entrar com o Facebook**. Depois do retorno, o Orla encerra sozinho a permissão temporária entre os dois sites. Outras abas do perfil e janelas anônimas que herdarem a regra podem compartilhar essa permissão durante o acesso. O painel lateral mantém uma sessão separada. [Entenda o prazo e os modos de proteção](../docs/SEGURANCA.md#instagram-pelo-facebook).
+
 ## Muse
 
-**Acesso direto no Windows** · Na versão do código atual, clique na estrela ou use **Alt + Shift + M**. O site muse.ai abre no painel, sem criar outra aba ou janela. Clique na estrela novamente para recolher. O site pode pedir login e controla qual conversa aparece.
+**Acesso direto no Windows** · Clique na estrela ou use **Alt + Shift + M**. O site muse.ai abre no painel, sem criar outra aba ou janela. Clique na estrela novamente para recolher. O site pode pedir login e controla qual conversa aparece.
 
 [![Acesso direto ao site do Muse em um perfil de demonstração do Windows sem login](media/muse-direto.png)](media/muse-direto.png)
 
 **Ferramentas locais** · Abra um artigo de exemplo, selecione um parágrafo e escolha **Configurações da barra → Ferramentas do Muse → Resumir esta página**. Revise a prévia. Para experimentar sem enviar nada, pare aqui.
 
-**Nos pacotes 0.4.1 e no Linux**, a estrela abre as ferramentas locais. Na 0.4.1 do Windows, clique no nome **Muse** no topo do painel para ir ao site.
+**No Linux**, a estrela abre as ferramentas locais.
 
 [![O Player encaixado acima do Muse e a página de leitura na mesma janela](media/041-muse.png)](media/041-muse.png)
 
@@ -140,4 +144,4 @@ Use **Personalizar → Atalhos, gestos e CSS** para ajustar os comandos locais. 
 | O Linux informa que a sandbox falhou | Mantenha a sandbox ativa e confira as [dependências do sistema](../docs/BUILD.md). |
 | O guia offline não encontra as imagens | Extraia o pacote inteiro antes de abrir `COMECE-AQUI.html`. |
 
-[Manual completo](../README.md) · [Recursos por edição](../docs/RECURSOS.md) · [Testes de 0.4.1](../docs/TESTES.md) · [Histórico de 0.1.0](../docs/RESULTADOS.md) · [Como relatar um problema](CONTRIBUTING.md)
+[Manual completo](../README.md) · [Recursos por edição](../docs/RECURSOS.md) · [Testes de 0.4.2](../docs/TESTES.md) · [Histórico de 0.1.0](../docs/RESULTADOS.md) · [Como relatar um problema](CONTRIBUTING.md)

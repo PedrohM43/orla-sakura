@@ -21,7 +21,7 @@ body:
     id: ambiente
     attributes:
       label: Versão, sistema e perfil
-      placeholder: "0.4.1, Windows 11, perfil de estudo"
+      placeholder: "0.4.2, Windows 11, perfil de estudo"
     validations:
       required: true
   - type: textarea

@@ -18,6 +18,7 @@ Orla/
 │   ├── flags.json
 │   ├── frame.ts
 │   ├── gestures.ts
+│   ├── instagram-login.ts
 │   ├── linux.json
 │   ├── local-state.json
 │   ├── muse-channel.ts
@@ -91,6 +92,10 @@ Orla/
 │   │   ├── Program.cs
 │   │   ├── org.orla.painel.json
 │   │   └── packages.lock.json
+│   ├── setup/
+│   │   ├── ASSINATURA.md
+│   │   ├── Orla.iss
+│   │   └── README.md
 │   └── src/
 │       ├── main.rs
 │       ├── network.rs
@@ -126,6 +131,7 @@ Orla/
 │   ├── licenses.py
 │   ├── linux-archive.sh
 │   ├── models.py
+│   ├── orla_signing.py
 │   ├── package.mjs
 │   ├── rail-icons.mjs
 │   ├── release.py
@@ -133,7 +139,9 @@ Orla/
 │   ├── report.py
 │   ├── scene.mjs
 │   ├── start.mjs
-│   └── windows-icon.py
+│   ├── windows-dev-cert.ps1
+│   ├── windows-icon.py
+│   └── windows-setup.py
 ├── shields/
 │   ├── lists/
 │   │   ├── README.md
@@ -189,6 +197,7 @@ Orla/
 │   ├── https-local.py
 │   ├── https-session.mjs
 │   ├── idle-packets.py
+│   ├── instagram-login.mjs
 │   ├── integrated-fixture.mjs
 │   ├── integration.mjs
 │   ├── inventory.mjs
@@ -263,6 +272,8 @@ Orla/
 │   ├── windows-panel.mjs
 │   ├── windows-panel.py
 │   ├── windows-profiles.py
+│   ├── windows-setup.py
+│   ├── windows-signatures.py
 │   └── workspace.mjs
 ├── ui/
 │   ├── app.tsx
@@ -334,6 +345,7 @@ Orla/
 - [core/flags.json](../core/flags.json)
 - [core/frame.ts](../core/frame.ts)
 - [core/gestures.ts](../core/gestures.ts)
+- [core/instagram-login.ts](../core/instagram-login.ts)
 - [core/linux.json](../core/linux.json)
 - [core/local-state.json](../core/local-state.json)
 - [core/muse-channel.ts](../core/muse-channel.ts)
@@ -400,6 +412,9 @@ Orla/
 - [native/panel/packages.lock.json](../native/panel/packages.lock.json)
 - [native/panel/PanelHost.cs](../native/panel/PanelHost.cs)
 - [native/panel/Program.cs](../native/panel/Program.cs)
+- [native/setup/ASSINATURA.md](../native/setup/ASSINATURA.md)
+- [native/setup/Orla.iss](../native/setup/Orla.iss)
+- [native/setup/README.md](../native/setup/README.md)
 - [native/src/main.rs](../native/src/main.rs)
 - [native/src/network.rs](../native/src/network.rs)
 - [native/src/profile_extension.rs](../native/src/profile_extension.rs)
@@ -436,6 +451,7 @@ Orla/
 - [scripts/licenses.py](../scripts/licenses.py)
 - [scripts/linux-archive.sh](../scripts/linux-archive.sh)
 - [scripts/models.py](../scripts/models.py)
+- [scripts/orla_signing.py](../scripts/orla_signing.py)
 - [scripts/package.mjs](../scripts/package.mjs)
 - [scripts/rail-icons.mjs](../scripts/rail-icons.mjs)
 - [scripts/release.py](../scripts/release.py)
@@ -443,7 +459,9 @@ Orla/
 - [scripts/report.py](../scripts/report.py)
 - [scripts/scene.mjs](../scripts/scene.mjs)
 - [scripts/start.mjs](../scripts/start.mjs)
+- [scripts/windows-dev-cert.ps1](../scripts/windows-dev-cert.ps1)
 - [scripts/windows-icon.py](../scripts/windows-icon.py)
+- [scripts/windows-setup.py](../scripts/windows-setup.py)
 - [shields/compiler.rs](../shields/compiler.rs)
 - [shields/fingerprint.ts](../shields/fingerprint.ts)
 - [shields/lists/ads.txt.gz](../shields/lists/ads.txt.gz)
@@ -495,6 +513,7 @@ Orla/
 - [tests/https-local.py](../tests/https-local.py)
 - [tests/https-session.mjs](../tests/https-session.mjs)
 - [tests/idle-packets.py](../tests/idle-packets.py)
+- [tests/instagram-login.mjs](../tests/instagram-login.mjs)
 - [tests/integrated-fixture.mjs](../tests/integrated-fixture.mjs)
 - [tests/integration.mjs](../tests/integration.mjs)
 - [tests/inventory.mjs](../tests/inventory.mjs)
@@ -569,6 +588,8 @@ Orla/
 - [tests/windows-panel.mjs](../tests/windows-panel.mjs)
 - [tests/windows-panel.py](../tests/windows-panel.py)
 - [tests/windows-profiles.py](../tests/windows-profiles.py)
+- [tests/windows-setup.py](../tests/windows-setup.py)
+- [tests/windows-signatures.py](../tests/windows-signatures.py)
 - [tests/workspace.mjs](../tests/workspace.mjs)
 - [tsconfig.json](../tsconfig.json)
 - [ui/app.tsx](../ui/app.tsx)

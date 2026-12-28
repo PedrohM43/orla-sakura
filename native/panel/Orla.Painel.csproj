@@ -14,7 +14,7 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="Exists('packages.lock.json')">true</RestoreLockedMode>
     <BaseOutputPath>../../target/orla-panel/</BaseOutputPath>
-    <Version>0.4.1</Version>
+    <Version>0.4.2</Version>
     <Product>Orla Sakura</Product>
     <Description>Painel integrado do Orla</Description>
     <DebugType>none</DebugType>

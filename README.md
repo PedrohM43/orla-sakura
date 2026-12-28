@@ -2,11 +2,13 @@
 
 [Apresentação e capturas do navegador](https://github.com/PedrohM43/orla-sakura#readme) · [Primeiros passos](https://github.com/PedrohM43/orla-sakura/blob/main/.github/GUIA.md) · [Recursos de cada edição](docs/RECURSOS.md)
 
-Navegador de desktop experimental com interface em português, arte de anime, barra de aplicativos, painel do Muse, perfis separados, filtro de rede, leitura e cofre local. A versão 0.4.1 serve para avaliação com dados de teste. Ainda não passou por auditoria independente e não tem canal público de atualização. Não armazene credenciais reais nela.
+Navegador de desktop experimental com interface em português, arte de anime, barra de aplicativos, painel do Muse, perfis separados, filtro de rede, leitura e cofre local. A versão 0.4.2 serve para avaliação com dados de teste. Ainda não passou por auditoria independente e não tem canal público de atualização. Não armazene credenciais reais nela.
 
-[Baixar a prévia 0.4.1](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.1) · [Guia do player](docs/PLAYER.md) · [Painel integrado no Windows](docs/PAINEL.md) · [Verificações](docs/TESTES.md)
+[Baixar a prévia 0.4.2](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Guia do player](docs/PLAYER.md) · [Painel integrado no Windows](docs/PAINEL.md) · [Verificações](docs/TESTES.md)
 
-No Windows x64, use o [instalador](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/OrlaSetup.exe) ou extraia o [ZIP portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Windows-x64.zip) inteiro e abra `Orla\Orla.exe`. [Confira o download e veja as opções de instalação](https://github.com/PedrohM43/orla-sakura/blob/main/.github/GUIA.md#conferir-o-download). O assistente oferece o registro do painel. No ZIP, o [registro do painel de apps](docs/PAINEL.md#ativar-e-remover-no-windows) é manual. O painel usa .NET Desktop Runtime 8 x64 e WebView2. No Linux, use abas comuns para os sites e a divisão de páginas.
+**Novidade da 0.4.2** · Corrigimos o retorno à tela de entrada do Instagram ao usar **Entrar com o Facebook** em uma aba comum. No modo **Padrão**, o Orla permite que os dois sites reconheçam a sessão por alguns instantes. A permissão termina automaticamente e o bloqueio geral de cookies de terceiros continua ativo. [Como funciona e quais são os limites](docs/SEGURANCA.md#instagram-pelo-facebook).
+
+No Windows x64, use o [instalador](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/OrlaSetup.exe) ou extraia o [ZIP portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Windows-x64.zip) inteiro e abra `Orla\Orla.exe`. [Confira o download e veja as opções de instalação](https://github.com/PedrohM43/orla-sakura/blob/main/.github/GUIA.md#conferir-o-download). O assistente oferece o registro do painel. No ZIP, o [registro do painel de apps](docs/PAINEL.md#ativar-e-remover-no-windows) é manual. O painel usa .NET Desktop Runtime 8 x64 e WebView2. No Linux, use abas comuns para os sites e a divisão de páginas.
 
 ## Arquitetura
 
@@ -82,13 +84,13 @@ Clique com o botão direito em um vídeo em reprodução e escolha **Enviar para
 
 O painel web desta prévia usa o WebView2 do Windows e uma sessão por perfil, separada das abas comuns. Os sites podem pedir login novamente. Retirar o ícone mantém a sessão. Para sair da conta, use o menu do próprio serviço. A limpeza de dados do Chromium não apaga os dados do WebView2. Consulte [instalação, dados e remoção](docs/PAINEL.md).
 
-As páginas internas e os sites que limitam extensões podem restringir a barra compacta. A barra não aparece na navegação privativa. Os [testes locais da versão 0.4.1](docs/TESTES.md) incluem o player, a divisão de páginas e o posicionamento do painel no Windows. A compatibilidade com cada serviço externo depende do próprio site.
+As páginas internas e os sites que limitam extensões podem restringir a barra compacta. A barra não aparece na navegação privativa. Os [testes locais da versão 0.4.2](docs/TESTES.md) incluem o player, a divisão de páginas e o posicionamento do painel no Windows. A compatibilidade com cada serviço externo depende do próprio site.
 
 Em janelas estreitas, o símbolo de comando à direita da busca abre a paleta quando a caixa está vazia.
 
 ### Muse
 
-No Windows, a estrela violeta e **Alt+Shift+M** abrem [muse.ai](https://muse.ai/) diretamente no painel integrado. Outro clique recolhe o site. Para usar as ferramentas locais, escolha **Configurações da barra → Ferramentas do Muse**. No Linux e nos pacotes 0.4.1, a estrela abre as ferramentas locais.
+No Windows, a estrela violeta e **Alt+Shift+M** abrem [muse.ai](https://muse.ai/) diretamente no painel integrado. Outro clique recolhe o site. Para usar as ferramentas locais, escolha **Configurações da barra → Ferramentas do Muse**. No Linux, a estrela abre as ferramentas locais.
 
 Selecione **Resumir esta página** ou **Organizar minhas abas**. Na nova aba, escolha a página de origem quando solicitado. Revise o texto e retire possíveis dados sensíveis. **Copiar e abrir o Muse** coloca o rascunho na área de transferência e abre o site no painel do Windows. Cole no chat e envie se quiser.
 

@@ -1,4 +1,46 @@
 import { strip } from "../shields/params";
+// The page handles the original click and performs its own sign-in. Only
+// signal an explicit choice on the login page. Never inspect form fields.
+if (
+  window.top === window &&
+  location.origin === "https://www.instagram.com" &&
+  !chrome.extension.inIncognitoContext
+) {
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (
+        !event.isTrusted ||
+        event.button !== 0 ||
+        document.visibilityState !== "visible" ||
+        !/^\/(?:accounts\/login\/?)?$/.test(location.pathname) ||
+        !(event.target instanceof Element)
+      )
+        return;
+      const button = event.target.closest<HTMLElement>(
+        'button, [role="button"], a[href]',
+      );
+      if (!button || button.matches(':disabled, [aria-disabled="true"]'))
+        return;
+      const label = (
+        button.getAttribute("aria-label") ||
+        button.innerText ||
+        ""
+      )
+        .trim()
+        .replace(/\s+/g, " ");
+      if (
+        /^(?:entrar com o|continuar com o|log in with|continue with) facebook$/i.test(
+          label,
+        )
+      )
+        void chrome.runtime
+          .sendMessage({ cmd: "instagram-login-intent" })
+          .catch(() => {});
+    },
+    true,
+  );
+}
 let changed = false,
   playing = false;
 const signal = () =>

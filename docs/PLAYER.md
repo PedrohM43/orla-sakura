@@ -1,6 +1,6 @@
 # Orla Player
 
-**Prévia 0.4.1** · O vídeo acompanha a navegação dentro da mesma janela.
+**Prévia 0.4.2** · O vídeo acompanha a navegação dentro da mesma janela.
 
 ## Como assistir
 

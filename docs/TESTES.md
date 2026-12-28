@@ -2,6 +2,12 @@
 
 Use perfis novos e dados sintéticos. Nunca selecione uma pasta de sincronização real ou envie credenciais pessoais. Execute os comandos da raiz. As verificações do navegador usam Playwright Core contra o executável local. Aponte `ORLA_ENGINE` para o motor específico quando necessário.
 
+## Instagram pelo Facebook · 0.4.2
+
+Depois de compilar, execute `node tests/instagram-login.mjs` para simular as duas origens HTTPS em um perfil temporário. O roteiro verifica o clique na página de entrada, a navegação na mesma aba e a remoção da permissão temporária. Também confere os modos de proteção, a saída do fluxo e o reinício do navegador. O comando `node tests/instagram-login.mjs --real-time` aguarda o prazo completo de cinco minutos.
+
+A suíte de integração inclui o roteiro curto. Os testes locais dispensam contas e não verificam a disponibilidade dos serviços externos. Veja o [escopo da permissão](SEGURANCA.md#instagram-pelo-facebook).
+
 ## Acesso direto ao Muse no Windows
 
 Depois de compilar, rode `node tests/dock.mjs` e `node tests/panes.mjs`. Os dois roteiros usam um componente simulado em uma cópia temporária. Eles verificam o destino `https://muse.ai/` na nova aba e em um site de demonstração, comparam os identificadores de abas e janelas e conferem o recolhimento pelo segundo clique. O primeiro também verifica a abertura pelo teclado e o acesso separado às ferramentas locais.
