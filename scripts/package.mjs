@@ -11,7 +11,6 @@ const win = process.platform === "win32",
 const exe = win ? ".exe" : "";
 const version = JSON.parse(fs.readFileSync("package.json")).version;
 const commit = sourceCommit();
-if (win) verifyPanel("target/panel-win", version, commit);
 let runtime = win
   ? "chrome.exe"
   : mac
@@ -83,6 +82,7 @@ function verifyLauncher(file) {
   }
 }
 verifyLauncher("target/release/Orla" + exe);
+if (win) verifyPanel("target/panel-win", version, commit);
 fs.mkdirSync("release", { recursive: true });
 const dir = fs.mkdtempSync(path.resolve("release", ".pack-"));
 const tmp = path.resolve(".cache");
