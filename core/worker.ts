@@ -124,6 +124,7 @@ async function startup() {
 // contains no profile information or routing parameters. Only replace
 // the same document if the user has not already navigated away.
 const booting = new Set<number>();
+let packagedStart = false;
 function landing(raw?: string) {
   if (!raw || !raw.startsWith("file:///")) return false;
   try {
@@ -143,6 +144,11 @@ async function finishBoot(tab: chrome.tabs.Tab) {
   const id = tab.id;
   booting.add(id);
   try {
+    const sole =
+      tab.index === 0 &&
+      tab.active &&
+      !tab.openerTabId &&
+      (await chrome.tabs.query({ windowType: "normal" })).length === 1;
     const current = await chrome.tabs.get(id);
     if (
       !current.pendingUrl &&
@@ -151,10 +157,14 @@ async function finishBoot(tab: chrome.tabs.Tab) {
       current.url === tab.url &&
       !current.pinned &&
       !current.incognito
-    )
+    ) {
+      // Retain this signal through the redirect. A worker installed during
+      // a package upgrade can miss onStartup and onInstalled("install").
+      if (sole) packagedStart = true;
       await chrome.tabs.update(id, {
         url: chrome.runtime.getURL("index.html"),
       });
+    }
   } finally {
     booting.delete(id);
   }
@@ -240,9 +250,21 @@ async function cleanupFailed(error: unknown) {
 }
 // With --load-extension Chromium emits "install" on a fresh process, even
 // when the profile is reused. A forced shutdown can skip onRemoved entirely.
-async function beginSession() {
+async function beginSession(confirmedStart = true) {
   await navigator.locks.request("orla-prefs", async () => {
-    if ((await chrome.storage.session.get("started")).started) return;
+    const session = chrome.storage.session;
+    const { started, profileStarted } = await session.get([
+      "started",
+      "profileStarted",
+    ]);
+    if (profileStarted || (started && !confirmedStart)) return;
+    // session storage is also reset by a live extension update. Mere absence
+    // of "started" must not trigger browser-data deletion in a running profile.
+    // A late onStartup event may still handle a pending cleanup exactly once.
+    if (!confirmedStart) {
+      await session.set({ started: true });
+      return;
+    }
     const { clearPending } = await local.get("clearPending");
     const { clear } = await settings();
     const prior = clearPending as Partial<Settings["clear"]> | undefined;
@@ -259,7 +281,7 @@ async function beginSession() {
       await cleanupFailed(error);
     }
     await local.set({ clearPending: clear });
-    await chrome.storage.session.set({ started: true });
+    await session.set({ started: true, profileStarted: true });
   });
 }
 let starting: Promise<void> | undefined;
@@ -293,8 +315,10 @@ void chrome.storage.session
     // When an unpacked worker is replaced, Chromium can miss both events.
     // Reapply the privacy policy without running end-of-session data removal
     // during a live extension update.
-    if (!starting && !(await chrome.storage.session.get("started")).started)
+    if (!starting && !(await chrome.storage.session.get("started")).started) {
+      await beginSession(packagedStart).catch(cleanupFailed);
       await startup();
+    }
   })
   .catch(log);
 chrome.windows.onCreated.addListener(() => {

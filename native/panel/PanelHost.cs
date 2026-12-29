@@ -21,6 +21,7 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
     string? selected;
     Rectangle last;
     bool stopped;
+    bool prepared, clearing;
 
     static bool Allowed(string? address) =>
         Uri.TryCreate(address, UriKind.Absolute, out var u) &&
@@ -54,7 +55,7 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
             if (selected!=null) Fit();
         };
         timer.Start();
-        output(new {type="ready"});
+        output(new {type="ready", sessionControl=1});
     }
 
     public void Receive(JsonElement m) {
@@ -64,12 +65,27 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
             if (op=="init") { Init(m.GetProperty("profile").GetString()!); return; }
             if (op=="close") { Application.ExitThread(); return; }
             if (child==null || !child.Alive) { Error("window"); return; }
+            if (clearing) return;
+            if (op=="prepareClear") {
+                Hide();
+                foreach(var key in pages.Keys.ToArray()) Forget(key);
+                prepared=true;
+                output(new {type="prepared"});
+                return;
+            }
+            if (op=="clearSessions" && prepared) {
+                prepared=false;
+                clearing=true;
+                _=ClearSessions();
+                return;
+            }
             if (op=="hide") { Hide(); return; }
             var id=m.GetProperty("id").GetString()!;
             if (id.Length is < 1 or > 128 || id.Any(c=>!(char.IsAsciiLetterOrDigit(c)||c=='-'||c=='_')))
                 throw new InvalidDataException();
             switch (op) {
                 case "show": {
+                    prepared=false;
                     var url=m.GetProperty("url").GetString()!;
                     if (!Allowed(url)) { Error("address",id); return; }
                     var area=Layout.Parse(m.GetProperty("box"));
@@ -118,6 +134,23 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
         } catch (Exception) {
             Hide();
             Error(child==null?"window":"layout");
+        }
+    }
+    // The worker first closes the app documents in every window of this
+    // profile. A blank, invisible controller gives access to this profile
+    // even when the user has already removed all the icons.
+    async Task ClearSessions() {
+        bool ok=false;
+        try {
+            var env=await engine!;
+            if(stopped || child?.Alive!=true) return;
+            await PanelData.ClearAsync(env,child.Handle);
+            ok=true;
+        } catch {
+            // Do not return site names, storage paths or raw errors to the UI.
+        } finally {
+            clearing=false;
+            if(!stopped) output(new { type="sessionsCleared", ok });
         }
     }
     async Task Load(string id, Page page) {

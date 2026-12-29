@@ -46,6 +46,7 @@ native-objects native-objects-before native-objects-nine native-objects-ten nati
 network-flags network-gui network-sandbox network-sandbox-probe patchset permissions
 panel-workflow processes protection repeated-newtab restart sandbox sidebar-session sidebar-confirmation sidebar-idle interrupted-sidebar-idle sidebar-window smoke source-rebuild speech transfer translation vault-concurrency
 web-pair web-pair-before-keyboard whatsapp-layout whatsapp-split whatsapp-split-pilot window-panel windows-panel windows-archive
+upgrade usage webview-check
 """.split())
 
 
@@ -74,6 +75,41 @@ def check_app_summary(name, data):
         return type(value) in (int, bool) and 0 <= value <= 1000000
     def status(value):
         return value is None or (type(value) is int and 100 <= value <= 599)
+    if stem == 'webview-check':
+        require(type(data) is dict and data.keys() == {'cleared','preserved','sites'})
+        require(data['cleared'] is True and data['preserved'] is True)
+        rows=data['sites']
+        require(type(rows) is list and len(rows) in (0,len(sites)))
+        for item,site in zip(rows,sites):
+            require(type(item) is dict and item.keys() == {'host','http','ok','rendered'})
+            require(item['host']==site and status(item['http']))
+            require(type(item['ok']) is bool and type(item['rendered']) is bool)
+        return
+    if stem == 'upgrade':
+        require(type(data) is dict and data.keys()=={'ok','results'} and data['ok'] is True)
+        results=data['results']
+        require(type(results) is list and len(results)==6)
+        flags=set('pending started confirmed policy saved cleanupError bookmark site cookie currentWorker'.split())
+        for row in results:
+            require(type(row) is dict and row.keys()==flags|{'step','version'})
+            require(all(type(row[k]) is bool for k in flags))
+            require(type(row['step']) is int and row['step'] in (0,1,2))
+            require(type(row['version']) is str and re.fullmatch(r'\d+\.\d+\.\d+',row['version']))
+        return
+    if stem == 'usage':
+        require(type(data) is dict and data.keys()=={'platform','engine','headless','rounds','interval','summary','readings'})
+        require(data['platform'] in ('linux','win32','darwin') and data['headless'] is True)
+        require(type(data['engine']) is str and re.fullmatch(r'\d+(?:\.\d+){3}',data['engine']))
+        require(data['rounds']==3 and data['interval']==4000)
+        for field,extra,count in [('summary',set(),6),('readings',{'round','seconds','processes'},18)]:
+            require(type(data[field]) is list and len(data[field])==count)
+            numbers=extra|{'ussMiB','cpuOneCorePct'}
+            for row in data[field]:
+                require(type(row) is dict and row.keys()==numbers|{'scenario','version'})
+                require(type(row['version']) is str and re.fullmatch(r'\d+\.\d+\.\d+',row['version']))
+                require(row['scenario'] in ('one','ten','split'))
+                require(all(type(row[k]) in (int,float) and 0<=row[k]<1000000 for k in numbers))
+        return
     if stem in ("app-sites", "app-sites-before-keyboard"):
         flags = {"rendered", "login", "compatibilityWarning", "challenge"}
         require(type(data) is list and len(data) == len(sites))
@@ -178,9 +214,19 @@ def check_report(name, raw):
 def source_files():
     for name in FILES:
         yield ROOT/name
+    # Ship the guides and only the images they reference. Avoid sweeping
+    # local, unreviewed screenshots into a public archive.
+    images=set()
+    for name in ('README.md','GUIA.md','SECURITY.md','CONTRIBUTING.md'):
+        doc=ROOT/'.github'/name
+        yield doc
+        images.update(re.findall(r'\((media/[A-Za-z0-9_-]+\.png)\)',doc.read_text('utf-8')))
+    for name in sorted(images):
+        yield ROOT/'.github'/name
     for name in PROJECT:
         for f in sorted((ROOT/name).rglob('*')):
-            if f.relative_to(ROOT).parts[:3] in (('native','panel','obj'), ('native','panel','bin')):
+            if f.relative_to(ROOT).parts[:3] in (('native','panel','obj'), ('native','panel','bin'),
+                                                 ('tests','panel','obj'), ('tests','panel','bin')):
                 continue
             if allowed(f):
                 yield f
@@ -217,6 +263,28 @@ def tree():
 
 def sha256(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+
+def release_hashes(folder):
+    # Release assets have flat names on GitHub. Keep the two legacy sidecars
+    # but make it possible to verify all eight downloads in the same folder.
+    names=('OrlaSetup.exe','Orla-Windows-x64.zip','Orla-Linux-x64.tar.gz',
+           'Orla-Linux-fork-x64.tar.gz','Orla-fontes.zip','Orla-evidencias.zip',
+           'OrlaSetup-Dev.exe','Orla-Windows-x64-Dev.zip')
+    checks=[]
+    for name in names:
+        file=folder/name
+        if name.endswith(('-Dev.exe','-Dev.zip')) and not file.exists():
+            file=folder/'dev'/name
+        if file.is_symlink() or not file.resolve().is_relative_to(folder.resolve()):
+            raise ValueError('Caminho inválido para '+name)
+        if file.is_file():
+            checks.append(sha256(file)+'  '+name)
+    if not checks:
+        raise ValueError('Nenhum pacote encontrado para conferir.')
+    target=folder/'SHA256SUMS.txt'
+    if target.is_symlink():raise ValueError('Caminho inválido para o índice.')
+    target.write_text('\n'.join(checks)+'\n',encoding='ascii',newline='\n')
+    print(*checks,sep='\n')
 
 def make_zip(name,root,files,prefix):
     out=OUT/(name+'.zip')
@@ -389,7 +457,10 @@ def main():
     p.add_argument('--source',action='store_true')
     p.add_argument('--reports',action='store_true')
     p.add_argument('--hashes',action='store_true')
+    p.add_argument('--hashes-dir',type=Path,help='Pasta com os pacotes finais desta versão')
     args=p.parse_args()
+    if args.hashes_dir and not args.hashes:
+        p.error('--hashes-dir exige --hashes')
     if args.distribution and not args.windows:
         p.error('--distribution requires --windows')
     if args.sakura and not (args.windows or args.linux):
@@ -410,7 +481,7 @@ def main():
                      and report_name(f.name) and allowed(f))
         if any(file.stat().st_size > 16 * 1024**2 for file in files):
             raise ValueError("Oversized report")
-        for name in ('orla','sakura','sakura-home','luar','orla-conceito','rail','opcoes','painel','privacidade','permissions','controls','window-pessoal'):
+        for name in ('orla','sakura','sakura-home','luar','orla-conceito','rail','opcoes','painel','privacidade','permissions','controls','window-pessoal','sessoes'):
             if (root/(name+'.png')).is_file():files.append(root/(name+'.png'))
         panel = root / "windows-panel.json"
         if panel in files:
@@ -431,10 +502,7 @@ def main():
         if (root/'resultado.html').is_file():files.append(root/'resultado.html')
         make_zip('Orla-evidencias',root,files,'artifacts')
     if args.hashes:
-        names=['Orla-Windows-x64.zip','Orla-Linux-x64.tar.gz','Orla-Linux-fork-x64.tar.gz','Orla-fontes.zip','Orla-evidencias.zip']
-        checks=[sha256(OUT/name)+'  '+name for name in names if (OUT/name).is_file()]
-        (OUT/'SHA256SUMS.txt').write_text('\n'.join(checks)+'\n',encoding='ascii',newline='\n')
-        print(*checks,sep='\n')
+        release_hashes(args.hashes_dir or OUT)
 
 if __name__=='__main__':
     main()

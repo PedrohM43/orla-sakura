@@ -2,11 +2,38 @@ import fs from "node:fs";
 import { dictionary } from "@zxcvbn-ts/language-common";
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { icons, coast } from "./scene.mjs";
+import { sourceCommit } from "./revision.mjs";
 import { railIcons, playerIcons } from "./rail-icons.mjs";
 import { baseRules, strictRules, aggressiveRules } from "../shields/policy.ts";
 const run = (cmd, args) => execFileSync(cmd, args, { stdio: "inherit" });
+function requireTool(command, args, help) {
+  const result = spawnSync(command, args, {
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  if (result.status !== 0 || !result.stdout?.trim()) {
+    console.error("Orla · " + help);
+    process.exit(1);
+  }
+}
+requireTool(
+  "cargo",
+  ["--version"],
+  "Cargo indisponível. Instale o Rust estável com Cargo e suporte à edição 2024. Reabra o terminal e confira com cargo --version.",
+);
+requireTool(
+  "rustc",
+  ["--version"],
+  "Compilador Rust indisponível. Instale a ferramenta estável e confira com rustc --version.",
+);
+if (process.platform === "win32")
+  requireTool(
+    "dotnet",
+    ["--list-sdks"],
+    "Instale o SDK do .NET 8 ou superior para compilar o painel do Windows. Confira com dotnet --list-sdks.",
+  );
 fs.mkdirSync("dist/rules", { recursive: true });
 await icons();
 // Only the local defensive check uses these fingerprints. Never store a user guess.
@@ -77,6 +104,7 @@ if (process.platform === "win32") {
     (p) => p !== "nativeMessaging",
   );
   manifest.permissions.push("nativeMessaging");
+  const commit = sourceCommit();
   run("dotnet", [
     "publish",
     "native/panel/Orla.Painel.csproj",
@@ -85,6 +113,9 @@ if (process.platform === "win32") {
     "--self-contained",
     "false",
     "-p:RestoreLockedMode=true",
+    commit
+      ? "-p:SourceRevisionId=" + commit
+      : "-p:IncludeSourceRevisionInInformationalVersion=false",
     "-o",
     "target/panel-win",
   ]);

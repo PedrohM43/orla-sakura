@@ -44,7 +44,15 @@ function simulatedPanel() {
         const { op, id, box, url } = action;
         requested.push({ op, id, box, url });
         void chrome.storage.session.set({ testMessages: requested.slice() });
-        if (op === "init") dispatch({ type: "ready" });
+        if (op === "init") dispatch({ type: "ready", sessionControl: 1 });
+        if (op === "prepareClear") dispatch({ type: "prepared" });
+        if (op === "clearSessions") {
+          void chrome.storage.session
+            .get("testPanelClearError")
+            .then(({ testPanelClearError }) =>
+              dispatch({ type: "sessionsCleared", ok: !testPanelClearError }),
+            );
+        }
         if (op === "show")
           dispatch({
             type: "status",

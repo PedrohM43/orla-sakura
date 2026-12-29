@@ -922,3 +922,59 @@ code {
   line-height: 1.68;
   overflow-wrap: anywhere;
 }
+.login-info,
+.panel-sessions {
+  margin-block: 14px;
+  overflow-wrap: anywhere;
+}
+.login-info summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.panel-sessions p,
+.login-info p {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 8px 0;
+}
+.session-confirm {
+  border-radius: 14px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.session-actions button {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 39px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 650;
+  flex: 1 0 auto;
+}
+.session-actions button:hover {
+  background: var(--active);
+}
+.session-actions .end-sessions {
+  background: #a42951;
+  color: white;
+}
+.session-actions .end-sessions:hover {
+  background: #842145;
+}
+.session-error {
+  border-inline-start: 3px solid #d75379;
+  padding-left: 10px;
+}
+.session-actions button:focus-visible,
+.login-info summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

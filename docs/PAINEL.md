@@ -1,4 +1,4 @@
-# Painel integrado do Orla · Prévia 0.4.2
+# Painel integrado do Orla · Prévia 0.4.3
 
 A edição para Windows x64 exibe cada serviço em uma área filha da janela do Orla. O conteúdo do aplicativo é carregado pelo Microsoft Edge WebView2. A barra usa a extensão local do Orla, com ícones incluídos no pacote. Não é preciso abrir uma aba do aplicativo nem mover outra janela.
 
@@ -17,7 +17,7 @@ A edição para Windows x64 exibe cada serviço em uma área filha da janela do 
 
 O painel usa o [.NET Desktop Runtime 8 x64](https://dotnet.microsoft.com/pt-br/download/dotnet/8.0) e o [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/pt-br/microsoft-edge/webview2/). Para compilar o componente, instale o SDK do .NET.
 
-**Instalador** · Feche o Orla, execute `OrlaSetup.exe` e siga o [guia de instalação](https://github.com/PedrohM43/orla-sakura/blob/main/.github/GUIA.md#instalar-no-windows). Se o assistente encontrar uma cópia registrada, a transferência fica desmarcada. Só aceite a troca para usar a barra na nova cópia. Se faltar um componente, o assistente oferece instalação opcional via WinGet. Também é possível instalar os componentes pelos links acima e executar o assistente novamente.
+**Instalador** · Feche o Orla, execute `OrlaSetup.exe` e siga o [guia de instalação](https://github.com/PedrohM43/orla-sakura/blob/v0.4.2/.github/GUIA.md#instalar-no-windows). Se o assistente encontrar uma cópia registrada, a transferência fica desmarcada. Só aceite a troca para usar a barra na nova cópia. Se faltar um componente, o assistente oferece instalação opcional via WinGet. Também é possível instalar os componentes pelos links acima e executar o assistente novamente.
 
 **ZIP portátil** · Use o pacote completo na pasta onde ele ficará instalado. As instruções abaixo aplicam-se à pasta que contém `Orla.exe`.
 
@@ -41,7 +41,16 @@ Um código 4 indica que o nome já está registrado em outra pasta. O componente
 
 ## Sessões e limites
 
-Os apps usam `%LOCALAPPDATA%\Orla\Painel\<identificador do perfil>`. Cada perfil do Orla recebe um identificador aleatório. O WebView2 mantém cookies e dados por origem separados do Chromium principal. O primeiro acesso a um serviço pode exigir novo login. Sair da conta no serviço é a forma de encerrar essa sessão. Retirar um ícone, revogar o registro do componente ou limpar dados das abas comuns mantém esses dados do WebView2.
+Os apps usam `%LOCALAPPDATA%\Orla\Painel\<identificador do perfil>`. Cada perfil do Orla recebe um identificador aleatório. O WebView2 mantém cookies e dados por origem separados do Chromium principal. O primeiro acesso a um serviço pode exigir novo login. Para sair de um único serviço, use o menu da conta no próprio app. Retirar um ícone, revogar o registro do componente ou limpar dados das abas comuns mantém esses dados do WebView2.
+
+**Encerrar todas as sessões locais no Windows**
+
+1. Salve os rascunhos dos apps em todas as janelas deste perfil.
+2. Abra a engrenagem da barra e vá a **Sessões do painel → Encerrar sessões do painel**. A ação também fica no editor de apps e na limpeza de dados.
+3. Confira o aviso. **Cancelar** ou Esc preservam as sessões. **Encerrar todas** fecha os apps desse perfil, inclusive os recolhidos, e apaga cookies, dados locais dos sites e cache do painel. A operação mantém os ícones, as abas comuns e os outros perfis.
+4. Aguarde a confirmação. Se houver falha, confira o registro do painel desta versão e tente outra vez. Essa ação local não revoga acessos em outros aparelhos. Para revogá-los, use o menu de segurança do serviço.
+
+O componente usa [ClearBrowsingDataAsync do WebView2](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2profile.clearbrowsingdataasync?view=webview2-dotnet-1.0.4129.50) no perfil do painel. As mensagens de controle trazem somente as etapas e o resultado da operação.
 
 Os filtros e as permissões de site configurados na extensão do Chromium não se aplicam automaticamente ao WebView2. Em navegação privativa, o painel fica desabilitado. O conteúdo remoto não recebe acesso à API da extensão. O componente rejeita destinos sem HTTPS e cancela a abertura de protocolos externos. Alguns fluxos de autenticação que dependem de janelas auxiliares podem ter limitações.
 

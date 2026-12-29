@@ -56,7 +56,11 @@ export async function browser(opts = {}) {
       "--disable-component-extensions-with-background-pages",
     ],
     args: [
-      ...flags,
+      ...flags.map((flag) =>
+        opts.extension && flag.startsWith("--load-extension=")
+          ? "--load-extension=" + opts.extension
+          : flag,
+      ),
       ...(opts.headed ? [] : ["--screen-info={1920x1080}"]),
       ...(opts.args || []),
     ],

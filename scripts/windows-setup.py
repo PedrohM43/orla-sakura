@@ -61,6 +61,14 @@ def unpack(archive, expected, folder):
     build = json.loads((app / "BUILD.json").read_text("utf-8"))
     if build["version"] != VERSION or not re.fullmatch(r"\d+\.\d+\.\d+", VERSION):
         raise ValueError("Versão do aplicativo diferente do projeto.")
+    revision = build.get("sourceCommit")
+    if revision is not None:
+        if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+            raise ValueError("Revisão de fontes inválida.")
+        tag = (VERSION + "+" + revision + "\0").encode("utf-16-le")
+        for name in ("Orla.Painel.exe", "Orla.Painel.dll"):
+            if tag not in (app / "painel" / name).read_bytes():
+                raise ValueError("Revisão incorreta em " + name)
     for filename, key in (("Orla.exe", "exeHash"), ("orla-muse.exe", "museHash"),
                           ("orla-update.exe", "updaterHash"), ("runtime/chrome.exe", "engineHash"),
                           ("extension/manifest.json", "manifestHash")):

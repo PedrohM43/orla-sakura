@@ -4,6 +4,9 @@ import type { Box } from "./pane-layout";
 
 type Link = {
   port: chrome.runtime.Port;
+  capable: Promise<boolean>;
+  finish: (ok: boolean) => void;
+  response?: { type: string; finish: (ok: boolean) => void };
   tab?: number;
   id?: string;
   geometry?: string;
@@ -45,6 +48,8 @@ async function profile() {
 function fail(owner: number, reason: string) {
   const transport = links.get(owner);
   links.delete(owner);
+  transport?.finish(false);
+  transport?.response?.finish(false);
   transport?.port.disconnect();
   failure.set(owner, reason);
   refresh(owner);
@@ -59,19 +64,39 @@ async function start(owner: number) {
   // has no HWND. Bind the first message to the focused Orla window.
   if (!(await chrome.windows.get(owner)).focused) return;
   const port = chrome.runtime.connectNative("org.orla.painel");
-  const link: Link = { port, seen: new Set(), reports: new Map() };
+  let finish!: (ok: boolean) => void;
+  const capable = new Promise<boolean>((resolve) => {
+    finish = resolve;
+  });
+  const link: Link = {
+    port,
+    capable,
+    finish,
+    seen: new Set(),
+    reports: new Map(),
+  };
   links.set(owner, link);
   const timeout = setTimeout(() => {
     if (links.get(owner) === link) fail(owner, "engine");
   }, 15000);
   port.onDisconnect.addListener(() => {
     clearTimeout(timeout);
+    link.finish(false);
+    link.response?.finish(false);
     void chrome.runtime.lastError;
     if (links.get(owner) === link) fail(owner, "missing");
   });
   port.onMessage.addListener((msg) => {
     if (links.get(owner) !== link) return;
-    clearTimeout(timeout);
+    if (msg.type === "ready") {
+      clearTimeout(timeout);
+      link.finish(msg.sessionControl === 1);
+      return;
+    }
+    if (link.response && link.response.type === msg.type) {
+      link.response.finish(msg.type === "prepared" || msg.ok === true);
+      return;
+    }
     if (msg.type === "error") {
       fail(owner, msg.code || "engine");
       return;
@@ -174,9 +199,75 @@ export function stopViews(owner: number) {
   const link = links.get(owner);
   links.delete(owner);
   if (link) {
+    link.finish(false);
+    link.response?.finish(false);
     try {
       link.port.postMessage({ op: "close" });
     } catch {}
     link.port.disconnect();
+  }
+}
+
+function sessionCommand(link: Link, op: "prepareClear" | "clearSessions") {
+  return new Promise<boolean>((resolve) => {
+    const finish = (ok: boolean) => {
+      clearTimeout(timer);
+      link.response = undefined;
+      resolve(ok);
+    };
+    const timer = setTimeout(
+      () => finish(false),
+      op === "prepareClear" ? 8000 : 30000,
+    );
+    link.response = {
+      type: op === "prepareClear" ? "prepared" : "sessionsCleared",
+      finish,
+    };
+    try {
+      link.port.postMessage({ op });
+    } catch {
+      finish(false);
+    }
+  });
+}
+
+// Called only from the confirmed extension UI while holding the exclusive
+// lock shared with every placement. All windows use the same WebView2 profile.
+export async function clearPanelSessions(
+  owner: number,
+  closeDrawers: () => Promise<void>,
+) {
+  const error =
+    "Não foi possível confirmar a limpeza. Confira se o painel desta versão está registrado e tente novamente.";
+  let leader: Link | undefined;
+  try {
+    retryView(owner);
+    leader = links.get(owner) ?? (await start(owner));
+  } catch {
+    fail(owner, "missing");
+  }
+  if (!leader) throw Error(error);
+  const current = Array.from(links);
+  const ready = await Promise.all(current.map(([, link]) => link.capable));
+  if (!ready.every(Boolean))
+    throw Error(
+      "Atualize o painel do Orla e confira o registro desta instalação para encerrar as sessões.",
+    );
+  try {
+    await closeDrawers();
+    const closedAll = await Promise.all(
+      current.map(([, link]) => sessionCommand(link, "prepareClear")),
+    );
+    if (
+      !closedAll.every(Boolean) ||
+      links.get(owner) !== leader ||
+      !(await sessionCommand(leader, "clearSessions"))
+    )
+      throw Error(error);
+  } finally {
+    for (const [id, link] of current) {
+      if (links.get(id) === link) stopViews(id);
+      refresh(id);
+    }
   }
 }

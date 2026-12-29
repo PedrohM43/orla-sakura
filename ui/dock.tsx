@@ -73,7 +73,7 @@ import { createPlayer } from "../core/player-view";
 import { change, clampPanelWidth } from "../core/settings";
 import { listenForMuse } from "../core/side-panel";
 import { Toggle, Row, usePrefs, type Props } from "./common";
-import { BarSettings } from "./options";
+import { BarSettings, PanelSessions } from "./options";
 import { AppIcon, Wave } from "./glyphs";
 import { Muse } from "./muse";
 import { Panel } from "./panel";
@@ -639,6 +639,7 @@ function Body({
                 Personalizar o Orla
               </Row>
             )}
+            <PanelSessions />
           </>
         ) : (
           <Panel
@@ -1186,6 +1187,14 @@ export function AppsManager({
         </button>
       </form>
       <h3>Na barra</h3>
+      {chrome.runtime
+        .getManifest()
+        .permissions?.includes("nativeMessaging") && (
+        <p>
+          Retirar um ícone mantém a conta conectada. Para sair, use o menu do
+          app ou encerre as sessões abaixo.
+        </p>
+      )}
       {items.map((item, i) => (
         <div className="app-entry" key={item.id}>
           <span className="dock-sample">
@@ -1214,9 +1223,16 @@ export function AppsManager({
           <button
             className="icon"
             title={"Retirar " + item.name}
-            onClick={() =>
-              void update((list) => list.filter((x) => x.id !== item.id))
-            }
+            onClick={async () => {
+              if (await update((list) => list.filter((x) => x.id !== item.id)))
+                toast(
+                  chrome.runtime
+                    .getManifest()
+                    .permissions?.includes("nativeMessaging")
+                    ? "Ícone retirado. A sessão do app foi mantida."
+                    : "Ícone retirado.",
+                );
+            }}
           >
             <Trash2 />
           </button>
@@ -1240,10 +1256,7 @@ export function AppsManager({
           ))}
         </>
       )}
-      <p>
-        O painel mantém uma sessão por perfil, separada das abas. Para sair da
-        conta, use o menu do próprio site antes de remover o atalho.
-      </p>
+      <PanelSessions />
     </>
   );
 }

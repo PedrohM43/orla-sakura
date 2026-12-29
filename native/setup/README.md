@@ -6,7 +6,7 @@ O [assistente em português](Orla.iss) usa o mesmo conteúdo do ZIP portátil. O
 
 Em um checkout limpo, use Python 3.11 ou posterior e [Inno Setup 7.1](https://jrsoftware.org/inno-setup/downloads). A prévia 0.4.1 foi compilada com Inno Setup 7.1.1 x64. Verifique a assinatura do compilador conforme as [instruções do projeto](https://jrsoftware.org/inno-setup/documentation/topic_technotes.htm).
 
-1. Coloque o ZIP portátil e o `SHA256SUMS.txt` da mesma versão em `release\v0.4.2\`. Confira a procedência de ambos antes de compilar.
+1. Coloque o ZIP portátil e o `SHA256SUMS.txt` da mesma versão em `release\v0.4.3\`. Confira a procedência de ambos antes de compilar.
 2. No PowerShell, execute o comando na raiz do repositório, ajustando o caminho do compilador.
 3. Localize `OrlaSetup.exe` e `OrlaSetup.exe.sha256` na pasta de saída. Para preservar um EXE existente, escolha um diretório novo com `--output`.
 

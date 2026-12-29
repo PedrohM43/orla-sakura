@@ -4,6 +4,23 @@ Os arquivos abaixo formam a entrega de código do Orla. A árvore do Chromium é
 
 ```text
 Orla/
+├── .github/
+│   ├── media/
+│   │   ├── 041-aplicativos.png
+│   │   ├── 041-barra.png
+│   │   ├── 041-divisao.png
+│   │   ├── 041-flutuante.png
+│   │   ├── 041-inicio.png
+│   │   ├── 041-instalador.png
+│   │   ├── 041-luar.png
+│   │   ├── 041-muse.png
+│   │   ├── 041-opcoes.png
+│   │   ├── 041-troca.png
+│   │   └── muse-direto.png
+│   ├── CONTRIBUTING.md
+│   ├── GUIA.md
+│   ├── README.md
+│   └── SECURITY.md
 ├── assets/
 │   ├── luar.png
 │   ├── mark.svg
@@ -66,6 +83,7 @@ Orla/
 │   ├── MUSE.md
 │   ├── PAINEL.md
 │   ├── PLAYER.md
+│   ├── PREVIA-0.4.3.md
 │   ├── RECURSOS.md
 │   ├── RESULTADOS.md
 │   ├── SEGURANCA.md
@@ -88,6 +106,7 @@ Orla/
 │   ├── panel/
 │   │   ├── BrowserChild.cs
 │   │   ├── Orla.Painel.csproj
+│   │   ├── PanelData.cs
 │   │   ├── PanelHost.cs
 │   │   ├── Program.cs
 │   │   ├── org.orla.painel.json
@@ -97,6 +116,7 @@ Orla/
 │   │   ├── Orla.iss
 │   │   └── README.md
 │   └── src/
+│       ├── integrity.rs
 │       ├── main.rs
 │       ├── network.rs
 │       └── profile_extension.rs
@@ -137,6 +157,7 @@ Orla/
 │   ├── release.py
 │   ├── report.css
 │   ├── report.py
+│   ├── revision.mjs
 │   ├── scene.mjs
 │   ├── start.mjs
 │   ├── windows-dev-cert.ps1
@@ -161,6 +182,9 @@ Orla/
 │   ├── folder.ts
 │   └── vault.ts
 ├── tests/
+│   ├── panel/
+│   │   ├── Orla.Check.csproj
+│   │   └── Program.cs
 │   ├── active-audit.py
 │   ├── alias.cc
 │   ├── app-sites.mjs
@@ -256,6 +280,8 @@ Orla/
 │   ├── unit.test.ts
 │   ├── until.mjs
 │   ├── updater.rs
+│   ├── upgrade.mjs
+│   ├── usage.mjs
 │   ├── vault-concurrency.mjs
 │   ├── wasm.mjs
 │   ├── web-pair.mjs
@@ -329,6 +355,21 @@ Orla/
 ## Arquivos por caminho
 
 - [.gitattributes](../.gitattributes)
+- [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)
+- [.github/GUIA.md](../.github/GUIA.md)
+- [.github/media/041-aplicativos.png](../.github/media/041-aplicativos.png)
+- [.github/media/041-barra.png](../.github/media/041-barra.png)
+- [.github/media/041-divisao.png](../.github/media/041-divisao.png)
+- [.github/media/041-flutuante.png](../.github/media/041-flutuante.png)
+- [.github/media/041-inicio.png](../.github/media/041-inicio.png)
+- [.github/media/041-instalador.png](../.github/media/041-instalador.png)
+- [.github/media/041-luar.png](../.github/media/041-luar.png)
+- [.github/media/041-muse.png](../.github/media/041-muse.png)
+- [.github/media/041-opcoes.png](../.github/media/041-opcoes.png)
+- [.github/media/041-troca.png](../.github/media/041-troca.png)
+- [.github/media/muse-direto.png](../.github/media/muse-direto.png)
+- [.github/README.md](../.github/README.md)
+- [.github/SECURITY.md](../.github/SECURITY.md)
 - [.gitignore](../.gitignore)
 - [assets/luar.png](../assets/luar.png)
 - [assets/mark.svg](../assets/mark.svg)
@@ -391,6 +432,7 @@ Orla/
 - [docs/MUSE.md](../docs/MUSE.md)
 - [docs/PAINEL.md](../docs/PAINEL.md)
 - [docs/PLAYER.md](../docs/PLAYER.md)
+- [docs/PREVIA-0.4.3.md](../docs/PREVIA-0.4.3.md)
 - [docs/RECURSOS.md](../docs/RECURSOS.md)
 - [docs/RESULTADOS.md](../docs/RESULTADOS.md)
 - [docs/SEGURANCA.md](../docs/SEGURANCA.md)
@@ -410,11 +452,13 @@ Orla/
 - [native/panel/org.orla.painel.json](../native/panel/org.orla.painel.json)
 - [native/panel/Orla.Painel.csproj](../native/panel/Orla.Painel.csproj)
 - [native/panel/packages.lock.json](../native/panel/packages.lock.json)
+- [native/panel/PanelData.cs](../native/panel/PanelData.cs)
 - [native/panel/PanelHost.cs](../native/panel/PanelHost.cs)
 - [native/panel/Program.cs](../native/panel/Program.cs)
 - [native/setup/ASSINATURA.md](../native/setup/ASSINATURA.md)
 - [native/setup/Orla.iss](../native/setup/Orla.iss)
 - [native/setup/README.md](../native/setup/README.md)
+- [native/src/integrity.rs](../native/src/integrity.rs)
 - [native/src/main.rs](../native/src/main.rs)
 - [native/src/network.rs](../native/src/network.rs)
 - [native/src/profile_extension.rs](../native/src/profile_extension.rs)
@@ -457,6 +501,7 @@ Orla/
 - [scripts/release.py](../scripts/release.py)
 - [scripts/report.css](../scripts/report.css)
 - [scripts/report.py](../scripts/report.py)
+- [scripts/revision.mjs](../scripts/revision.mjs)
 - [scripts/scene.mjs](../scripts/scene.mjs)
 - [scripts/start.mjs](../scripts/start.mjs)
 - [scripts/windows-dev-cert.ps1](../scripts/windows-dev-cert.ps1)
@@ -542,6 +587,8 @@ Orla/
 - [tests/package-inputs.py](../tests/package-inputs.py)
 - [tests/pane-controls.mjs](../tests/pane-controls.mjs)
 - [tests/pane-layout.test.ts](../tests/pane-layout.test.ts)
+- [tests/panel/Orla.Check.csproj](../tests/panel/Orla.Check.csproj)
+- [tests/panel/Program.cs](../tests/panel/Program.cs)
 - [tests/panel-workflow.mjs](../tests/panel-workflow.mjs)
 - [tests/panes.mjs](../tests/panes.mjs)
 - [tests/patchset.py](../tests/patchset.py)
@@ -572,6 +619,8 @@ Orla/
 - [tests/unit.test.ts](../tests/unit.test.ts)
 - [tests/until.mjs](../tests/until.mjs)
 - [tests/updater.rs](../tests/updater.rs)
+- [tests/upgrade.mjs](../tests/upgrade.mjs)
+- [tests/usage.mjs](../tests/usage.mjs)
 - [tests/vault-concurrency.mjs](../tests/vault-concurrency.mjs)
 - [tests/wasm.mjs](../tests/wasm.mjs)
 - [tests/web-pair.mjs](../tests/web-pair.mjs)

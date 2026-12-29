@@ -1,0 +1,182 @@
+// A real profile is never used. Set ORLA_PREVIOUS_EXTENSION to the extension
+// directory of a released ZIP, extracted into a separate test directory.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { pathToFileURL } from "node:url";
+import { chromium } from "playwright-core";
+import { ext, engine, origin, workerURL } from "./browser.mjs";
+import { until } from "./until.mjs";
+
+const previous = process.env.ORLA_PREVIOUS_EXTENSION;
+assert(
+  previous,
+  "Indique a extensão de teste anterior em ORLA_PREVIOUS_EXTENSION.",
+);
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), "orla-upgrade-"));
+const settings = JSON.parse(fs.readFileSync("core/flags.json"));
+const prior = JSON.parse(fs.readFileSync(path.join(previous, "manifest.json")));
+const next = JSON.parse(fs.readFileSync(path.join(ext, "manifest.json")));
+assert.notEqual(prior.version, next.version);
+assert.equal(prior.key, next.key);
+const sample = "https://amostra.orla.test/";
+const results = [];
+const copy = (from, to) =>
+  fs.cpSync(from, to, {
+    recursive: true,
+    filter: (f) => path.basename(f) !== "_metadata",
+  });
+async function phase(root, addon, step, pending) {
+  const args = [
+    ...settings,
+    "--load-extension=" + addon,
+    "--host-resolver-rules=MAP * ~NOTFOUND",
+  ];
+  const browser = await chromium.launchPersistentContext(root, {
+    executablePath: engine,
+    headless: true,
+    chromiumSandbox: true,
+    locale: "pt-BR",
+    ignoreDefaultArgs: [
+      "--disable-extensions",
+      "--disable-component-extensions-with-background-pages",
+    ],
+    args,
+  });
+  try {
+    const page = browser.pages()[0];
+    const testLaunch = step === 1 && pending;
+    if (testLaunch) {
+      await page
+        .goto(pathToFileURL(path.join(addon, "inicio-orla.html")).href)
+        .catch((e) => {
+          if (!String(e).includes("ERR_ABORTED")) throw e;
+        });
+    } else await page.goto("chrome://newtab/");
+    await page.waitForURL(origin + "index.html", { timeout: 20000 });
+    if (!pending || step !== 0)
+      await until(
+        page,
+        async () =>
+          (await chrome.storage.session.get("started")).started &&
+          (await chrome.storage.local.get("policyError")).policyError === "",
+        null,
+        { timeout: 20000 },
+      );
+    await browser.route(sample, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<!doctype html><title>Orla local</title><p>Demonstração</p>",
+      }),
+    );
+    const tab = await browser.newPage();
+    await tab.goto(sample);
+    if (step === 0) {
+      await tab.evaluate(() => {
+        localStorage.setItem("orla-demo", "data");
+        document.cookie = "demo=ok;Max-Age=1800;Secure;Path=/";
+      });
+      await page.evaluate(
+        async ({ sample, pending }) => {
+          const { prefs = {} } = await chrome.storage.local.get("prefs");
+          const clear = {
+            history: false,
+            cache: false,
+            cookies: pending,
+            site: pending,
+          };
+          await chrome.storage.local.set({
+            prefs: {
+              ...prefs,
+              scene: 4,
+              railSide: "right",
+              openSide: "left",
+              clear,
+            },
+            clearPending: clear,
+          });
+          await chrome.bookmarks.create({ title: "Exemplo", url: sample });
+        },
+        { sample, pending },
+      );
+    }
+    const status = await page.evaluate(async (sample) => {
+      const { prefs, cleanupError } = await chrome.storage.local.get([
+        "prefs",
+        "cleanupError",
+      ]);
+      const { profileStarted, started } = await chrome.storage.session.get([
+        "profileStarted",
+        "started",
+      ]);
+      return {
+        version: chrome.runtime.getManifest().version,
+        started: !!started,
+        confirmed: !!profileStarted,
+        policy:
+          (await chrome.privacy.websites.thirdPartyCookiesAllowed.get({}))
+            .value === false,
+        saved:
+          prefs?.railSide === "right" &&
+          prefs?.openSide === "left" &&
+          prefs?.scene === 4,
+        cleanupError: !!cleanupError,
+        bookmark: (await chrome.bookmarks.search({ url: sample })).length === 1,
+      };
+    }, sample);
+    const data = await tab.evaluate(() => ({
+      site: localStorage.getItem("orla-demo") === "data",
+      cookie: document.cookie.includes("demo=ok"),
+    }));
+    const currentWorker = browser
+      .serviceWorkers()
+      .some((w) => w.url() === workerURL);
+    const row = { pending, step, ...status, ...data, currentWorker };
+    console.log(JSON.stringify(row));
+    results.push(row);
+    assert.equal(status.version, step === 0 ? prior.version : next.version);
+    assert(status.saved && status.bookmark && !status.cleanupError);
+    if (step > 0) assert(status.started && status.policy && currentWorker);
+    assert.equal(data.site, !pending || step === 0);
+    assert.equal(data.cookie, !pending || step === 0);
+  } finally {
+    await browser.close();
+  }
+}
+try {
+  for (const pending of [false, true]) {
+    const base = path.join(folder, pending ? "pendente" : "normal");
+    const root = path.join(base, "profile"),
+      addon = path.join(base, "extension");
+    copy(previous, addon);
+    if (pending) {
+      // Emulate an interrupted close without killing any browser process.
+      // The seed worker never handles cleanup. The new code runs unmodified.
+      fs.writeFileSync(
+        path.join(addon, prior.background.service_worker),
+        "// Seed with pending cleanup\n",
+      );
+    }
+    await phase(root, addon, 0, pending);
+    fs.renameSync(addon, path.join(base, "previous"));
+    copy(ext, addon);
+    await phase(root, addon, 1, pending);
+    await phase(root, addon, 2, pending);
+  }
+  fs.mkdirSync("artifacts", { recursive: true });
+  fs.writeFileSync(
+    "artifacts/upgrade.json",
+    JSON.stringify({ ok: true, results }, null, 2),
+  );
+  console.log(
+    "OK: atualização, dados de exemplo, limpeza pendente e segunda abertura",
+  );
+} finally {
+  const here = fs.realpathSync(folder);
+  if (
+    path.dirname(here) === fs.realpathSync(os.tmpdir()) &&
+    /^orla-upgrade-[a-z0-9]{6}$/i.test(path.basename(here))
+  )
+    fs.rmSync(here, { recursive: true, maxRetries: 7, retryDelay: 400 });
+}

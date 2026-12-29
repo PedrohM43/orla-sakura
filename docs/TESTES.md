@@ -2,11 +2,28 @@
 
 Use perfis novos e dados sintéticos. Nunca selecione uma pasta de sincronização real ou envie credenciais pessoais. Execute os comandos da raiz. As verificações do navegador usam Playwright Core contra o executável local. Aponte `ORLA_ENGINE` para o motor específico quando necessário.
 
-## Instagram pelo Facebook · 0.4.2
+## Instagram pelo Facebook · 0.4.3
 
 Depois de compilar, execute `node tests/instagram-login.mjs` para simular as duas origens HTTPS em um perfil temporário. O roteiro verifica o clique na página de entrada, a navegação na mesma aba e a remoção da permissão temporária. Também confere os modos de proteção, a saída do fluxo e o reinício do navegador. O comando `node tests/instagram-login.mjs --real-time` aguarda o prazo completo de cinco minutos.
 
-A suíte de integração inclui o roteiro curto. Os testes locais dispensam contas e não verificam a disponibilidade dos serviços externos. Veja o [escopo da permissão](SEGURANCA.md#instagram-pelo-facebook).
+O roteiro cobre português, inglês, espanhol e francês, duas tentativas simultâneas e o primeiro aviso. O prazo real é medido a partir do instante registrado na permissão. O tempo total inclui o clique e a navegação. A suíte de integração inclui o roteiro curto. Os testes locais dispensam contas e não verificam a disponibilidade dos serviços externos. Veja o [escopo da permissão](SEGURANCA.md#instagram-pelo-facebook).
+
+Use `node tests/instagram-login.mjs --private` em uma execução separada. O roteiro cria um perfil descartável, permite que a extensão de teste observe a política em uma janela anônima vazia e confere as decisões antes, durante e depois do login simulado em uma aba comum. O resultado descreve o perfil que autorizou a extensão na navegação anônima.
+
+## Atualização, sessões e consumo na 0.4.3
+
+Para repetir os testes com uma versão anterior, extraia o ZIP anterior em uma pasta de teste. Aponte `ORLA_PREVIOUS_EXTENSION` para a subpasta `Orla/extension`. Use o mesmo motor em toda a comparação. Para verificar o pacote atual, indique também os caminhos correspondentes em `ORLA_ENGINE` e `ORLA_EXTENSION`.
+
+- `node tests/upgrade.mjs` faz três aberturas em cada um de dois perfis temporários. No primeiro verifica se o favorito, o tema, os lados da barra e os dados de exemplo persistem. No segundo, desativa apenas o worker usado para preparar os dados da versão anterior e simula uma limpeza de cookies e armazenamento interrompida. A versão nova executa o código normal com a página inicial do pacote. O teste confere a limpeza e a reabertura.
+- `node tests/usage.mjs` usa o Python com psutil. Compara uma página, dez sites locais e os mesmos dez com duas páginas em divisão nativa. Alterna a ordem das versões, mede três rodadas sem janela visível, descarta amostras com troca de processos e grava as medianas em `artifacts/usage.json`. A memória é a soma de USS em MiB. A CPU soma o tempo dos processos medidos por intervalo de quatro segundos. 100% representa um núcleo lógico. A amostra curta não mede consumo de longo prazo. A opção `--smoke` só verifica o funcionamento do roteiro.
+- `node tests/dock.mjs` usa um componente simulado para conferir o pedido de confirmação, a navegação por teclado em larguras compactas, o cancelamento, a falha comunicada e a reabertura. O teste do WebView2 real abaixo usa dois perfis temporários e confere os cookies e o armazenamento local de demonstração após a limpeza de um perfil. Acrescentar `--online` ao último comando visita as seis páginas públicas sem fazer login.
+
+```powershell
+npm run build
+dotnet build tests/panel/Orla.Check.csproj -c Release --artifacts-path target/webview-check
+$teste = Get-ChildItem -LiteralPath target/webview-check/bin -Recurse -Filter Orla.Check.dll | Select-Object -First 1
+dotnet $teste.FullName
+```
 
 ## Acesso direto ao Muse no Windows
 

@@ -12,6 +12,7 @@ import { change, settings, validLink, type Settings } from "./settings";
 import { panelKey } from "./side-panel";
 import { surface, topSite, trackFrames, trustedUI } from "./frame";
 import {
+  clearPanelSessions,
   hideView,
   navigateView,
   onPanelEvent,
@@ -41,7 +42,9 @@ const load = async (owner: number): Promise<Workspace> =>
 const save = (owner: number, value: Workspace) =>
   session.set({ [paneKey(owner)]: value });
 const locked = <T>(id: number, fn: () => Promise<T>) =>
-  navigator.locks.request("orla-drawer-" + id, fn);
+  navigator.locks.request("orla-views", { mode: "shared" }, () =>
+    navigator.locks.request("orla-drawer-" + id, fn),
+  );
 const revKey = (id: number) => "view-rev:" + id;
 const browser = (url?: string) => /^https?:\/\//.test(url || "");
 const homepage = (url?: string) =>
@@ -367,6 +370,63 @@ async function run(owner: number, sender: Sender, a: Action) {
   return (await info(owner, sender, ws, p, apps, tabs)).result;
 }
 
+let endingSessions = false;
+async function clearSessions(sender: Sender, wanted?: number) {
+  if (!(await trustedUI(sender)))
+    throw Error("Abra o painel do Orla para continuar.");
+  const owner = sender.tab?.windowId ?? wanted;
+  if (
+    owner === undefined ||
+    !Number.isInteger(owner) ||
+    owner < 0 ||
+    (await chrome.runtime.getPlatformInfo()).os !== "win"
+  )
+    throw Error("Painel indisponível.");
+  if (endingSessions) throw Error("Já há uma limpeza em andamento.");
+  endingSessions = true;
+  try {
+    // An in-flight layout update should not make a confirmed action fail.
+    await navigator.locks.request(
+      "orla-views",
+      { signal: AbortSignal.timeout(5000) },
+      async () => {
+        const win = await chrome.windows.get(owner);
+        if (
+          !win.focused ||
+          win.incognito ||
+          win.type !== "normal" ||
+          (sender.tab &&
+            !(await chrome.tabs.query({ windowId: owner, active: true })).some(
+              (t) => t.id === sender.tab?.id,
+            ))
+        )
+          throw Error("Volte à janela ativa para encerrar as sessões.");
+        await clearPanelSessions(owner, async () => {
+          const wins = await chrome.windows.getAll({ windowTypes: ["normal"] });
+          for (const w of wins) {
+            if (w.id === undefined || w.incognito) continue;
+            const ws = await load(w.id);
+            if (ws.drawer !== "app") continue;
+            setDrawer(ws, null);
+            hideView(w.id);
+            await save(w.id, ws);
+            refresh(w.id);
+          }
+        });
+      },
+    );
+  } catch (error) {
+    if (
+      error instanceof DOMException &&
+      (error.name === "TimeoutError" || error.name === "AbortError")
+    )
+      throw Error("Barra ocupada. Tente novamente em instantes.");
+    throw error;
+  } finally {
+    endingSessions = false;
+  }
+}
+
 async function handle(a: Action, sender: Sender, wanted?: number) {
   const site = topSite(sender);
   if (!site && !(await trustedUI(sender))) return;
@@ -519,6 +579,22 @@ export function trackPanes() {
     void reconnectSites().catch(ignore);
   });
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (
+      msg?.cmd === "orla-clear-panel-sessions" &&
+      sender.id === chrome.runtime.id
+    ) {
+      clearSessions(sender, msg.owner)
+        .then(() => reply({ ok: true }))
+        .catch((e: unknown) =>
+          reply({
+            error:
+              e instanceof Error
+                ? e.message
+                : "Não foi possível encerrar as sessões.",
+          }),
+        );
+      return true;
+    }
     if (
       msg?.cmd !== "orla-pane" ||
       sender.id !== chrome.runtime.id ||

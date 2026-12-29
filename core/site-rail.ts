@@ -79,7 +79,7 @@ function install() {
     last = "";
     insets.stop();
   }
-  function message(text: string) {
+  function message(text: string, duration = 3300) {
     if (!shadow) return;
     clearTimeout(messageTimer);
     shadow.querySelector(".notice")?.remove();
@@ -87,7 +87,7 @@ function install() {
     node.setAttribute("role", "status");
     node.textContent = text;
     shadow.append(node);
-    messageTimer = window.setTimeout(() => node.remove(), 3300);
+    messageTimer = window.setTimeout(() => node.remove(), duration);
   }
 
   let state: RailState | undefined;
@@ -525,6 +525,25 @@ function install() {
   scope.__orlaSiteRail = { alive: () => !!chrome.runtime?.id, refresh: update };
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (sender.id !== chrome.runtime.id) return;
+    if (
+      msg?.cmd === "orla-login-notice" &&
+      !sender.tab &&
+      ["https://www.instagram.com", "https://www.facebook.com"].includes(
+        location.origin,
+      )
+    ) {
+      // A fast document can finish loading before the rail is mounted.
+      const show = () => {
+        message(
+          "Orla · Durante o login, Instagram e Facebook podem reconhecer sua sessão nas outras abas deste perfil. A permissão dura até 5 minutos.",
+          8500,
+        );
+        reply({ shown: !!shadow });
+      };
+      if (shadow) show();
+      else window.setTimeout(show, 300);
+      return true;
+    }
     if (msg?.cmd === "orla-player-surface") {
       reply({
         available: !!document.documentElement && !document.fullscreenElement,

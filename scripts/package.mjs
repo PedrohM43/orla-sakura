@@ -4,10 +4,14 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { sourceCommit, verifyPanel } from "./revision.mjs";
 process.chdir(fileURLToPath(new URL("..", import.meta.url)));
 const win = process.platform === "win32",
   mac = process.platform === "darwin";
 const exe = win ? ".exe" : "";
+const version = JSON.parse(fs.readFileSync("package.json")).version;
+const commit = sourceCommit();
+if (win) verifyPanel("target/panel-win", version, commit);
 let runtime = win
   ? "chrome.exe"
   : mac
@@ -261,7 +265,8 @@ fs.writeFileSync(
     {
       // A fourth extension component refreshes the unpacked worker without
       // changing the three-component browser/installer release.
-      version: JSON.parse(fs.readFileSync("package.json")).version,
+      version,
+      sourceCommit: commit,
       engine: source
         ? "Chromium + Orla"
         : system

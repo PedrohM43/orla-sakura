@@ -14,7 +14,7 @@
 
 <p align="center"><em>Sakura ao entardecer</em> &nbsp; · &nbsp; <a href="media/041-luar.png">Ver o tema Luar</a></p>
 
-**Novidade da 0.4.2** · Corrigimos o retorno à tela de entrada do Instagram ao usar **Entrar com o Facebook** em uma aba comum. No modo **Padrão**, o Orla permite que os dois sites reconheçam a sessão por alguns instantes. A permissão termina automaticamente e o bloqueio geral de cookies de terceiros continua ativo. [Como funciona e quais são os limites](../docs/SEGURANCA.md#instagram-pelo-facebook).
+**Em preparação · 0.4.3** — Agora você pode encerrar as sessões dos apps da barra no Windows sem sair das abas comuns. O login do Instagram pelo Facebook reconhece mais variações do botão e respeita o mesmo limite de cinco minutos quando duas abas entram juntas. O iniciador confere os arquivos da interface antes de abrir o perfil. [Ver a lista de mudanças](../docs/PREVIA-0.4.3.md).
 
 O **Orla Sakura** é um navegador em português para **Windows e Linux**, baseado no Chromium 159. A interface combina paisagens de anime com uma barra lateral que acompanha a navegação. Você escolhe onde ficam os aplicativos, quais páginas aparecem juntas e quanto espaço sobra para ler.
 

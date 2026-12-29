@@ -1,14 +1,14 @@
 # Orla Sakura
 
-[Apresentação e capturas do navegador](https://github.com/PedrohM43/orla-sakura#readme) · [Primeiros passos](https://github.com/PedrohM43/orla-sakura/blob/main/.github/GUIA.md) · [Recursos de cada edição](docs/RECURSOS.md)
+[Apresentação e capturas do navegador](https://github.com/PedrohM43/orla-sakura#readme) · [Primeiros passos](https://github.com/PedrohM43/orla-sakura/blob/v0.4.2/.github/GUIA.md) · [Recursos de cada edição](docs/RECURSOS.md)
 
-Navegador de desktop experimental com interface em português, arte de anime, barra de aplicativos, painel do Muse, perfis separados, filtro de rede, leitura e cofre local. A versão 0.4.2 serve para avaliação com dados de teste. Ainda não passou por auditoria independente e não tem canal público de atualização. Não armazene credenciais reais nela.
+Navegador de desktop experimental com interface em português, arte de anime, barra de aplicativos, painel do Muse, perfis separados, filtro de rede, leitura e cofre local. A versão 0.4.3 serve para avaliação com dados de teste. Ainda não passou por auditoria independente e não tem canal público de atualização. Não armazene credenciais reais nela.
 
-[Baixar a prévia 0.4.2](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Guia do player](docs/PLAYER.md) · [Painel integrado no Windows](docs/PAINEL.md) · [Verificações](docs/TESTES.md)
+[Baixar a prévia já publicada 0.4.2](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Guia do player](docs/PLAYER.md) · [Painel integrado no Windows](docs/PAINEL.md) · [Verificações](docs/TESTES.md)
 
-**Novidade da 0.4.2** · Corrigimos o retorno à tela de entrada do Instagram ao usar **Entrar com o Facebook** em uma aba comum. No modo **Padrão**, o Orla permite que os dois sites reconheçam a sessão por alguns instantes. A permissão termina automaticamente e o bloqueio geral de cookies de terceiros continua ativo. [Como funciona e quais são os limites](docs/SEGURANCA.md#instagram-pelo-facebook).
+**Em preparação · 0.4.3** — Agora você pode encerrar as sessões dos apps da barra no Windows sem sair das abas comuns. O login do Instagram pelo Facebook reconhece mais variações do botão e respeita o mesmo limite de cinco minutos quando duas abas entram juntas. O iniciador confere os arquivos da interface antes de abrir o perfil. [Ver a lista de mudanças](docs/PREVIA-0.4.3.md).
 
-No Windows x64, use o [instalador](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/OrlaSetup.exe) ou extraia o [ZIP portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Windows-x64.zip) inteiro e abra `Orla\Orla.exe`. [Confira o download e veja as opções de instalação](https://github.com/PedrohM43/orla-sakura/blob/main/.github/GUIA.md#conferir-o-download). O assistente oferece o registro do painel. No ZIP, o [registro do painel de apps](docs/PAINEL.md#ativar-e-remover-no-windows) é manual. O painel usa .NET Desktop Runtime 8 x64 e WebView2. No Linux, use abas comuns para os sites e a divisão de páginas.
+Para a prévia publicada 0.4.2 no Windows x64, use o [instalador](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/OrlaSetup.exe) ou extraia o [ZIP portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Windows-x64.zip) inteiro e abra `Orla\Orla.exe`. [Confira o download e veja as opções de instalação](https://github.com/PedrohM43/orla-sakura/blob/v0.4.2/.github/GUIA.md#conferir-o-download). O assistente oferece o registro do painel. No ZIP, o [registro do painel de apps](docs/PAINEL.md#ativar-e-remover-no-windows) é manual. O painel usa .NET Desktop Runtime 8 x64 e WebView2. No Linux, use abas comuns para os sites e a divisão de páginas.
 
 ## Arquitetura
 
@@ -82,7 +82,7 @@ Clique com o botão direito em um vídeo em reprodução e escolha **Enviar para
 5. Abra os dois sites em abas comuns da mesma janela. Em **Dividir páginas**, escolha a segunda aba. Na lista de **Meu espaço**, escolha qual página fica fixa, troque a outra por uma aba disponível, inverta os lados ou selecione **Desfazer divisão**. A dupla precisa estar no mesmo grupo, com a mesma condição de fixação. Os apps da barra continuam fora da fileira de abas.
 6. Na barra, use ↑ e ↓ para percorrer os ícones, Home e End para ir às pontas e Enter para ativar. Use **Alt+Shift+O** para abrir o painel de abas nativo do Chromium.
 
-O painel web desta prévia usa o WebView2 do Windows e uma sessão por perfil, separada das abas comuns. Os sites podem pedir login novamente. Retirar o ícone mantém a sessão. Para sair da conta, use o menu do próprio serviço. A limpeza de dados do Chromium não apaga os dados do WebView2. Consulte [instalação, dados e remoção](docs/PAINEL.md).
+O painel web desta prévia usa o WebView2 do Windows e uma sessão por perfil, separada das abas comuns. Os sites podem pedir login novamente. Retirar o ícone mantém a sessão. Para sair da conta, use o menu do próprio serviço. A limpeza de dados do Chromium não apaga os dados do WebView2. Consulte [instalação, dados e remoção](docs/PAINEL.md). A partir da 0.4.3, use **Configurações da barra → Sessões do painel → Encerrar sessões do painel** para apagar os dados locais dos apps deste perfil. Salve os rascunhos antes de confirmar.
 
 As páginas internas e os sites que limitam extensões podem restringir a barra compacta. A barra não aparece na navegação privativa. Os [testes locais da versão 0.4.2](docs/TESTES.md) incluem o player, a divisão de páginas e o posicionamento do painel no Windows. A compatibilidade com cada serviço externo depende do próprio site.
 

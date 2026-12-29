@@ -26,6 +26,7 @@ import {
   PanelRight,
   Columns2,
   Layers,
+  LogOut,
   Sun,
   Moon,
 } from "lucide-react";
@@ -72,6 +73,22 @@ export function Privacy({ p, toast, show }: Props) {
         value={p.fingerprint}
         set={(fingerprint) => change({ fingerprint })}
       />
+      {p.mode === "standard" && (
+        <details className="login-info">
+          <summary>Login do Instagram pelo Facebook</summary>
+          <p>
+            Ao escolher o Facebook no Instagram, esses dois sites podem
+            reconhecer sua sessão nas abas deste perfil por até cinco minutos.
+            Janelas anônimas também podem herdar a permissão. Cada tentativa
+            termina ao sair do fluxo ou até seis segundos após o retorno.
+          </p>
+          <p>
+            O prazo é compartilhado. Novas tentativas não o renovam. A suspensão
+            do computador pode atrasar a remoção. Os modos Rigoroso e Agressivo
+            desativam essa permissão.
+          </p>
+        </details>
+      )}
       <Toggle
         label="Domínios perigosos"
         sub="Lista local HaGeZi TIF Mini. Vale também nas exceções do bloqueador de anúncios."
@@ -103,6 +120,119 @@ export function Privacy({ p, toast, show }: Props) {
       <h3>Bloquear domínios</h3>
       <DomainList p={p} field="blocked" toast={toast} />
     </>
+  );
+}
+export function PanelSessions() {
+  const [phase, setPhase] = useState<
+    "idle" | "confirm" | "busy" | "done" | "failed"
+  >("idle");
+  const [failure, setFailure] = useState("");
+  const trigger = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const busy = phase === "busy";
+  const confirming = phase === "confirm";
+  useEffect(() => {
+    if (confirming) cancel.current?.focus();
+  }, [confirming]);
+  if (
+    !chrome.runtime.getManifest().permissions?.includes("nativeMessaging") ||
+    chrome.extension.inIncognitoContext
+  )
+    return null;
+  const reset = () => {
+    setPhase("idle");
+    requestAnimationFrame(() => trigger.current?.focus());
+  };
+  async function endSessions() {
+    if (!confirming) return;
+    setPhase("busy");
+    try {
+      const win = await chrome.windows.getCurrent();
+      const result = await chrome.runtime.sendMessage({
+        cmd: "orla-clear-panel-sessions",
+        owner: win.id,
+      });
+      if (result?.ok !== true) {
+        setFailure(
+          result?.error || "O painel não confirmou a limpeza. Tente novamente.",
+        );
+        setPhase("failed");
+      } else setPhase("done");
+    } catch {
+      setFailure(
+        "Sem conexão com o painel. Confira a instalação e tente novamente.",
+      );
+      setPhase("failed");
+    }
+    requestAnimationFrame(() => trigger.current?.focus());
+  }
+  return (
+    <section
+      className="panel-sessions"
+      aria-label="Sessões dos aplicativos"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && confirming) {
+          e.preventDefault();
+          e.stopPropagation();
+          reset();
+        }
+      }}
+    >
+      <h3>Sessões do painel</h3>
+      <p>
+        Remover um ícone ou limpar os dados das abas mantém o app conectado.
+        Para sair de uma só conta, use o menu do app.
+      </p>
+      {confirming ? (
+        <div
+          className="session-confirm"
+          role="group"
+          aria-label="Confirmar saída de todos os apps"
+        >
+          <strong>Encerrar todas as sessões locais?</strong>
+          <p>
+            Os apps da barra serão fechados em todas as janelas deste perfil. O
+            Orla apagará cookies, dados locais e cache do painel. Salve seus
+            rascunhos antes de continuar.
+          </p>
+          <p>As abas comuns, os ícones e os outros perfis serão preservados.</p>
+          <div className="session-actions">
+            <button type="button" ref={cancel} onClick={reset}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="end-sessions"
+              onClick={(e) => {
+                if (e.isTrusted) void endSessions();
+              }}
+            >
+              Encerrar todas
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="row"
+          disabled={busy}
+          ref={trigger}
+          onClick={() => setPhase("confirm")}
+        >
+          <LogOut size={18} />{" "}
+          {busy ? "Encerrando sessões…" : "Encerrar sessões do painel"}
+        </button>
+      )}
+      <div role="status" aria-live="polite">
+        {phase === "done" && (
+          <p>
+            Dados locais do painel apagados. Os apps poderão pedir um novo
+            login.
+          </p>
+        )}
+        {phase === "failed" && <p className="session-error">{failure}</p>}
+      </div>
+    </section>
   );
 }
 export function Clear({ p, toast }: Props) {
@@ -147,6 +277,7 @@ export function Clear({ p, toast }: Props) {
       >
         Limpar seleção agora
       </button>
+      <PanelSessions />
     </>
   );
 }

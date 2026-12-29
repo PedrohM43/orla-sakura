@@ -4,18 +4,12 @@ O Orla Sakura Dev usa um certificado autoassinado para testar a cadeia de compil
 
 A versão original e a Dev têm atalhos e pastas de instalação distintos. Os dados dos perfis continuam em `%LOCALAPPDATA%\Orla`. Feche uma cópia antes de abrir a outra. Só uma pasta pode ter o painel registrado por vez.
 
-## Conferir a edição Dev 0.4.2
+## Conferir a edição Dev
 
-Baixe [SHA256SUMS-Dev.txt](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/SHA256SUMS-Dev.txt) junto com o instalador ou o ZIP Dev. Confira o arquivo correspondente seguindo o [guia de verificação](https://github.com/PedrohM43/orla-sakura/blob/main/.github/GUIA.md#conferir-o-download). A impressão SHA-256 do certificado continua a mesma. Cada versão tem suas próprias somas dos arquivos.
+No pacote da versão 0.4.3, use o SHA256SUMS.txt ao lado dos arquivos Dev. O índice geral e a lista SHA256SUMS-Dev.txt devem concordar. Na [prévia pública 0.4.2](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2), use [a lista da edição Dev](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/SHA256SUMS-Dev.txt). Confira a [orientação para o download](../../.github/GUIA.md#conferir-o-download) antes de abrir os pacotes.
 
-## Histórico de verificação da prévia 0.4.1
+## Conferir o arquivo e o certificado
 
-| Pacote | Conteúdo | SHA-256 |
-| --- | --- | --- |
-| [OrlaSetup-Dev.exe](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/OrlaSetup-Dev.exe) | Instalador e desinstalador assinados | `5d31644302c2ef8832f5b0ab555713384029fbf5086db9f691ecf1a2dcece031` |
-| [Orla-Windows-x64-Dev.zip](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/Orla-Windows-x64-Dev.zip) | Portátil com cinco arquivos próprios assinados | `c42c86a517267d2ded0a44b0471b5bfc8eb41c9474362abc07b00cbb8cbde43b` |
-
-Use o [arquivo de somas](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.1/SHA256SUMS-Dev.txt) ou os valores acima para conferir o pacote antes de abri-lo. O ZIP tem um hash externo. As assinaturas estão nos executáveis e na biblioteca do painel dentro do ZIP.
 
 O certificado desta prévia identifica **Orla Sakura - Desenvolvimento** e expira em **28 de dezembro de 2027 às 17h44 UTC**. A chave privada é não exportável e fica no repositório pessoal do usuário que gerou o pacote. Nenhuma chave privada acompanha os downloads. Não instale o certificado nas listas de confiança para eliminar avisos.
 
@@ -26,7 +20,9 @@ $exe = '.\OrlaSetup-Dev.exe'
 $arquivo = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
 $assinatura = Get-AuthenticodeSignature -LiteralPath $exe
 $certificado = $assinatura.SignerCertificate
-$arquivo -eq '5d31644302c2ef8832f5b0ab555713384029fbf5086db9f691ecf1a2dcece031'
+$entrada = @(Get-Content -LiteralPath .\SHA256SUMS-Dev.txt | Where-Object { $_ -match '^[0-9a-f]{64}  OrlaSetup-Dev\.exe$' })
+if ($entrada.Count -ne 1) { throw 'Lista de somas incompleta ou ambígua.' }
+$arquivo -eq $entrada[0].Substring(0,64)
 $certificado.GetCertHashString([Security.Cryptography.HashAlgorithmName]::SHA256) -eq $esperada
 $assinatura.StatusMessage
 ```
@@ -40,10 +36,10 @@ Use Python 3.12 e a biblioteca [LIEF](https://lief.re/doc/latest/tutorials/13_pe
 ```powershell
 python -m pip install --only-binary=:all: lief==1.0.0
 $esperada = 'D17A577BA402D8F30EC4DAE9F1EE264E9F137DCAE5AB217F06D39E8F3EDEB28B'
-python tests/windows-signatures.py .\release\v0.4.1\dev --dev-certificate $esperada
+python tests/windows-signatures.py .\release\v0.4.3\dev --dev-certificate $esperada
 ```
 
-Acrescente `--original .\release\v0.4.1\Orla-Windows-x64.zip` para conferir cada entrada frente ao ZIP portátil original. Nesta edição, os dois pacotes têm os mesmos 162 arquivos. Foram preservados 156, incluindo Chromium, WebView2, a interface, os guias e as licenças. Os cinco binários próprios receberam assinatura e o inventário `BUILD.json` foi atualizado.
+Acrescente `--original .\release\v0.4.3\Orla-Windows-x64.zip` para conferir cada entrada frente ao ZIP portátil original.
 
 ## Gerar os próximos pacotes
 
@@ -51,11 +47,13 @@ Use o checkout do Orla que inclui os scripts de assinatura, o PowerShell 7.2 ou 
 
 1. Prepare o ZIP original e o seu `SHA256SUMS.txt` em `release\v<VERSÃO>\`. A versão deve bater com o projeto e o inventário. Confira o SHA-256 do ZIP em uma fonte independente.
 2. Para criar a primeira identidade de teste, execute uma vez `./scripts/windows-dev-cert.ps1 -Create`. O comando reutiliza a identidade válida da conta. Se já houver uma identidade, use apenas `./scripts/windows-dev-cert.ps1` para consultá-la.
-3. Substitua os caminhos das ferramentas e o hash do ZIP no exemplo abaixo. O exemplo usa o pacote original 0.4.1. Use um diretório de saída novo em cada geração.
+3. Ajuste os caminhos das ferramentas e confirme a procedência da lista de somas da versão 0.4.3. Use um diretório de saída novo em cada geração.
 
 ```powershell
 $identidade = ./scripts/windows-dev-cert.ps1 | ConvertFrom-Json
-$hashZip = '7a4786341f046346a3f3341293f8cab23b7ee67870f6797d2d843982aaebb437'
+$entrada = @(Get-Content -LiteralPath .\release\v0.4.3\SHA256SUMS.txt | Where-Object { $_ -match '^[0-9a-f]{64}  Orla-Windows-x64\.zip$' })
+if ($entrada.Count -ne 1) { throw 'Lista de somas incompleta ou ambígua.' }
+$hashZip = $entrada[0].Substring(0,64)
 python scripts/windows-setup.py `
   --iscc 'C:\Ferramentas\Inno Setup 7\ISCC.exe' `
   --signtool 'C:\Ferramentas\Windows SDK\x64\signtool.exe' `

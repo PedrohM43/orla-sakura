@@ -13,6 +13,29 @@ from distributions import checked_resolver_hosts
 
 
 class Privacy(unittest.TestCase):
+    def test_complete_release_index(self):
+        names = ('OrlaSetup.exe','Orla-Windows-x64.zip','Orla-Linux-x64.tar.gz',
+                 'Orla-Linux-fork-x64.tar.gz','Orla-fontes.zip','Orla-evidencias.zip',
+                 'OrlaSetup-Dev.exe','Orla-Windows-x64-Dev.zip')
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            for name in (*names,'private.zip','SHA256SUMS-Dev.txt'):
+                (root/name).write_bytes(name.encode())
+            distribute.release_hashes(root)
+            index=root/'SHA256SUMS.txt'
+            lines=index.read_text('ascii').splitlines()
+            self.assertEqual(lines,[distribute.sha256(root/n)+'  '+n for n in names])
+            distribute.release_hashes(root)
+            self.assertEqual(index.read_text('ascii').splitlines(),lines)
+
+    def test_no_browsing_details_in_new_reports(self):
+        summary = {'cleared':True,'preserved':True,'sites':[]}
+        distribute.check_report('webview-check.json',json.dumps(summary).encode())
+        for name in ('webview-check','usage','upgrade'):
+            with self.assertRaises(ValueError):
+                distribute.check_report(name+'.json',json.dumps(
+                    {**summary,'url':'https://unrelated.test/profile'}).encode())
+
     def test_limited_resolver_names(self):
         def verify(hosts, windows=False, active=False):
             return checked_resolver_hosts({"hosts": hosts}, windows=windows, local_page=active)

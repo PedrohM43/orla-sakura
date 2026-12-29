@@ -30,7 +30,7 @@ if (
         .trim()
         .replace(/\s+/g, " ");
       if (
-        /^(?:entrar com o|continuar com o|log in with|continue with) facebook$/i.test(
+        /^(?:(?:entrar|continuar) com(?: o)?|log in with|continue with|iniciar sesión con|continuar con|se connecter avec|continuer avec) facebook$/i.test(
           label,
         )
       )

@@ -2,11 +2,13 @@
 
 [Voltar à apresentação](README.md) · [Baixar a versão de avaliação](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Solução de problemas](#se-algo-não-abrir)
 
-Use páginas públicas e dados de demonstração nesta versão. Se já instalou o Orla, escolha o que quer experimentar.
+Os links de download deste guia apontam para a prévia pública **0.4.2**. As novidades indicadas como **0.4.3** pertencem à próxima prévia. Use páginas públicas e dados de demonstração ao avaliar o navegador.
 
 [Barra e apps](#barra-de-aplicativos) · [Orla Player](#assistir-enquanto-navega) · [Tela dividida](#tela-dividida) · [Muse](#muse) · [Temas e perfis](#temas-e-perfis) · [Atalhos](#atalhos)
 
 ## Conferir o download
+
+Na 0.4.3, o mesmo índice `SHA256SUMS.txt` reúne instaladores, portáteis, pacotes Dev, fontes e evidências. Use sempre a lista que acompanha sua versão.
 
 Baixe o pacote e seu arquivo de verificação na mesma pasta. Execute o comando correspondente antes de abrir o pacote.
 
@@ -75,6 +77,8 @@ Se o Chromium perguntar **“Você quis modificar esta página?”**, confira a 
 
 O painel de sites do Windows mantém uma sessão própria em cada perfil. Sair de uma conta em uma aba comum pode deixar a sessão do painel aberta. Para encerrar essa sessão, use o comando de sair dentro do app antes de remover o atalho. No Linux, acesse esses sites pelas abas e use a [tela dividida](#tela-dividida).
 
+**A partir da 0.4.3** — Salve seus rascunhos e abra **Configurações da barra → Sessões do painel → Encerrar sessões do painel**. Confira o aviso e clique em **Encerrar todas**. O Orla fecha os apps de todas as janelas desse perfil e apaga cookies, dados dos sites e cache do painel. As abas e os demais perfis continuam com seus próprios dados. Para desistir, use **Cancelar** ou pressione Esc.
+
 ## Assistir enquanto navega
 
 Na prévia 0.4.2, abra um vídeo em uma aba da mesma janela da página que quer ler. Clique com o botão direito na imagem e escolha **Enviar para o Orla Player**. A engrenagem oferece as opções **Minimalista**, **Abas** e **Capítulos**. Para mudar de canto, escolha **Flutuar** e arraste o vídeo. **Encaixar** devolve o vídeo à barra. Mantenha a aba de origem aberta. Veja o [guia do player](../docs/PLAYER.md).
@@ -92,6 +96,8 @@ Em **Meu espaço**, escolha qual página manter fixa e clique em outra aba para 
 ## Instagram em uma aba comum
 
 No modo **Padrão**, abra o Instagram e clique em **Entrar com o Facebook**. Depois do retorno, o Orla encerra sozinho a permissão temporária entre os dois sites. Outras abas do perfil e janelas anônimas que herdarem a regra podem compartilhar essa permissão durante o acesso. O painel lateral mantém uma sessão separada. [Entenda o prazo e os modos de proteção](../docs/SEGURANCA.md#instagram-pelo-facebook).
+
+Na 0.4.3, a primeira permissão mostra um aviso quando a barra está disponível. Se você tentar entrar em duas abas, elas compartilham o prazo da primeira. Fechar uma preserva a tentativa da outra. O modo Rigoroso ou Agressivo encerra a permissão. No teste com a extensão autorizada na navegação anônima, a janela privada também herdou a regra durante a tentativa.
 
 ## Muse
 
@@ -144,4 +150,4 @@ Use **Personalizar → Atalhos, gestos e CSS** para ajustar os comandos locais. 
 | O Linux informa que a sandbox falhou | Mantenha a sandbox ativa e confira as [dependências do sistema](../docs/BUILD.md). |
 | O guia offline não encontra as imagens | Extraia o pacote inteiro antes de abrir `COMECE-AQUI.html`. |
 
-[Manual completo](../README.md) · [Recursos por edição](../docs/RECURSOS.md) · [Testes de 0.4.2](../docs/TESTES.md) · [Histórico de 0.1.0](../docs/RESULTADOS.md) · [Como relatar um problema](CONTRIBUTING.md)
+[Manual completo](../README.md) · [Recursos por edição](../docs/RECURSOS.md) · [Roteiros de teste](../docs/TESTES.md) · [Histórico de 0.1.0](../docs/RESULTADOS.md) · [Como relatar um problema](CONTRIBUTING.md)

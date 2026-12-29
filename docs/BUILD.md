@@ -2,13 +2,23 @@
 
 Todas as linhas abaixo partem da raiz do repositório, salvo indicação contrária. Os arquivos de bloqueio fixam as dependências. Isso não atesta que duas compilações independentes gerem arquivos binários idênticos.
 
-## Painel integrado no Windows 0.4.2
+## Painel integrado no Windows 0.4.3
 
 Use o SDK .NET 8 ou superior com suporte ao Windows Desktop e mantenha o runtime de desktop 8 x64 e o WebView2 Runtime instalados. O comando `npm run build` publica `native/panel/Orla.Painel.csproj` em `target/panel-win` com as dependências de `packages.lock.json`. O empacotador leva os arquivos para `painel` e inclui seus hashes em `BUILD.json`. A instalação por usuário é separada da compilação. Veja [como ativar e remover o painel](PAINEL.md).
 
 O iniciador do Windows usa o documento local `extension/inicio-orla.html` quando o perfil inicia em uma nova aba. O documento não precisa de rede nem de APIs privilegiadas. A extensão substitui o conteúdo da mesma aba ao ficar disponível. O iniciador preserva a restauração de sessão e listas personalizadas de URLs.
 
-Na versão 0.4.2, o perfil Pessoal usa a pasta `extension` da instalação. Quando você abre Trabalho ou Estudo, o iniciador prepara uma cópia própria da interface em `%LOCALAPPDATA%\Orla\<perfil>\OrlaUI\extension`. Assim cada processo mantém o próprio índice de regras em `_metadata`. A chave da extensão é a mesma. A lista de arquivos e os hashes vêm de `BUILD.json`. Arquivos inalterados são reutilizados. Na prévia para Windows, cada perfil adicional usou aproximadamente 42 MiB para a interface e 8 MiB para o índice, além dos dados de navegação.
+Na versão 0.4.3, o perfil Pessoal usa a pasta `extension` da instalação. Quando você abre Trabalho ou Estudo, o iniciador prepara uma cópia própria da interface em `%LOCALAPPDATA%\Orla\<perfil>\OrlaUI\extension`. Assim cada processo mantém o próprio índice de regras em `_metadata`. A chave da extensão é a mesma. A lista de arquivos e os hashes vêm de `BUILD.json`. Arquivos inalterados são reutilizados. Na prévia para Windows, cada perfil adicional usou aproximadamente 42 MiB para a interface e 8 MiB para o índice, além dos dados de navegação.
+
+### Revisão e integridade da prévia
+
+Faça o commit antes da compilação. O recibo BUILD.json tem campos distintos para a revisão do motor e para o commit do Orla (sourceCommit). No Windows, o empacotador confere a revisão gravada pelo .NET no EXE e na DLL do painel. O gerador do instalador repete a conferência do pacote com commit declarado. Em uma cópia extraída das fontes, use ORLA_SOURCE_REVISION somente se já verificou a correspondência com o commit completo de 40 dígitos hexadecimais. A variável precisa ser a mesma ao compilar e empacotar. Sem comprovação, deixe o campo nulo.
+
+O iniciador exige o recibo e verifica o conteúdo da pasta extension antes de abrir o perfil. O índice _metadata gerado pelo Chromium fica de fora. Para corrigir uma divergência, repare a instalação ou extraia o pacote completo em uma nova pasta. Essa conferência identifica uma instalação inconsistente. A autenticidade da distribuição ainda depende da procedência dos arquivos.
+
+No Linux, o iniciador recusa execução como administrador. Use uma conta comum em sessão gráfica. Caso o motor encerre logo após iniciar, confira no terminal o diagnóstico do Chromium, as bibliotecas e o suporte ao sandbox na distribuição. Mantenha o isolamento habilitado.
+
+Depois de reunir os oito arquivos finais na pasta da versão, execute `python scripts/distribute.py --hashes --hashes-dir release/v0.4.3`. Confira o índice antes da publicação. Uma pasta incompleta gera uma lista parcial.
 
 ## Atualizar a barra em um perfil existente
 

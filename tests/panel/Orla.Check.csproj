@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../native/panel/PanelData.cs" Link="PanelData.cs" />
+    <Reference Include="Microsoft.Web.WebView2.Core">
+      <HintPath>../../target/panel-win/Microsoft.Web.WebView2.Core.dll</HintPath>
+    </Reference>
+    <None Include="../../target/panel-win/WebView2Loader.dll" Link="WebView2Loader.dll" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+</Project>

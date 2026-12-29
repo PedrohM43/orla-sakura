@@ -266,6 +266,85 @@ try {
   pass(
     "O texto digitado no Muse não é enviado nem armazenado nas preferências",
   );
+  if (
+    await p.evaluate(() =>
+      chrome.runtime.getManifest().permissions.includes("nativeMessaging"),
+    )
+  ) {
+    await rail("Configurações da barra").click();
+    const clear = button("Encerrar sessões do painel");
+    const end = button("Encerrar todas");
+    assert(!(await log()).some((m) => m.op === "clearSessions"));
+    await clear.click();
+    await button("Cancelar").click();
+    const size = p.viewportSize();
+    for (const width of [1000, 750]) {
+      await p.setViewportSize({ width, height: Math.round(width * 0.58) });
+      await clear.focus();
+      await p.keyboard.press("Enter");
+      await p
+        .locator(".session-confirm button:focus")
+        .waitFor({ timeout: 5000 });
+      assert(
+        await button("Cancelar").evaluate(
+          (el) => el === document.activeElement,
+        ),
+      );
+      await p.keyboard.press("Tab");
+      assert(
+        await end.evaluate(
+          (el) =>
+            el === document.activeElement &&
+            el.getBoundingClientRect().right <= innerWidth &&
+            el.getBoundingClientRect().bottom <= innerHeight &&
+            el.scrollWidth <= el.clientWidth,
+        ),
+      );
+      await p.keyboard.press("Escape");
+      await p.locator(".panel-sessions .row:focus").waitFor({ timeout: 5000 });
+    }
+    await p.setViewportSize(size);
+    assert(!(await log()).some((m) => m.op === "prepareClear"));
+    await p.evaluate(async () =>
+      chrome.storage.session.set({ testPanelClearError: true }),
+    );
+    await clear.click();
+    await end.click();
+    await p.locator(".session-error").waitFor();
+    await p.evaluate(async () =>
+      chrome.storage.session.remove("testPanelClearError"),
+    );
+    await clear.click();
+    await p
+      .locator(".session-confirm")
+      .evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await p
+      .locator(".orla-toast")
+      .first()
+      .waitFor({ state: "hidden", timeout: 5000 });
+    await p.screenshot({
+      path: "artifacts/sessoes.png",
+      animations: "disabled",
+    });
+    await end.click();
+    await p.getByText(/Dados locais do painel apagados/).waitFor();
+    const ops = (await log())
+      .filter((m) => ["prepareClear", "clearSessions"].includes(m.op))
+      .map((m) => m.op);
+    assert.deepEqual(ops, [
+      "prepareClear",
+      "clearSessions",
+      "prepareClear",
+      "clearSessions",
+    ]);
+    assert.deepEqual(await snapshot(), initial);
+    await button("Recolher painel").click();
+    await show("Muse", "muse", "https://muse.ai/");
+    await dismiss();
+    pass(
+      "O painel exige confirmação, mostra falhas e reabre sem criar abas após a limpeza",
+    );
+  }
   report.ok = true;
 } finally {
   await close();

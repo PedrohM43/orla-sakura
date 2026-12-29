@@ -25,13 +25,13 @@ O objetivo é reduzir rastreamento entre sites, exposição de dados e acesso in
 
 ### Instagram pelo Facebook
 
-No modo **Padrão**, o Orla reconhece o botão de login em português ou inglês na página inicial ou de entrada do Instagram. Somente um clique real na página principal de uma aba comum seguido, em até 15 segundos, pelo acesso a `https://www.facebook.com/oidc/` na mesma aba inicia a exceção. Abrir um dos sites por conta própria não a ativa.
+No modo **Padrão**, o Orla reconhece o botão de login em português, inglês, espanhol ou francês na página inicial ou de entrada do Instagram. Somente um clique real na página principal de uma aba comum seguido, em até 15 segundos, pelo acesso a `https://www.facebook.com/oidc/` na mesma aba inicia a exceção. Abrir um dos sites por conta própria não a ativa.
 
 O bloqueio geral continua ligado. A exceção permite cookies de terceiros apenas entre `www.instagram.com` e `www.facebook.com`, nos dois sentidos, por HTTPS na porta 443. Enquanto ela estiver ativa, os sites podem reconhecer a sessão entre si em outras abas do perfil. Janelas anônimas podem herdar a regra. A barra lateral mantém a própria sessão.
 
-O limite é de cinco minutos. Ao voltar ao Instagram, o prazo cai para no máximo seis segundos para concluir as primeiras solicitações. Fechar a aba, ir para outro site ou escolher **Rigoroso** ou **Agressivo** encerra a exceção. Suspender o computador pode atrasar a remoção. O Orla verifica o prazo ao retomar o processamento e remove as regras pendentes ao reiniciar.
+O prazo máximo de cinco minutos começa com a primeira tentativa. Cada aba precisa do próprio clique e redirecionamento. Uma segunda tentativa aproveita apenas o prazo restante. Ao retornar ao Instagram, a própria aba mantém no máximo seis segundos para concluir as primeiras solicitações. Fechar uma aba ou navegar para outro site encerra a participação dela. A permissão termina quando nenhuma tentativa permanece ativa ou quando você muda para **Rigoroso** ou **Agressivo**. A suspensão do computador pode atrasar a remoção. O Orla confere o prazo ao retomar o processamento e remove regras pendentes ao reiniciar. Se a remoção falhar, programa outra tentativa para cerca de 30 segundos depois.
 
-O recurso não lê credenciais nem valores de cookies. Guarda apenas o número da aba e o prazo na memória da sessão e um sinal local de limpeza pendente. A remoção da regra preserva os dados dos sites. O teste local em `node tests/instagram-login.mjs` simula o fluxo sem uma conta. A opção `--real-time` mede os cinco minutos completos.
+O Orla não lê credenciais nem valores dos cookies nesse fluxo. Mantém os números das abas e seus prazos na memória da sessão. Registra localmente se há limpeza pendente e se a barra já conseguiu exibir o aviso de primeira utilização. Remover a regra preserva os dados dos sites. A [documentação do Chromium sobre armazenamento de extensões](https://developer.chrome.com/docs/extensions/reference/api/storage#storage_areas) descreve o ciclo de vida dos dados temporários.
 
 ### Controles de execução
 

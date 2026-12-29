@@ -4,6 +4,8 @@ node_modules/
 target/
 native/panel/obj/
 native/panel/bin/
+tests/panel/obj/
+tests/panel/bin/
 release/
 artifacts/
 *.log

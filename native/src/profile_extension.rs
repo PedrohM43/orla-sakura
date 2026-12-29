@@ -2,6 +2,7 @@
 //! Two separate profile processes must not rewrite the same _metadata folder.
 //! Keep the original location for Pessoal. Give each other profile a stable,
 //! private extension path, retaining the packaged key and extension ID.
+use crate::integrity::valid_path;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
@@ -29,18 +30,6 @@ fn checked_directory(dir: &Path) -> io::Result<()> {
         }
         Err(e) => Err(e),
     }
-}
-fn valid_path(name: &str) -> bool {
-    name.split('/').all(|part| {
-        !part.is_empty()
-            && part != "."
-            && part != ".."
-            && part != "_metadata"
-            && !part.ends_with('.')
-            && part
-                .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'-' | b'_'))
-    })
 }
 fn install(src: &Path, dest: &Path, hash: &str) -> io::Result<()> {
     match fs::symlink_metadata(dest) {
@@ -76,10 +65,6 @@ fn install(src: &Path, dest: &Path, hash: &str) -> io::Result<()> {
 }
 pub fn prepare(root: &Path, user: &Path) -> io::Result<PathBuf> {
     let src = root.join("extension");
-    // Development builds without a release receipt have no trusted file list.
-    if !root.join("BUILD.json").try_exists()? {
-        return Ok(src);
-    }
     let receipt: Value = serde_json::from_slice(&fs::read(root.join("BUILD.json"))?)?;
     let files = receipt["extensionFiles"].as_object().ok_or_else(invalid)?;
     let manifest = files

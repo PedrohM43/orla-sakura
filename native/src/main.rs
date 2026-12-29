@@ -1,5 +1,6 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 // Deliberately accepts no arbitrary Chromium switches or executable names.
+mod integrity;
 #[cfg(windows)]
 mod network;
 #[cfg(windows)]
@@ -52,6 +53,18 @@ fn data_home() -> io::Result<PathBuf> {
     }
 }
 fn run() -> io::Result<()> {
+    #[cfg(target_os = "linux")]
+    {
+        unsafe extern "C" {
+            fn geteuid() -> u32;
+        }
+        // SAFETY: geteuid takes no arguments and only reads process identity.
+        if unsafe { geteuid() } == 0 {
+            return Err(io::Error::other(
+                "Abra o Orla com uma conta comum do Linux, sem sudo. O isolamento do Chromium precisa estar ativo.",
+            ));
+        }
+    }
     let exe = env::current_exe()?;
     let bootstrap = exe
         .parent()
@@ -84,6 +97,7 @@ fn run() -> io::Result<()> {
             "Instalação incompleta ou caminho com vírgula. Extraia a pasta inteira.",
         ));
     }
+    integrity::verify(root)?;
     let arg = env::args().nth(1).unwrap_or_else(|| "pessoal".into());
     #[cfg(windows)]
     if arg == "--preparar-rede" {
@@ -134,7 +148,7 @@ fn run() -> io::Result<()> {
     // During startup the engine can navigate before --load-extension has
     // finished. Use one ordinary local document and let the ready extension
     // replace it. Never request a privileged URL from the command line.
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
         let mode = fs::read(default.join("Preferences"))
             .ok()
@@ -148,7 +162,18 @@ fn run() -> io::Result<()> {
             cmd.arg(landing);
         }
     }
+    #[cfg(not(target_os = "linux"))]
     cmd.spawn()?;
+    #[cfg(target_os = "linux")]
+    {
+        let mut child = cmd.spawn()?;
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        if child.try_wait()?.is_some_and(|status| !status.success()) {
+            return Err(io::Error::other(
+                "O Chromium encerrou ao iniciar. Confira a mensagem acima, a sessão gráfica, as bibliotecas e o suporte ao sandbox da distribuição.",
+            ));
+        }
+    }
     // Disabled in builds without a pinned release channel. Never block startup
     // or pass profile information to the verifier.
     if channel.is_some() {
