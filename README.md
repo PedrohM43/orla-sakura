@@ -2,7 +2,9 @@
 
 [Apresentação e capturas do navegador](https://github.com/PedrohM43/orla-sakura#readme) · [Primeiros passos](https://github.com/PedrohM43/orla-sakura/blob/v0.4.2/.github/GUIA.md) · [Recursos de cada edição](docs/RECURSOS.md)
 
-Navegador de desktop experimental com interface em português, arte de anime, barra de aplicativos, painel do Muse, perfis separados, filtro de rede, leitura e cofre local. A versão 0.4.3 serve para avaliação com dados de teste. Ainda não passou por auditoria independente e não tem canal público de atualização. Não armazene credenciais reais nela.
+Navegador de desktop experimental com interface em português, arte de anime, barra de aplicativos, painel do Muse, perfis separados, filtro de rede, leitura e cofre local. O projeto ainda não tem canal público de atualização. Use dados de demonstração nas prévias publicadas.
+
+> **Distribuição da 0.4.3 suspensa.** Durante os testes, o Microsoft Defender sinalizou o iniciador dessa versão no Windows. Não execute nem restaure as cópias sinalizadas. [Veja o estado da verificação](docs/PREVIA-0.4.3.md#estado-da-verificação).
 
 [Baixar a prévia já publicada 0.4.2](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Guia do player](docs/PLAYER.md) · [Painel integrado no Windows](docs/PAINEL.md) · [Verificações](docs/TESTES.md)
 

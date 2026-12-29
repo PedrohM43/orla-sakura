@@ -1,6 +1,12 @@
 # Orla Sakura 0.4.3
 
-Esta prévia para avaliação concentra as mudanças no uso diário dos perfis, no painel do Windows e na instalação. Use dados de demonstração. A distribuição ainda depende de atualizações manuais e não tem assinatura de confiança pública.
+## Estado da verificação
+
+**Distribuição suspensa em 29 de dezembro de 2026.** O Microsoft Defender sinalizou o arquivo `Orla.exe` do Windows como `Trojan:Win32/Bearfoos.A!ml` durante os testes da revisão `68b432e`. A causa permanece em análise. Não instale, execute ou restaure as cópias sinalizadas. Mantenha a proteção ativa. Os pacotes 0.4.3 não foram publicados.
+
+O registro de compilação e a reconstrução anterior ao alerta indicam o SHA-256 `1c797f473996be2633da14a3118a27dc63d5031f734423955cd27039b91ffd3a` para o iniciador dessa revisão. A correspondência mostra que a compilação pôde ser reproduzida naquele ambiente. Ela não resolve a classificação do antivírus. O iniciador publicado na 0.4.2 tem outro hash.
+
+Antes de retomar a distribuição, é preciso esclarecer a detecção e repetir com proteção ativa a verificação do pacote, os testes de instalação, reparo e remoção e a integração completa no Windows. As duas edições Linux passaram nos 21 cenários de integração de cada edição. A publicação delas também está suspensa.
 
 ## O que muda para quem navega
 
@@ -12,7 +18,7 @@ Esta prévia para avaliação concentra as mudanças no uso diário dos perfis, 
 
 **Conferência da instalação.** O iniciador compara a interface com a lista de arquivos de cada pacote. Se a instalação estiver incompleta, misturada ou alterada, feche o navegador e repare a instalação ou extraia todo o pacote em outra pasta. Preserve seus perfis.
 
-## Antes de trocar de versão
+## Para uma futura atualização liberada
 
 - Feche o Orla. No portátil, use uma pasta nova. No Windows, confira o registro do painel se mudou de pasta. Consulte o [guia do painel](PAINEL.md).
 - O instalado e o portátil compartilham os dados dos perfis do mesmo sistema. No Windows ficam em `%LOCALAPPDATA%\Orla`. No Linux ficam em `~/.config/orla`. Use perfis distintos para comparar versões.

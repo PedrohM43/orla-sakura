@@ -2,7 +2,7 @@
 
 [Voltar à apresentação](README.md) · [Baixar a versão de avaliação](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Solução de problemas](#se-algo-não-abrir)
 
-Os links de download deste guia apontam para a prévia pública **0.4.2**. As novidades indicadas como **0.4.3** pertencem à próxima prévia. Use páginas públicas e dados de demonstração ao avaliar o navegador.
+Os links de download deste guia apontam para a prévia pública **0.4.2**. Use páginas públicas e dados de demonstração ao avaliar o navegador. A [distribuição da 0.4.3 está suspensa](../docs/PREVIA-0.4.3.md#estado-da-verificação) após um alerta do Microsoft Defender no Windows.
 
 [Barra e apps](#barra-de-aplicativos) · [Orla Player](#assistir-enquanto-navega) · [Tela dividida](#tela-dividida) · [Muse](#muse) · [Temas e perfis](#temas-e-perfis) · [Atalhos](#atalhos)
 

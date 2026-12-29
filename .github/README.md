@@ -14,7 +14,7 @@
 
 <p align="center"><em>Sakura ao entardecer</em> &nbsp; · &nbsp; <a href="media/041-luar.png">Ver o tema Luar</a></p>
 
-**Em preparação · 0.4.3** — Agora você pode encerrar as sessões dos apps da barra no Windows sem sair das abas comuns. O login do Instagram pelo Facebook reconhece mais variações do botão e respeita o mesmo limite de cinco minutos quando duas abas entram juntas. O iniciador confere os arquivos da interface antes de abrir o perfil. [Ver a lista de mudanças](../docs/PREVIA-0.4.3.md).
+> **Distribuição da 0.4.3 suspensa.** O Microsoft Defender sinalizou o iniciador de teste do Windows. Não execute nem restaure as cópias sinalizadas. Os links de download desta página são da versão 0.4.2. [Veja o estado da verificação e as mudanças em desenvolvimento](../docs/PREVIA-0.4.3.md).
 
 O **Orla Sakura** é um navegador em português para **Windows e Linux**, baseado no Chromium 159. A interface combina paisagens de anime com uma barra lateral que acompanha a navegação. Você escolhe onde ficam os aplicativos, quais páginas aparecem juntas e quanto espaço sobra para ler.
 
