@@ -2,9 +2,13 @@
 
 ## Estado da verificação
 
-**Distribuição suspensa em 29 de dezembro de 2026.** O Microsoft Defender sinalizou o arquivo `Orla.exe` do Windows como `Trojan:Win32/Bearfoos.A!ml` durante os testes da revisão `68b432e`. A causa permanece em análise. Não instale, execute ou restaure as cópias sinalizadas. Mantenha a proteção ativa. Os pacotes 0.4.3 não foram publicados.
+**Distribuição suspensa em 29 de dezembro de 2026.** O Microsoft Defender sinalizou o arquivo `Orla.exe` do Windows como `Trojan:Win32/Bearfoos.A!ml` durante os testes da revisão `68b432e`. Não instale, execute ou restaure as cópias sinalizadas. Mantenha a proteção ativa. Os pacotes 0.4.3 não foram publicados.
+
+**Hipótese em análise pelo projeto — possível falso positivo.** Na consulta local de 29 de dezembro às 05h18 UTC, o Defender mantinha a classificação original, com três ocorrências tratadas e a ameaça inativa. Ainda não há confirmação de falso positivo nem evidência de que a falta de assinatura pública tenha causado o alerta.
 
 O registro de compilação e a reconstrução anterior ao alerta indicam o SHA-256 `1c797f473996be2633da14a3118a27dc63d5031f734423955cd27039b91ffd3a` para o iniciador dessa revisão. A correspondência mostra que a compilação pôde ser reproduzida naquele ambiente. Ela não resolve a classificação do antivírus. O iniciador publicado na 0.4.2 tem outro hash.
+
+Na comparação com a 0.4.2, oito dos onze arquivos locais listados pelo compilador permaneceram iguais. Revimos os três restantes sem executar o iniciador. No Windows, [o novo módulo](../native/src/integrity.rs) verifica os arquivos da interface, [a inicialização](../native/src/main.rs) chama essa conferência antes de preparar o perfil e [o código dos perfis adicionais](../native/src/profile_extension.rs) passa a exigir o inventário do pacote. Essa revisão das fontes não explica a detecção. A procedência das ferramentas e o ambiente de compilação ainda precisam de avaliação independente.
 
 Antes de retomar a distribuição, é preciso esclarecer a detecção e repetir com proteção ativa a verificação do pacote, os testes de instalação, reparo e remoção e a integração completa no Windows. As duas edições Linux passaram nos 21 cenários de integração de cada edição. A publicação delas também está suspensa.
 
