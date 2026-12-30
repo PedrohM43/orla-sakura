@@ -304,6 +304,8 @@ const run = async () => {
   await cdp.send("Browser.setDownloadBehavior", { behavior: "default" });
   p = await ctx.newPage();
   await p.goto(base);
+  await p.bringToFront();
+  await p.waitForFunction(() => !document.hidden);
   const raw = await p.evaluate(async () => {
     const canvas = document.createElement("canvas");
     canvas.width = 640;
@@ -319,8 +321,17 @@ const run = async () => {
       recorder.onstop = resolve;
       recorder.onerror = reject;
     });
-    recorder.start();
-    for (let i = 0; i < 19; i++) {
+    // A cold encoder may deliver its first frame after the original 19
+    // draws. Keep painting until it emits a chunk, with a finite deadline.
+    const track = stream.getVideoTracks()[0];
+    recorder.start(250);
+    const deadline = performance.now() + 6500;
+    for (
+      let i = 0;
+      i < 19 ||
+      (!chunks.some((c) => c.size > 500) && performance.now() < deadline);
+      i++
+    ) {
       const sky = g.createLinearGradient(0, 0, 0, 360);
       sky.addColorStop(0, "#464b9a");
       sky.addColorStop(0.55, "#f88b9e");
@@ -349,6 +360,7 @@ const run = async () => {
         g.lineTo(640, 360);
         g.fill();
       }
+      track.requestFrame();
       await new Promise((r) => setTimeout(r, 60));
     }
     recorder.stop();
