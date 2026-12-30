@@ -2,6 +2,7 @@
 //! Unknown modifiers invalidate the entire line; dropping them can widen a block.
 use flate2::read::GzDecoder;
 use serde_json::{Value as V, json};
+mod cosmetic;
 use std::{
     collections::{BTreeMap, BTreeSet},
     env, fs,
@@ -29,7 +30,7 @@ fn resource(s: &str) -> Option<&'static str> {
         "stylesheet" | "css" => "stylesheet",
         "subdocument" | "frame" => "sub_frame",
         "font" => "font",
-        "ping" => "ping",
+        "ping" | "beacon" => "ping",
         "websocket" => "websocket",
         "other" => "other",
         "object" => "object",
@@ -56,6 +57,9 @@ fn parse(line: &str) -> Option<V> {
         || (pat.starts_with('/') && pat.ends_with('/'))
         || pat == "*"
         || pat.starts_with("||*")
+        || pat.contains('\\')
+        || pat.starts_with("|||")
+        || pat.ends_with("||")
         || pat.trim_matches('|').contains('|')
     {
         return None;
@@ -63,14 +67,25 @@ fn parse(line: &str) -> Option<V> {
     let mut cond = json!({"urlFilter":pat});
     let mut yes = BTreeSet::new();
     let mut no = BTreeSet::new();
+    let mut priority = if allow { 20 } else { 10 };
     for opt in flags.split(',').filter(|x| !x.is_empty()) {
         match opt {
-            "third-party" | "3p" => cond["domainType"] = json!("thirdParty"),
-            "~third-party" | "1p" => cond["domainType"] = json!("firstParty"),
+            "third-party" | "3p" | "~1p" if cond.get("domainType").is_none() => {
+                cond["domainType"] = json!("thirdParty")
+            }
+            "~third-party" | "1p" | "~3p" if cond.get("domainType").is_none() => {
+                cond["domainType"] = json!("firstParty")
+            }
+            "important" if !allow => priority = 22,
             "match-case" => cond["isUrlFilterCaseSensitive"] = json!(true),
-            _ if opt.starts_with("domain=") => {
+            _ if opt.starts_with("domain=") || opt.starts_with("from=") => {
+                if cond.get("initiatorDomains").is_some()
+                    || cond.get("excludedInitiatorDomains").is_some()
+                {
+                    return None;
+                }
                 let (mut inc, mut exc) = (BTreeSet::new(), BTreeSet::new());
-                for d in opt[7..].split('|') {
+                for d in opt.split_once('=')?.1.split('|') {
                     let addr = d.strip_prefix('~').unwrap_or(d);
                     if !domain(addr) {
                         return None;
@@ -107,7 +122,7 @@ fn parse(line: &str) -> Option<V> {
         cond["excludedResourceTypes"] = json!(no);
     }
     Some(
-        json!({"priority":if allow{20}else{10},"action":{"type":if allow{"allow"}else{"block"}},"condition":cond}),
+        json!({"priority":priority,"action":{"type":if allow{"allow"}else{"block"}},"condition":cond}),
     )
 }
 // Group only complete DNS anchors with identical modifiers. Chromium's
@@ -129,19 +144,45 @@ fn conditional_domain(rule: &V) -> Option<&str> {
     }
     Some(name)
 }
+fn disabled_lines(text: &str) -> BTreeSet<String> {
+    text.lines()
+        .filter_map(|s| {
+            if s.starts_with(['!', '[']) || s.contains('#') {
+                return None;
+            }
+            let (pat, options) = s.trim().split_once('$')?;
+            if !options.split(',').any(|s| s == "badfilter") {
+                return None;
+            }
+            let retained = options
+                .split(',')
+                .filter(|s| *s != "badfilter")
+                .collect::<Vec<_>>()
+                .join(",");
+            Some(if retained.is_empty() {
+                pat.to_string()
+            } else {
+                format!("{pat}${retained}")
+            })
+        })
+        .collect()
+}
 fn compile(text: &str) -> (Vec<V>, usize, usize) {
     let mut rules = vec![];
     let mut hosts = BTreeSet::new();
     let mut conditional: BTreeMap<String, (V, BTreeSet<String>)> = BTreeMap::new();
     let mut skipped = 0;
     let mut seen = BTreeSet::new();
+    let disabled = disabled_lines(text);
     for l in text.lines().map(str::trim) {
-        if l.is_empty() || l.starts_with(['!', '[']) || !seen.insert(l) {
+        if l.is_empty() || l.starts_with(['!', '[']) || !seen.insert(l) || disabled.contains(l) {
             continue;
         }
         if let Some(d) = l
             .strip_prefix("||")
-            .and_then(|s| s.strip_suffix('^'))
+            // Retain just the subresource part of an exact $all host.
+            // Do not inherit document or popup blocking from ad lists.
+            .and_then(|s| s.strip_suffix('^').or_else(|| s.strip_suffix("^$all")))
             .filter(|x| domain(x))
         {
             hosts.insert(d);
@@ -222,16 +263,96 @@ fn threat_rules(text: &str) -> (Vec<V>, usize) {
       .collect();
     (rules, names.len())
 }
+// Resolve only simple conditions that describe the local filtering engine.
+// Unknown predicates (including compound expressions) skip both branches.
+// Scriptlets, replacement resources and remote includes are not executed.
+fn static_lines(text: &str) -> String {
+    let mut result = String::new();
+    let mut stack = Vec::new();
+    let mut active = true;
+    for row in text.lines().map(str::trim) {
+        if let Some(expr) = row.strip_prefix("!#if") {
+            let expr = expr.trim();
+            let (name, negated) = expr.strip_prefix('!').map_or((expr, false), |t| (t, true));
+            let known = match name {
+                "env_chromium" => Some(true),
+                "env_mobile" | "env_safari" | "env_firefox" | "cap_html_filtering"
+                | "cap_ipaddress" => Some(false),
+                _ => None,
+            }
+            .map(|b| b != negated);
+            stack.push((active, known));
+            active = active && known == Some(true);
+        } else if row == "!#else" {
+            if let Some((parent, condition)) = stack.last_mut() {
+                active = *parent && condition.take() == Some(false);
+            }
+        } else if row.starts_with("!#elif") || row.starts_with("!#else ") {
+            if let Some((_, condition)) = stack.last_mut() {
+                *condition = None;
+                active = false;
+            }
+        } else if row.starts_with("!#endif") {
+            if let Some((parent, _)) = stack.pop() {
+                active = parent;
+            }
+        } else if active && !row.starts_with("!#") && row.len() <= 16384 {
+            result.push_str(row);
+            result.push('\n');
+        }
+    }
+    result
+}
+fn read_list(name: &str) -> String {
+    let mut text = String::new();
+    GzDecoder::new(fs::File::open(format!("shields/lists/{name}.txt.gz")).unwrap())
+        .take(16 * 1024 * 1024)
+        .read_to_string(&mut text)
+        .unwrap();
+    assert!(text.len() < 16 * 1024 * 1024);
+    static_lines(&text)
+}
+// Separate exact cross-list cancellations before domain batching. These
+// originals are enabled only if the user turns uAssets off and still uses
+// their source list. Personal, built-in and threat rules are independent.
+fn separate_fixes(source: &str, fixes: &BTreeSet<String>) -> (String, String) {
+    let own = disabled_lines(source);
+    let mut active = String::new();
+    let mut standalone = String::new();
+    for row in source.lines() {
+        let out = if fixes.contains(row) && !own.contains(row) {
+            &mut standalone
+        } else {
+            &mut active
+        };
+        out.push_str(row);
+        out.push('\n');
+    }
+    (active, standalone)
+}
 fn main() {
     let dir = env::args_os().nth(1).expect("orla-filter OUT_DIR");
     let out = Path::new(&dir);
     fs::create_dir_all(out).unwrap();
     let mut summary = json!({});
-    for name in ["ads", "privacy", "threat"] {
-        let mut text = String::new();
-        GzDecoder::new(fs::File::open(format!("shields/lists/{name}.txt.gz")).unwrap())
-            .read_to_string(&mut text)
-            .unwrap();
+    let mut selectors = json!({});
+    let mut allows = json!({});
+    let mut total = 0;
+    let fixes = disabled_lines(&read_list("community"));
+    for name in [
+        "ads",
+        "privacy",
+        "threat",
+        "portuguese",
+        "community",
+        "regional",
+        "servers",
+    ] {
+        let text = read_list(name);
+        let (text, standalone) = match name {
+            "community" | "threat" => (text, String::new()),
+            _ => separate_fixes(&text, &fixes),
+        };
         let (rules, domains, skipped) = if name == "threat" {
             let (r, n) = threat_rules(&text);
             (
@@ -245,7 +366,52 @@ fn main() {
         } else {
             compile(&text)
         };
-        summary[name] = json!({"rules":rules.len(),"hosts":domains,"skipped":skipped,"version":text.lines().find(|s|s.starts_with("! Version:"))});
+        let version = text.lines().find(|s| s.starts_with("! Version:"));
+        let updated = text
+            .lines()
+            .find_map(|row| {
+                row.strip_prefix("! TimeUpdated: ")
+                    .or_else(|| row.strip_prefix("!Last modified:"))
+                    .map(str::trim)
+            })
+            .or(version);
+        summary[name] = json!({"rules":rules.len(),"hosts":domains,"skipped":skipped,"version":version,"updated":updated});
+        if !standalone.is_empty() {
+            let (regular, n, _) = compile(&standalone);
+            if !regular.is_empty() {
+                let id = format!("{name}_standalone");
+                total += regular.len();
+                let exceptions: Vec<_> = regular
+                    .iter()
+                    .filter(|r| r["action"]["type"] == "allow")
+                    .map(|r| &r["id"])
+                    .collect();
+                allows[&id] = json!(exceptions);
+                summary[name]["standalone"] =
+                    json!({"rules":regular.len(),"hosts":n,"exceptions":exceptions.len()});
+                fs::write(
+                    out.join(format!("{id}.json")),
+                    serde_json::to_vec(&regular).unwrap(),
+                )
+                .unwrap();
+            }
+        }
+        total += rules.len();
+        let allow: Vec<_> = rules
+            .iter()
+            .filter(|r| r["action"]["type"] == "allow")
+            .map(|r| &r["id"])
+            .collect();
+        allows[name] = json!(allow);
+        summary[name]["exceptions"] = json!(allow.len());
+        if name != "threat" && name != "servers" {
+            let (index, count, dropped) = cosmetic::index(&text);
+            summary[name]["visual"] = json!(count);
+            summary[name]["visualSkipped"] = json!(dropped);
+            summary[name]["generic"] = json!(index["generic"].as_array().unwrap().len());
+            summary[name]["sites"] = json!(index["sites"].as_object().unwrap().len());
+            selectors[name] = index;
+        }
         if name == "ads" {
             let (css, count) = cosmetics(&text);
             summary[name]["cosmetic"] = json!(count);
@@ -257,6 +423,13 @@ fn main() {
         )
         .unwrap();
     }
+    assert!(total <= 29950, "Exceeded static DNR budget");
+    fs::write(
+        out.join("visual.json"),
+        serde_json::to_vec(&selectors).unwrap(),
+    )
+    .unwrap();
+    fs::write(out.join("allow.json"), serde_json::to_vec(&allows).unwrap()).unwrap();
     println!("{summary}");
     fs::write(
         out.join("summary.json"),
@@ -268,6 +441,53 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn community_can_cancel_a_specific_site_exception_and_a_domain_block() {
+        let input = "@@||ad.example^$script\n@@||ad.example^$image\n||ad2.example^\n||ad3.example^";
+        let fixes = disabled_lines(
+            "@@||ad.example^$script,badfilter\n||ad2.example^$badfilter\n! ||ad3.example^$badfilter",
+        );
+        let (active, standalone) = separate_fixes(input, &fixes);
+        assert_eq!(active, "@@||ad.example^$image\n||ad3.example^\n");
+        assert_eq!(standalone, "@@||ad.example^$script\n||ad2.example^\n");
+        assert_eq!(compile(&standalone).0.len(), 2);
+    }
+    #[test]
+    fn all_hosts_do_not_change_top_level_navigations() {
+        let (rules, hosts, _) =
+            compile("||ads.example^$all\n||invalid.example^$all,unknown\n@@||exclude.example^$all");
+        assert_eq!(hosts, 1);
+        assert_eq!(rules.len(), 1);
+        assert_eq!(
+            rules[0]["condition"],
+            json!({"requestDomains":["ads.example"]})
+        );
+    }
+    #[test]
+    fn additional_filters_keep_their_scope() {
+        let body = static_lines(
+            "!#if env_a\n||a.test^\n!#else\n||b.test^\n!#endif\n||c.test^$from=blog.test|~id.blog.test,1p,xhr,important\n||x.test^\n||x.test^$badfilter",
+        );
+        let (rules, _, _) = compile(&body);
+        assert_eq!(rules.len(), 1);
+        assert_eq!(rules[0]["priority"], 22);
+        assert_eq!(
+            rules[0]["condition"]["initiatorDomains"],
+            json!(["blog.test"])
+        );
+        assert_eq!(
+            rules[0]["condition"]["excludedInitiatorDomains"],
+            json!(["id.blog.test"])
+        );
+        assert_eq!(rules[0]["condition"]["domainType"], "firstParty");
+        assert!(parse("||bad.test^$domain=a.test,from=b.test").is_none());
+        assert!(parse("@@||bad.test^$important").is_none());
+    }
+    #[test]
+    fn only_known_platform_branches_are_used() {
+        let text = "!#if cap_html_filtering\nhtml\n!#else\nplain\n!#if env_chromium\nchromium\n!#else\nother\n!#endif\n!#endif\n!#if !env_mobile\ndesktop\n!#endif\n!#if env_chromium && unknown\nx\n!#else\ny\n!#endif\n!#include remote.txt\nend";
+        assert_eq!(static_lines(text), "plain\nchromium\ndesktop\nend\n");
+    }
     #[test]
     fn threat_feed_cannot_inject_rules() {
         let (rules, count) = threat_rules(

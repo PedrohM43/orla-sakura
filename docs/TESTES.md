@@ -2,6 +2,19 @@
 
 Use perfis novos e dados sintéticos. Nunca selecione uma pasta de sincronização real ou envie credenciais pessoais. Execute os comandos da raiz. As verificações do navegador usam Playwright Core contra o executável local. Aponte `ORLA_ENGINE` para o motor específico quando necessário.
 
+## Escudo e guias anônimas · prévia 0.4.3.11
+
+Use `python tests/ublock-package.py` para reconstruir o componente em uma pasta temporária só com os arquivos incluídos na distribuição. O teste compara os inventários de fontes para Windows e Linux e confere se a verificação detecta uma alteração sem sobrescrever o arquivo. Quando `ORLA_UBLOCK` está definido, também compara cada arquivo com a instalação indicada.
+
+Antes de conceder acesso anônimo, confira a primeira abertura e a reabertura no mesmo perfil descartável com `node tests/shield-boot.mjs`. O roteiro verifica o estado do motor, as regras de reserva e os erros nos dois componentes. No Windows, rode também `python tests/windows-shield-boot.py` com `ORLA_ENGINE`, `ORLA_EXTENSION` e `ORLA_UBLOCK` apontando para o Chromium e os componentes. Esse teste abre a interface em uma área de trabalho isolada, sem porta de depuração ou opções de automação. Ele confere se os dois componentes continuam carregados pelo iniciador com o modo de desenvolvedor desligado e as permissões de guias anônimas intactas.
+
+Compile o projeto e use um Chromium compatível com o Manifest V2 da edição completa. Se os componentes estiverem fora de `dist` e `dist/ublock`, defina `ORLA_EXTENSION` e `ORLA_UBLOCK`. Os testes abaixo criam perfis descartáveis, permitem o acesso nas telas do navegador de teste e bloqueiam a resolução de endereços externos. Não utilizam contas nem o perfil pessoal.
+
+- `node tests/ublock.mjs` verifica inicialização sem abrir o Escudo, atalho das permissões, controle negativo com o bloqueio desligado, três pedidos de publicidade, um recurso legítimo, ocultação visual, exceção por domínio, contadores, quatro comandos avançados e retorno às listas locais.
+- `node tests/ublock-filters.mjs` edita filtros no painel completo. Confere o resultado das requisições em cada janela, fecha as anônimas e abre outra sessão.
+- `node tests/private.mjs` verifica página inicial, barra, player, filtragem inicial e dinâmica, divisão de páginas, proteção de formulário, histórico, permissões temporárias e encerramento da sessão anônima. Repita com `--fallback` para o cenário em que apenas o Orla recebeu a permissão.
+- No Windows, `dotnet run --project tests/panel/Orla.Check.csproj --configuration Release` usa o WebView2 e dados de demonstração para verificar a separação de cookies e armazenamento local entre controladores comuns e privados. Requer as bibliotecas do painel em `target/panel-win`.
+
 ## Instagram pelo Facebook · 0.4.3
 
 Depois de compilar, execute `node tests/instagram-login.mjs` para simular as duas origens HTTPS em um perfil temporário. O roteiro verifica o clique na página de entrada, a navegação na mesma aba e a remoção da permissão temporária. Também confere os modos de proteção, a saída do fluxo e o reinício do navegador. O comando `node tests/instagram-login.mjs --real-time` aguarda o prazo completo de cinco minutos.
@@ -9,6 +22,19 @@ Depois de compilar, execute `node tests/instagram-login.mjs` para simular as dua
 O roteiro cobre português, inglês, espanhol e francês, duas tentativas simultâneas e o primeiro aviso. O prazo real é medido a partir do instante registrado na permissão. O tempo total inclui o clique e a navegação. A suíte de integração inclui o roteiro curto. Os testes locais dispensam contas e não verificam a disponibilidade dos serviços externos. Veja o [escopo da permissão](SEGURANCA.md#instagram-pelo-facebook).
 
 Use `node tests/instagram-login.mjs --private` em uma execução separada. O roteiro cria um perfil descartável, permite que a extensão de teste observe a política em uma janela anônima vazia e confere as decisões antes, durante e depois do login simulado em uma aba comum. O resultado descreve o perfil que autorizou a extensão na navegação anônima.
+
+## Bloqueador de anúncios
+
+Use o motor e a extensão de teste indicados em `ORLA_ENGINE` e `ORLA_EXTENSION`. O compilador lê as cópias locais de `shields/lists`.
+
+- `cargo test --locked --offline --bin orla-filter` verifica agrupamento, condições, exceções, limites da sintaxe e descarte de código.
+- `npm run check` e `npm test` cobrem tipos, filtros pessoais, contagem, seleção de estilos e ações do menu nativo.
+- `node tests/shield.mjs` usa um servidor de loopback e perfis descartáveis. Confere os pedidos que chegaram ao servidor, conteúdo preservado, quadros de origens diferentes, pausa e retomada, troca de listas, filtros pessoais, remoção com o mouse e inserção tardia em páginas simuladas. Para capturas, indique uma pasta em `ORLA_SHIELD_SHOTS`.
+- `node tests/compat.mjs` simula 50 navegações. `node tests/exceptions.mjs` verifica o domínio principal, subdomínios e as prioridades da lista de ameaças e dos bloqueios manuais.
+- `node tests/youtube-ads.mjs` simula as páginas e os dados do player com a rede externa desligada. Confere a primeira instrução da página, a troca de vídeo pela busca, as leituras JSON, texto e fluxo, as cópias de resposta, os controles do escudo e as exceções por domínio. `tests/youtube-ads.test.ts` verifica também a entrega do primeiro objeto antes das recomendações e a passagem de formatos desconhecidos.
+- `node tests/upgrade.mjs` aceita uma cópia anterior em `ORLA_PREVIOUS_EXTENSION` e confirma a persistência de escolhas do escudo, inclusive uma exceção para a versão móvel do YouTube e a opção do player, após uma nova abertura.
+
+Para repetir a [comparação de domínios](ESCUDO.md#fontes-e-verificação), use `python tests/shield-compare.py caminho/para/uBOLite_2026.1228.1533.chromium.zip`. O ZIP é o [arquivo oficial para Chromium](https://github.com/uBlockOrigin/uBOL-home/releases/tag/2026.1228.1533). O teste verifica o SHA-256 publicado, seleciona apenas dados de bloqueio e permissão e monta um manifesto local sem código do arquivo. A comparação anterior é opcional. O simulador rejeita a medição se o pedido de controle positivo não for bloqueado. Não há acesso aos domínios avaliados.
 
 ## Atualização, sessões e consumo na 0.4.3
 
@@ -43,6 +69,14 @@ No Windows, a conferência online desta alteração alcançou a página de entra
 A prévia passou pela conferência visual inicial e por testes locais no Windows. Os resultados se aplicam ao vídeo de demonstração. YouTube, Netflix, DRM, áudio real e desempenho em sessões longas continuam fora desta verificação.
 
 `node --import tsx --test tests/player.test.ts` cobre os cálculos e as preferências. `node tests/player.mjs` cria um vídeo silencioso local, envia pelo menu de contexto e compara quadros distintos na página de leitura e na nova aba. Confere o encaixe padrão, o modo flutuante, o estado de mudo, a posição do painel, os capítulos opcionais, o retorno à origem, a recarga e a alternativa de divisão para `srcObject`. Os perfis são descartáveis. Nenhum serviço de vídeo real é acessado.
+
+Para verificar **Baixar vídeo**, execute `node tests/video-download.mjs`. A suíte abre um perfil descartável e um servidor local, gera um WebM silencioso e compara os bytes dos arquivos salvos. Inclui nomes repetidos, outro domínio local, quadro incorporado, mudança de fonte, clique no player e recusa de uma resposta HTML. Para incluir MP4, HLS e DASH, defina `ORLA_FFMPEG` com o caminho de um FFmpeg local que tenha libx264 e `ORLA_FFPROBE` com o caminho do FFprobe. Apenas os testes usam esses programas. As amostras de 180p e 360p cobrem áudio separado, seleção de qualidade e decodificação até o fim. Listas protegidas ou ao vivo devem ser recusadas antes de buscar as partes.
+
+Para testar o download em segundo plano, defina as mesmas variáveis e execute `node tests/video-background.mjs`. O teste desativa a resolução de nomes externos e usa mídia sintética local. Ele deixa o vídeo pausado no instante zero, clica em **Baixar vídeo** e fecha a aba antes de entregar o primeiro byte ao receptor. Confere a ausência de um segundo player, a rejeição de pedidos duplicados, o arquivo final com H.264 e AAC, o cancelamento no painel, a resposta de acesso negado sem nova tentativa e o encerramento do documento auxiliar. Com `ORLA_TEST_WORKER_RESTART=1`, encerra também o serviço da extensão no perfil temporário e verifica se a fila sobrevive à reinicialização. Com `ORLA_TEST_QUEUE=1`, solicita oito vídeos e confirma a recusa do nono, o isolamento de um pedido grande pelo tamanho estimado, dois downloads pequenos simultâneos e o cancelamento de itens em espera.
+
+Para verificar a união de faixas na prévia, mantenha as duas variáveis definidas e execute `node tests/video-parts.mjs`. O navegador usa uma página de teste interceptada localmente, com DNS desligado. A mídia é gerada no diretório temporário. A suíte compara a sequência e o conteúdo dos pacotes de áudio e vídeo, o desvio das marcas de tempo e a duração. Também decodifica os arquivos, testa cancelamento, recarga confirmada, troca de vídeo, anúncio e transmissão ao vivo. Defina `ORLA_TEST_LARGE=1` para incluir um arquivo que excede a reserva inicial de 16 MiB. Os testes não usam uma conta do YouTube nem salvam arquivos na pasta pessoal de downloads.
+
+`node tests/site-insets.mjs` simula localmente a estrutura de uma página de vídeo com o contêiner principal em posição absoluta. Verifica os dois lados da barra e o painel encaixado, inclusive após trocar de página e sair da tela cheia.
 
 Para ampliar a conferência manual em ambientes diferentes, use o roteiro a seguir.
 
@@ -93,6 +127,9 @@ node tests/dock.mjs
 node tests/apps.mjs --report
 node tests/panes.mjs
 node tests/player.mjs
+node tests/video-download.mjs
+node tests/video-parts.mjs
+node tests/site-insets.mjs
 node tests/workspace.mjs
 node tests/muse.mjs
 node tests/features.mjs
@@ -151,7 +188,7 @@ python3 scripts/chromium.py --src "$HOME/orla-engine/src" --check
 | Identificação | `tests/fingerprint.mjs` | Comparar sinais booleanos nos modos Padrão, Rigoroso, Agressivo e sem normalização JS, inclusive em um quadro da mesma origem. Conservar o fuso explicitamente solicitado. Registrar separadamente o comportamento do canvas e do worker. |
 | Rede | `tests/audit.mjs` | Observar ociosidade de nova aba, preferências iniciais e switches reais. Contar serviços solicitados e conexões. Um teste de 30 segundos não comprova ausência permanente de telemetria. |
 
-O comando `npm run integration` reúne as 20 suítes locais de interface, compatibilidade simulada, isolamento e comportamento. A auditoria de rede, o teste específico do WebAssembly e as navegações externas têm comandos separados. O relatório `integration.json` registra o resultado de cada suíte e os hashes SHA-256 do teste, do manifesto, do código de interface e do serviço de fundo. Em máquinas virtuais sob carga, `ORLA_TEST_SLOW=1` amplia o prazo para interações da barra, sem alterar os resultados esperados. Em `tests/until.mjs` o processo de teste confere o resultado de consultas assíncronas à extensão. Uma promessa ainda pendente pode produzir um falso positivo em `waitForFunction` nesta versão do Playwright.
+O comando `npm run integration` reúne as suítes locais de interface, compatibilidade simulada, isolamento e comportamento. A auditoria de rede, o teste específico do WebAssembly e as navegações externas têm comandos separados. O relatório `integration.json` registra o resultado de cada suíte e os hashes SHA-256 do teste, do manifesto, do código de interface e do serviço de fundo. Em máquinas virtuais sob carga, `ORLA_TEST_SLOW=1` amplia o prazo para interações da barra, sem alterar os resultados esperados. Em `tests/until.mjs` o processo de teste confere o resultado de consultas assíncronas à extensão. Uma promessa ainda pendente pode produzir um falso positivo em `waitForFunction` nesta versão do Playwright.
 
 ## Janelas reais e Linux sem tela física
 

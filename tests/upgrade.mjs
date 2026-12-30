@@ -92,6 +92,7 @@ async function phase(root, addon, step, pending) {
               scene: 4,
               railSide: "right",
               openSide: "left",
+              trusted: ["m.youtube.com"],
               clear,
             },
             clearPending: clear,
@@ -99,6 +100,61 @@ async function phase(root, addon, step, pending) {
           await chrome.bookmarks.create({ title: "Exemplo", url: sample });
         },
         { sample, pending },
+      );
+    }
+    if (step === 1) {
+      // An upgraded profile gets the player filter but keeps site exceptions.
+      await until(page, async () => {
+        const players = (
+          await chrome.scripting.getRegisteredContentScripts()
+        ).filter((s) => s.js.includes("youtube-player.js"));
+        return (
+          players.length === 2 &&
+          players.every((s) => !s.matches.includes("https://m.youtube.com/*"))
+        );
+      });
+      await page.evaluate(async (pending) => {
+        const { prefs } = await chrome.storage.local.get("prefs");
+        await chrome.storage.local.set({
+          prefs: {
+            ...prefs,
+            youtubeAds: !pending,
+            communityFilters: false,
+            portugueseFilters: false,
+            personalFilters: "||patrocinio.orla.test^$script",
+          },
+        });
+      }, pending);
+    }
+    if (step > 0) {
+      await until(
+        page,
+        async (pending) => {
+          const dnr = chrome.declarativeNetRequest;
+          const on = await dnr.getEnabledRulesets();
+          const personal = await dnr.getDynamicRules();
+          const players = (
+            await chrome.scripting.getRegisteredContentScripts()
+          ).filter((s) => s.js.includes("youtube-player.js"));
+          return (
+            players.length === (pending ? 0 : 2) &&
+            players.every(
+              (s) => !s.matches.includes("https://m.youtube.com/*"),
+            ) &&
+            on.includes("ads") &&
+            on.includes("ads_standalone") &&
+            on.includes("threat") &&
+            !on.includes("community") &&
+            !on.includes("portuguese") &&
+            !on.includes("portuguese_standalone") &&
+            personal.some(
+              (r) =>
+                r.action.type === "block" &&
+                r.condition.requestDomains?.includes("patrocinio.orla.test"),
+            )
+          );
+        },
+        pending,
       );
     }
     const status = await page.evaluate(async (sample) => {

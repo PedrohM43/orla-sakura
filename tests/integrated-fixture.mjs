@@ -16,7 +16,11 @@ function simulatedPanel() {
     os: "win",
   });
   chrome.runtime.connectNative = (target) => {
-    if (target !== "org.orla.painel") throw Error("Unexpected host");
+    const preview =
+      chrome.runtime.getManifest().version_name ===
+      "Orla · Prévia de interface";
+    if (target !== (preview ? "org.orla.painel.previa" : "org.orla.painel"))
+      throw Error("Unexpected host");
     let listener,
       disconnected,
       closed = false;

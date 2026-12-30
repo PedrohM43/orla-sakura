@@ -20,6 +20,7 @@ launch = runpy.run_path(str(Path(__file__).with_name("windows-launch.py")))
 ui, callback = launch["ui"], launch["callback"]
 root = launch["root"]
 binary = root / "runtime/chrome.exe"
+panel_binary = root / "painel/Orla.Painel.exe"
 kernel = c.WinDLL("kernel32", use_last_error=True)
 ui.CreateDesktopW.restype = w.HANDLE
 ui.EnumDesktopWindows.argtypes = [w.HANDLE, callback, w.LPARAM]
@@ -37,6 +38,8 @@ ui.GetWindowRect.argtypes = [w.HWND, c.POINTER(w.RECT)]
 ui.ClientToScreen.argtypes = [w.HWND, c.POINTER(w.POINT)]
 ui.GetParent.argtypes = [w.HWND]
 ui.GetParent.restype = w.HWND
+ui.ChildWindowFromPointEx.argtypes = [w.HWND, w.POINT, w.UINT]
+ui.ChildWindowFromPointEx.restype = w.HWND
 
 
 class Startup(c.Structure):
@@ -87,6 +90,62 @@ def dismiss_test_notice(desktop, pid):
     raise RuntimeError("New tab notice still open")
 
 
+def find_control(parent, label):
+    """Only direct, visible descendants of our test host are controls."""
+    found = []
+    @callback
+    def collect(hwnd, _):
+        if ui.GetParent(hwnd) != parent or not ui.IsWindowVisible(hwnd):
+            return True
+        buf = c.create_unicode_buffer(160)
+        ui.GetWindowTextW(hwnd, buf, len(buf))
+        if buf.value != label:
+            return True
+        pid = w.DWORD()
+        ui.GetWindowThreadProcessId(hwnd, c.byref(pid))
+        try:
+            if Path(psutil.Process(pid.value).exe()) == panel_binary:
+                found.append(hwnd)
+        except psutil.Error:
+            pass
+        return True
+    ui.EnumChildWindows(parent, collect, 0)
+    assert len(found) <= 1
+    return found[0] if found else None
+
+
+def toolbar_button(desktop, pid, command):
+    for _ in range(85):
+        for parent in windows(desktop, pid):
+            menu = find_control(parent, "Orla · Barra de aplicativos")
+            control = menu and find_control(menu, command["name"])
+            if not control:
+                continue
+            box, origin = w.RECT(), w.POINT()
+            assert ui.GetWindowRect(control, c.byref(box))
+            assert ui.ClientToScreen(parent, c.byref(origin))
+            # BM_CLICK alone also works on an obscured control. Verify
+            # the menu really occupies this point over the renderer.
+            center = w.POINT((box.left+box.right)//2-origin.x, (box.top+box.bottom)//2-origin.y)
+            if ui.ChildWindowFromPointEx(parent, center, 1) != menu:
+                continue
+            if command["click"]:
+                assert ui.PostMessageW(control, 0xF5, 0, 0)  # BM_CLICK
+            return dict(x=box.left-origin.x, y=box.top-origin.y,
+                        width=box.right-box.left, height=box.bottom-box.top, toolbar=menu)
+        time.sleep(.075)
+    raise AssertionError("Missing native toolbar control: " + command["name"])
+
+
+def driver_result(driver, desktop, pid):
+    while True:
+        data = driver.stdout.readline().strip()
+        if not integrated or not data.startswith("toolbar "):
+            return data
+        result = toolbar_button(desktop, pid, json.loads(data[8:]))
+        print(json.dumps(result), file=driver.stdin, flush=True)
+
+
 def assert_panel(window, target):
     """Compare the visible native child with the expected CSS slot in physical pixels."""
     rect = w.RECT()
@@ -99,10 +158,14 @@ def assert_panel(window, target):
         def visit(hwnd, _):
             if not ui.IsWindowVisible(hwnd) or ui.GetParent(hwnd) != window:
                 return True
+            label = c.create_unicode_buffer(160)
+            ui.GetWindowTextW(hwnd, label, len(label))
+            if label.value == "Orla · Barra de aplicativos":
+                return True
             pid = w.DWORD()
             ui.GetWindowThreadProcessId(hwnd, c.byref(pid))
             try:
-                if Path(psutil.Process(pid.value).exe()) != root / "painel/Orla.Painel.exe":
+                if Path(psutil.Process(pid.value).exe()) != panel_binary:
                     return True
             except psutil.Error:
                 return True
@@ -128,7 +191,25 @@ def session(temp, name, desktop):
         (profile / dest).write_bytes((Path("core") / source).read_bytes())
     switches = json.loads(Path("core/flags.json").read_bytes())
     assert "--no-sandbox" not in switches and "--site-per-process" in switches
-    args = [str(binary), "--user-data-dir=" + str(profile), "--load-extension=" + str(extension),
+    if integrated:
+        # PrintWindow can paint the buttons even when the GPU surface
+        # covers them on screen. Keep the verified Windows composition mode.
+        assert "--disable-direct-composition" in switches, "Window menu composition"
+        assert not {"--disable-gpu", "--disable-gpu-compositing"}.intersection(switches)
+    # There is no active display on this disposable desktop. With DirectComposition
+    # off, PrintWindow otherwise returns a white page for the GPU surface. Limit
+    # software compositing to these image captures and identify it in the report.
+    if "--disable-direct-composition" in switches:
+        switches.append("--disable-gpu-compositing")
+    extensions = str(extension)
+    if integrated and (extension / "ublock" / "manifest.json").is_file():
+        extensions += "," + str(extension / "ublock")
+    if integrated:
+        frame = profile / "Orla-Sakura-Frame"
+        frame.mkdir()
+        (frame / "manifest.json").write_bytes(Path("assets/sakura-frame.json").read_bytes())
+        extensions += "," + str(frame)
+    args = [str(binary), "--user-data-dir=" + str(profile), "--load-extension=" + extensions,
             *switches, "--host-resolver-rules=MAP * ~NOTFOUND", "--remote-debugging-address=127.0.0.1",
             "--remote-debugging-port=0", "--window-size=1440,925", "--window-position=0,0",
             "--force-device-scale-factor=1", "chrome://newtab/"]
@@ -175,7 +256,7 @@ def session(temp, name, desktop):
                 hashes = {}
                 layouts = {}
                 for view in views:
-                    label = driver.stdout.readline().strip()
+                    label = driver_result(driver, desktop, pi.pid)
                     target = None
                     if integrated and label.startswith("{"):
                         target = json.loads(label)
@@ -183,7 +264,9 @@ def session(temp, name, desktop):
                     if label != view:
                         raise RuntimeError("Expected Windows panel view " + view)
                     assert kernel.WaitForSingleObject(handle, 0) == 258
-                    if integrated and view == "sakura":
+                    # Visiting another page and returning to the new tab during
+                    # the navigation check can trigger the same first-run notice.
+                    if integrated and view in ("flutuante", "sakura"):
                         dismissed |= dismiss_test_notice(desktop, pi.pid)
                     handles = windows(desktop, pi.pid)
                     expected = 1 if integrated else 4 if view == "quatro" else 2 if view in ("esquerda", "direita", "divisao") else 1
@@ -216,16 +299,29 @@ def session(temp, name, desktop):
                                     sum(n for n,(r,g,b) in colors if r>234 and g>213 and 135<b<214) > 500 and
                                     sum(n for n,(r,g,b) in colors if b>r+15 and r>45 and g<100) > 800)
                         validate = floating_video if integrated and view == "flutuante" else None
-                        assert launch["snapshot"](handles[0], image, validate=validate), "The client area did not paint"
+                        menu = find_control(handles[0], "Orla · Barra de aplicativos") if integrated else None
+                        if integrated:
+                            assert menu, ("Missing window menu", view)
+                            if view in ("divisao", "troca"):
+                                rect, origin = w.RECT(), w.POINT()
+                                assert ui.GetWindowRect(menu, c.byref(rect))
+                                assert ui.ClientToScreen(handles[0], c.byref(origin))
+                                assert 0 <= rect.left - origin.x <= 30, ("Menu at split divider", view, rect.left - origin.x)
+                        assert launch["snapshot"](handles[0], image, validate=validate, menu=menu), "The client area did not paint"
                     else:
                         from window_pair import capture_pair
                         capture_pair(handles, image)
                     hashes[view] = sha256(image)
                     with Image.open(image) as frame:
                         assert max(channel[1] for channel in frame.getextrema()) > 220, "Window still dimmed"
+                        if integrated:
+                            # The tab strip and toolbar should use the same
+                            # base as the default rail on this fresh profile.
+                            assert frame.getpixel((11, 48)) == (16, 11, 24), ("Toolbar color", view)
+                            assert frame.getpixel((frame.width - 240, 6)) == (16, 11, 24), ("Frame color", view)
                     print("OK", view, flush=True)
                     print("ok", file=driver.stdin, flush=True)
-                summary = driver.stdout.readline()
+                summary = driver_result(driver, desktop, pi.pid)
                 if not summary:
                     raise RuntimeError("Windows panel validation did not finish")
                 report = json.loads(summary)
@@ -234,6 +330,8 @@ def session(temp, name, desktop):
                     assert len(layouts) == 6
                     report["layouts"] = layouts
                 report["images"] = hashes
+                report["captureMode"] = ("isolated-software-compositing"
+                                         if "--disable-gpu-compositing" in switches else "isolated")
                 report["dismissedNewTabPrompt"] = dismissed
                 return report
             finally:
@@ -265,9 +363,17 @@ if __name__ == "__main__":
         desktop = launch["create_test_desktop"](session_name)
         if not desktop:
             raise c.WinError(c.get_last_error())
+        ui.GetThreadDesktop.restype = w.HANDLE
+        original = ui.GetThreadDesktop(kernel.GetCurrentThreadId())
         try:
+            # PrintWindow for a child control needs the caller attached
+            # to its desktop. This never switches the interactive desktop.
+            if integrated:
+                assert original and ui.SetThreadDesktop(w.HANDLE(desktop))
             report = session(folder, session_name, desktop)
         finally:
+            if integrated and original:
+                ui.SetThreadDesktop(w.HANDLE(original))
             ui.CloseDesktop(desktop)
         assert before == inventory(root)
         if not dev:

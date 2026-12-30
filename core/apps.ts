@@ -1,3 +1,5 @@
+import { belongsHere } from "./context";
+import { assistantSites } from "./companion";
 // Applications are loaded only into the integrated view on request. No
 // requests are issued on startup or merely to render icons in the dock.
 export type AppLink = { id: string; name: string; url: string };
@@ -7,9 +9,11 @@ export const socialApps: AppLink[] = [
   { id: "discord", name: "Discord", url: "https://discord.com/app" },
   { id: "x", name: "X", url: "https://x.com/" },
   { id: "telegram", name: "Telegram", url: "https://web.telegram.org/" },
-  { id: "muse", name: "Muse", url: "https://muse.ai/" },
+  assistantSites[0],
 ];
-const trusted = new Map(socialApps.map(({ id, url }) => [id, url]));
+const trusted = new Map(
+  [...socialApps, ...assistantSites].map(({ id, url }) => [id, url]),
+);
 const controls = /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u;
 
 function validated({ id, name, url }: AppLink): AppLink {
@@ -67,7 +71,7 @@ export function appOrigins(
   const seen = new Set(apps.map((app) => new URL(app.url).origin));
   const result: { host: string; url: string }[] = [];
   for (const tab of tabs) {
-    if (!tab.url || tab.incognito) continue;
+    if (!tab.url || !belongsHere(tab)) continue;
     try {
       const site = new URL(tab.url);
       if (

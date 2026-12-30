@@ -16,12 +16,16 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
     readonly Dictionary<string,Page> pages = new();
     readonly System.Windows.Forms.Timer timer = new() { Interval = 360 };
     BrowserChild? child;
-    Task<CoreWebView2Environment>? engine;
+    WindowMenu? menu;
+    Lazy<Task<CoreWebView2Environment>>? engine;
     Layout? box;
     string? selected;
     Rectangle last;
     bool stopped;
+    bool inPrivate;
+    Guid? privateSession;
     bool prepared, clearing;
+    CancellationTokenSource? localRequest;
 
     static bool Allowed(string? address) =>
         Uri.TryCreate(address, UriKind.Absolute, out var u) &&
@@ -43,28 +47,59 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
     bool Current(string id, Page page) =>
         !stopped && pages.TryGetValue(id,out var existing) && existing==page;
 
-    void Init(string profile) {
+    void Init(string profile, bool anonymous) {
         if(child!=null || !Guid.TryParseExact(profile,"D",out var id))
             throw new InvalidDataException();
         child=new BrowserChild(hint);
+        inPrivate=anonymous;
+        privateSession=anonymous ? id : null;
         var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Orla","Painel",id.ToString("D"));
-        engine=CoreWebView2Environment.CreateAsync(userDataFolder:folder);
-        timer.Tick+=(_,_) => {
+            "Orla","Painel",anonymous ? "Anonimo" : id.ToString("D"));
+        // A persistent menu needs no web engine or network connection.
+        engine=new(()=>CoreWebView2Environment.CreateAsync(userDataFolder:folder));
+        void LayoutViews() {
+            if(stopped)return;
             if (!child.Alive) { Application.ExitThread(); return; }
+            menu?.Fit();
             if (selected!=null) Fit();
-        };
+        }
+        child.WatchLayout(LayoutViews);
+        timer.Tick+=(_,_) => LayoutViews();
         timer.Start();
-        output(new {type="ready", sessionControl=1});
+        output(new {type="ready", sessionControl=1, windowMenu=1, inPrivate});
     }
 
     public void Receive(JsonElement m) {
-        if (stopped) return;
+        if (stopped || localRequest!=null) return;
         try {
             var op=m.GetProperty("op").GetString();
-            if (op=="init") { Init(m.GetProperty("profile").GetString()!); return; }
+            if(op=="localAI" && child==null) {
+                BrowserChild.CallingBrowser();
+                localRequest=new CancellationTokenSource();
+                _=AnswerLocal(m,localRequest.Token);
+                return;
+            }
+            if (op=="init") {
+                Init(m.GetProperty("profile").GetString()!,
+                    m.TryGetProperty("inPrivate",out var privacy) && privacy.GetBoolean());
+                return;
+            }
             if (op=="close") { Application.ExitThread(); return; }
             if (child==null || !child.Alive) { Error("window"); return; }
+            if (op=="hideMenu") { menu?.SuspendMenu(); return; }
+            if (op=="menu") {
+                int revision=m.GetProperty("revision").GetInt32();
+                bool ok=false;
+                try {
+                    menu??=new WindowMenu(child,output);
+                    ok=menu.UpdateMenu(m,revision);
+                } catch {
+                    menu?.Dispose();
+                    menu=null;
+                }
+                output(new {type="menuShown",revision,ok});
+                return;
+            }
             if (clearing) return;
             if (op=="prepareClear") {
                 Hide();
@@ -73,7 +108,7 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
                 output(new {type="prepared"});
                 return;
             }
-            if (op=="clearSessions" && prepared) {
+            if (op=="clearSessions" && prepared && !inPrivate) {
                 prepared=false;
                 clearing=true;
                 _=ClearSessions();
@@ -136,13 +171,17 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
             Error(child==null?"window":"layout");
         }
     }
+    async Task AnswerLocal(JsonElement request,CancellationToken stop) {
+        var result=await LocalAssistant.Run(request,stop);
+        if(!stopped && !stop.IsCancellationRequested) output(result);
+    }
     // The worker first closes the app documents in every window of this
     // profile. A blank, invisible controller gives access to this profile
     // even when the user has already removed all the icons.
     async Task ClearSessions() {
         bool ok=false;
         try {
-            var env=await engine!;
+            var env=await engine!.Value;
             if(stopped || child?.Alive!=true) return;
             await PanelData.ClearAsync(env,child.Handle);
             ok=true;
@@ -155,9 +194,11 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
     }
     async Task Load(string id, Page page) {
         try {
-            var env=await engine!;
+            var env=await engine!.Value;
             if(!Current(id,page) || child?.Alive!=true) return;
-            var c=await env.CreateCoreWebView2ControllerAsync(child.Handle);
+            // Private controllers must never attach to an ordinary profile,
+            // even on a runtime without InPrivate support.
+            var c=await PanelData.CreateViewAsync(env,child.Handle,privateSession);
             if(!Current(id,page) || !child.Alive) { c.Close(); return; }
             page.Control=c;
             c.IsVisible=false;
@@ -234,7 +275,10 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
         if(child.Minimized || page.Error!=null) { if(!last.IsEmpty) Conceal(); return; }
         var bounds=child.Locate(b);
         if(bounds.IsEmpty) { Conceal(); return; }
-        if(last==bounds && c.IsVisible) return;
+        if(last==bounds && c.IsVisible) {
+            child.KeepAbovePage(child.Handle,bounds);
+            return;
+        }
         child.Place(bounds);
         c.Bounds=new Rectangle(Point.Empty,bounds.Size);
         c.NotifyParentWindowPositionChanged();
@@ -260,9 +304,12 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
     }
     public void Dispose() {
         stopped=true;
+        localRequest?.Cancel();
+        localRequest?.Dispose();
         timer.Dispose();
         Hide();
         foreach(var id in pages.Keys.ToArray()) Forget(id);
+        menu?.Dispose();
         child?.Dispose();
     }
 }

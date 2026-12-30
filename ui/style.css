@@ -670,6 +670,58 @@ dialog .icon:hover,
   font-size: 11px;
   margin: 1px 0;
 }
+.download-job {
+  background: var(--active);
+  border-radius: 12px;
+  margin-block: 8px;
+  padding: 9px 12px 12px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.download-job > div {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: space-between;
+}
+.download-job > div:first-child {
+  margin-bottom: 6px;
+}
+.download-job strong {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.download-job .icon {
+  width: 26px;
+  height: 26px;
+}
+.download-job .icon svg {
+  width: 15px;
+  height: 15px;
+}
+.download-job small {
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.download-job progress {
+  display: block;
+  height: 6px;
+  margin: 7px 0;
+  border: 0;
+  width: 100%;
+  appearance: none;
+}
+.download-job progress::-webkit-progress-bar {
+  background: var(--line);
+  border-radius: 6px;
+}
+.download-job progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 6px;
+}
 .tab.active,
 .cmd.active {
   background: var(--active);

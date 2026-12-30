@@ -88,7 +88,11 @@ try {
   await click(site, "WhatsApp", false);
   assert.equal(counts.size, 1);
   console.log("OK fixed compact rail, closed shadow, CSP, hide, reload, show");
-  assert.deepEqual(await log(), []);
+  // The window toolbar can connect once. It must not open an app.
+  assert.deepEqual(
+    (await log()).map((item) => item.op),
+    ["init"],
+  );
   await click(site, "Muse");
   const muse = await frame(site);
   await tool(muse, "Ajustar zoom de Muse").waitFor();

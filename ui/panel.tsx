@@ -1,3 +1,5 @@
+import { sessionStore } from "../core/session";
+import { isPrivate, belongsHere } from "../core/context";
 import { useState, useEffect, useRef } from "react";
 import {
   PanelsTopLeft,
@@ -31,6 +33,7 @@ import { change, overBudget, type Link } from "../core/settings";
 import { launch, type Props } from "./common";
 import { Translation } from "./translate";
 import { capture } from "../core/capture";
+import { phaseLabel, type VideoJob } from "../core/video-job-api";
 import { controlPane } from "../core/pane-api";
 import {
   compatible,
@@ -66,6 +69,26 @@ export function Panel({ p, toast, show, startSection = "tabs" }: PanelProps) {
     [metrics, meter] = useState<any>();
   const content =
     view === 4 ? p.pins : result?.section === view ? result.links : [];
+  const [videos, setVideos] = useState<VideoJob[]>([]);
+  useEffect(() => {
+    if (view !== 3) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function loadVideos() {
+      if (stopped) return;
+      const state = await chrome.runtime
+        .sendMessage({ cmd: "orla-video-jobs", op: "list" })
+        .catch(() => undefined);
+      if (stopped) return;
+      if (Array.isArray(state?.jobs)) setVideos(state.jobs);
+      timer = setTimeout(loadVideos, state?.jobs?.length ? 600 : 2000);
+    }
+    void loadVideos();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [view]);
   const generation = useRef(0);
   const changing = useRef(false);
   useEffect(() => {
@@ -111,16 +134,17 @@ export function Panel({ p, toast, show, startSection = "tabs" }: PanelProps) {
       if (Object.keys(values).some((key) => key.startsWith("orla-split:")))
         void refresh();
     };
-    chrome.storage.session.onChanged.addListener(onSession);
+    sessionStore().onChanged.addListener(onSession);
     return () => {
       generation.current++;
       events.forEach((e) => e.removeListener(refresh));
-      chrome.storage.session.onChanged.removeListener(onSession);
+      sessionStore().onChanged.removeListener(onSession);
     };
   }, []);
   useEffect(() => {
     let version = 0;
     async function query(): Promise<Link[]> {
+      if (view === 2 && isPrivate) return [];
       if (view === 1)
         return (await chrome.bookmarks.search({}))
           .filter((b) => b.url?.startsWith("http"))
@@ -142,11 +166,20 @@ export function Panel({ p, toast, show, startSection = "tabs" }: PanelProps) {
             limit: 100,
             orderBy: ["-startTime"],
           })
-        ).map((x) => ({
-          title: x.filename.split(/[\\/]/).pop() || x.state,
-          url: x.url,
-          icon: String(x.id),
-        }));
+        )
+          .filter(belongsHere)
+          .filter(
+            (x) =>
+              !(
+                x.state === "in_progress" &&
+                x.url.startsWith("blob:" + chrome.runtime.getURL(""))
+              ),
+          )
+          .map((x) => ({
+            title: x.filename.split(/[\\/]/).pop() || x.state,
+            url: x.url,
+            icon: String(x.id),
+          }));
       return [];
     }
     function reload() {
@@ -780,6 +813,69 @@ export function Panel({ p, toast, show, startSection = "tabs" }: PanelProps) {
       ) : (
         <>
           <h3>{labels[view]}</h3>
+          {view === 3 &&
+            videos
+              .filter((v) => match(v.title))
+              .map((v) => {
+                const failed = v.phase === "failed";
+                const action = failed ? "Dispensar aviso" : "Cancelar download";
+                return (
+                  <section
+                    className="download-job"
+                    key={v.key}
+                    aria-label={v.title}
+                  >
+                    <div>
+                      <Download aria-hidden="true" size={17} />
+                      <strong title={v.title}>{v.title}</strong>
+                      {v.phase !== "saving" && (
+                        <button
+                          className="icon"
+                          title={action}
+                          aria-label={action}
+                          onClick={() =>
+                            act(async () => {
+                              const result = await chrome.runtime.sendMessage({
+                                cmd: "orla-video-jobs",
+                                op: "cancel",
+                                key: v.key,
+                              });
+                              if (result?.error) throw Error(result.error);
+                              setVideos((old) =>
+                                old.filter((job) => job.key !== v.key),
+                              );
+                            })
+                          }
+                        >
+                          <X />
+                        </button>
+                      )}
+                    </div>
+                    {failed ? (
+                      <small role="status">{v.error}</small>
+                    ) : (
+                      <>
+                        <div>
+                          <small>{phaseLabel[v.phase]}</small>
+                          <b>{v.percent}%</b>
+                        </div>
+                        <progress
+                          aria-label={"Progresso de " + v.title}
+                          value={v.percent}
+                          max={100}
+                        />
+                        <small>
+                          YouTube · {v.height}p ·{" "}
+                          {(v.bytes / 1048576).toLocaleString("pt-BR", {
+                            maximumFractionDigits: 1,
+                          })}{" "}
+                          MiB
+                        </small>
+                      </>
+                    )}
+                  </section>
+                );
+              })}
           {content
             .filter((x) => match(x.title) || match(x.url))
             .map((x, i) => (
@@ -803,10 +899,15 @@ export function Panel({ p, toast, show, startSection = "tabs" }: PanelProps) {
                     })
                   }
                 >
-                  <Globe />
+                  {view === 3 ? <Download /> : <Globe />}
                   <span>
                     {x.title}
-                    <small>{host(x.url)}</small>
+                    <small>
+                      {view === 3 &&
+                      x.url.startsWith("blob:chrome-extension://")
+                        ? "Vídeo do Orla"
+                        : host(x.url)}
+                    </small>
                   </span>
                 </button>
                 {view === 4 && active?.id && !split && (
@@ -850,7 +951,9 @@ export function Panel({ p, toast, show, startSection = "tabs" }: PanelProps) {
                 )}
               </div>
             ))}
-          {!content.length && <p>Nenhum item aqui ainda.</p>}
+          {!content.length && !(view === 3 && videos.length) && (
+            <p>{isPrivate && view===2 ? "O Orla não salva o histórico de guias anônimas." : "Nenhum item aqui ainda."}</p>
+          )}
           {view < 4 && (
             <button
               className="row"

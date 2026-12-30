@@ -1,3 +1,4 @@
+import { sessionStore } from "../core/session";
 import { createPortal } from "react-dom";
 
 import {
@@ -19,6 +20,9 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Columns2,
+  Puzzle,
+  ShieldCheck,
+  Palette,
   History,
   Settings,
   PanelsTopLeft,
@@ -74,12 +78,14 @@ import { change, clampPanelWidth } from "../core/settings";
 import { listenForMuse } from "../core/side-panel";
 import { Toggle, Row, usePrefs, type Props } from "./common";
 import { BarSettings, PanelSessions } from "./options";
+import { ShieldPanel } from "./shield";
 import { AppIcon, Wave } from "./glyphs";
 import { Muse } from "./muse";
 import { Panel } from "./panel";
 
 const inside = location.pathname === "/surface.html";
 const native = location.pathname === "/panel.html";
+import { useAmbience } from "./ambience";
 const standalone = location.pathname === "/rail.html";
 type Act = (action: Action) => Promise<void>;
 const titleFor = (side: "left" | "right") =>
@@ -186,7 +192,7 @@ function useDrawer(toast: Props["toast"]) {
       )
         reload();
     };
-    chrome.storage.session.onChanged.addListener(changed);
+    sessionStore().onChanged.addListener(changed);
     chrome.tabs.onAttached.addListener(reload);
     document.addEventListener("visibilitychange", reload);
     window.addEventListener("pageshow", reload);
@@ -195,7 +201,7 @@ function useDrawer(toast: Props["toast"]) {
       alive = false;
       serial.current++;
       stop?.();
-      chrome.storage.session.onChanged.removeListener(changed);
+      sessionStore().onChanged.removeListener(changed);
       chrome.tabs.onAttached.removeListener(reload);
       document.removeEventListener("visibilitychange", reload);
       window.removeEventListener("pageshow", reload);
@@ -540,6 +546,7 @@ function Body({
   if (!kind) return null;
   const close = () => void act({ type: "hide" });
   const heading: Record<Drawer, string> = {
+    shield: "Bloqueador de anúncios",
     apps: "Aplicativos",
     options: "Barra lateral",
     history: "Histórico",
@@ -549,13 +556,15 @@ function Body({
     muse: "Muse",
   };
   const Icon =
-    kind === "apps"
-      ? Plus
-      : kind === "options"
-        ? Settings
-        : kind === "history"
-          ? History
-          : PanelsTopLeft;
+    kind === "shield"
+      ? ShieldCheck
+      : kind === "apps"
+        ? Plus
+        : kind === "options"
+          ? Settings
+          : kind === "history"
+            ? History
+            : PanelsTopLeft;
   if (kind === "app" && app)
     return <AppView key={app} s={s} act={act} suspended={suspended} />;
   if (kind === "muse")
@@ -583,7 +592,9 @@ function Body({
         </Small>
       </div>
       <div key={kind} className="body drawer-body">
-        {kind === "apps" ? (
+        {kind === "shield" ? (
+          <ShieldPanel {...props} />
+        ) : kind === "apps" ? (
           <AppsManager {...props} compact />
         ) : kind === "options" ? (
           <>
@@ -634,6 +645,18 @@ function Body({
               a barra
             </Row>
             {!inside && (
+              <Row action={() => props.show("appearance")}>
+                <Palette />
+                Editar tema
+              </Row>
+            )}
+            {!inside && (
+              <Row action={() => props.show("extensions")}>
+                <Puzzle />
+                Extensões e Chrome Web Store
+              </Row>
+            )}
+            {!inside && (
               <Row action={() => props.show("options")}>
                 <SlidersHorizontal />
                 Personalizar o Orla
@@ -662,6 +685,7 @@ function Body({
 // the home screen, commands palette, vault or other privileged settings.
 export function Embedded() {
   const p = usePrefs();
+  const view = useAmbience(p);
   const [msg, say] = useState("");
   const timer = useRef(0);
   const toast = (text: string) => {
@@ -684,9 +708,8 @@ export function Embedded() {
   return (
     <div
       className={"root theme-" + p.theme + " inner-surface"}
-      style={
-        { "--accent": p.accent, "--radius": p.round + "px" } as CSSProperties
-      }
+      data-tone={view.tone}
+      style={view.variables as CSSProperties}
     >
       <section className={"orla-drawer in-frame " + s.side}>
         <Body
@@ -818,6 +841,15 @@ function Bar({
           switchEdge(s),
         )}
         {btn(
+          "Bloqueador de anúncios",
+          <ShieldCheck />,
+          { type: "shield" },
+          s.drawer === "shield",
+        )}
+        {btn("Extensões e Chrome Web Store", <Puzzle />, {
+          type: "extensions",
+        })}
+        {btn(
           "Histórico",
           <History />,
           { type: "history" },
@@ -902,8 +934,8 @@ function useNativeRail(state: RailState | undefined, enabled: boolean) {
     const sync = () => {
       if (!key) return;
       if (mode && !document.hidden)
-        void chrome.storage.session.set({ [key]: true });
-      else void chrome.storage.session.remove(key);
+        void sessionStore().set({ [key]: true });
+      else void sessionStore().remove(key);
     };
     void Promise.all([chrome.windows.getCurrent(), chrome.tabs.getCurrent()])
       .then(([win, tab]) => {
@@ -919,7 +951,7 @@ function useNativeRail(state: RailState | undefined, enabled: boolean) {
     return () => {
       alive = false;
       document.removeEventListener("visibilitychange", sync);
-      if (key) void chrome.storage.session.remove(key);
+      if (key) void sessionStore().remove(key);
     };
   }, [mode]);
 }
@@ -945,6 +977,11 @@ export function Dock({
     window.addEventListener("resize", sync);
     return () => window.removeEventListener("resize", sync);
   }, []);
+  useEffect(() => {
+    if (sidebar || rail || document.hidden) return;
+    const id = requestAnimationFrame(() => void load());
+    return () => cancelAnimationFrame(id);
+  }, [vw, vh, suspended, sidebar, rail, load]);
   if (!state) {
     if (offline)
       return (
@@ -958,14 +995,10 @@ export function Dock({
   if (state.role === "off") return null;
   const s = state;
   const edge = s.side;
-  const size =
-    sidebar || rail
-      ? 46
-      : vw <= 600
-        ? 50
-        : Math.round(Math.min(72, Math.max(60, vw * 0.0485)));
+  // The same edge is reserved when a modal temporarily takes over from
+  // the window control. Opening the editor must not shift the wallpaper.
   const { width, inline, offset, outer, railOffset, floating, occupied } =
-    arrange(vw, s, size);
+    arrange(vw, s);
   const tools =
     s.role === "site" &&
     !sidebar &&
@@ -1004,7 +1037,18 @@ export function Dock({
           </>,
           tools,
         )}
-      {s.showRail && (p.dock || sidebar || rail) && (
+      {!!s.menuWidth && !s.hidden && s.showRail && (
+        <div
+          aria-hidden="true"
+          className="menu-reserved"
+          style={{
+            flex: "0 0 " + s.menuWidth + "px",
+            order: s.side === "left" ? -2 : 2,
+            background: "var(--orla-menu)",
+          }}
+        />
+      )}
+      {s.showRail && !s.menuWidth && (p.dock || sidebar || rail) && (
         <Bar
           s={s}
           act={act}

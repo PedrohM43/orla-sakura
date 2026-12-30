@@ -13,7 +13,7 @@ export type PlayerInfo = PlayerPrefs & {
 export type Chapter = { at: number; label: string };
 export type MediaRequest =
   | { op: "next"; width: number; chapters: boolean }
-  | { op: "toggle" | "mute" }
+  | { op: "toggle" | "mute" | "download" }
   | { op: "seek" | "volume" | "rate"; value: number };
 export type MediaPacket = {
   kind: "frame";

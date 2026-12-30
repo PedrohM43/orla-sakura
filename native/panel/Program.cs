@@ -9,17 +9,22 @@ namespace Orla.Painel;
 // window handles from web pages, or browser operations from a network socket.
 internal static class Program {
     internal const string Origin = "chrome-extension://fnhkbhnpccokhpiiemdoolfeiamefcbh/";
-    const string RegistryPath = @"SOFTWARE\Chromium\NativeMessagingHosts\org.orla.painel";
+#if ORLA_PREVIEW
+    const string HostName = "org.orla.painel.previa";
+#else
+    const string HostName = "org.orla.painel";
+#endif
+    const string RegistryPath = @"SOFTWARE\Chromium\NativeMessagingHosts\"+HostName;
 
     static int Register(bool on) {
         var dir = AppContext.BaseDirectory;
-        var file = Path.GetFullPath(Path.Combine(dir, "org.orla.painel.json"));
+        var file = Path.GetFullPath(Path.Combine(dir, HostName+".json"));
         if (!File.Exists(file) || !File.Exists(Path.Combine(dir, "Orla.Painel.exe"))) return 2;
         using var data = JsonDocument.Parse(File.ReadAllBytes(file));
         var doc = data.RootElement;
         var allowed = doc.GetProperty("allowed_origins");
         if (allowed.GetArrayLength() != 1 || allowed[0].GetString() != Origin ||
-            doc.GetProperty("name").GetString() != "org.orla.painel" ||
+            doc.GetProperty("name").GetString() != HostName ||
             doc.GetProperty("type").GetString() != "stdio" ||
             doc.GetProperty("path").GetString() != "Orla.Painel.exe") return 2;
         using var user = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);

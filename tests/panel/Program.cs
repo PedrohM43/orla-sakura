@@ -18,8 +18,10 @@ internal static class Program {
             throw new InvalidOperationException("unexpected WebView2 directory");
         return env;
     }
-    static async Task<CoreWebView2Controller> View(CoreWebView2Environment env, nint parent) {
-        var control = await env.CreateCoreWebView2ControllerAsync(parent);
+    static async Task<CoreWebView2Controller> View(CoreWebView2Environment env, nint parent, Guid? session=null) {
+        var control = await PanelData.CreateViewAsync(env,parent,session);
+        if(control.CoreWebView2.Profile.IsInPrivateModeEnabled != session.HasValue)
+            throw new InvalidOperationException("unexpected session mode");
         control.Bounds = new Rectangle(0,0,430,780);
         control.ZoomFactor = .85;
         var web = control.CoreWebView2;
@@ -48,8 +50,8 @@ internal static class Program {
             return await ready.Task.WaitAsync(TimeSpan.FromSeconds(30));
         } finally { web.NavigationCompleted -= Complete; }
     }
-    static async Task Local(CoreWebView2Environment env, nint parent, bool write, bool expected) {
-        var control = await View(env,parent);
+    static async Task Local(CoreWebView2Environment env, nint parent, bool write, bool expected, Guid? session=null) {
+        var control = await View(env,parent,session);
         try {
             var web = control.CoreWebView2;
             web.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
@@ -91,6 +93,16 @@ internal static class Program {
         var first=await Temporary();
         var second=await Temporary();
         await Local(first,parent,true,true);
+        var session=Guid.NewGuid();
+        var keep=await View(first,parent,session);
+        try {
+            await Local(first,parent,false,false,session);
+            await Local(first,parent,true,true,session);
+            await Local(first,parent,false,true,session);
+            await Local(first,parent,false,false,Guid.NewGuid());
+        } finally { keep.Close(); }
+        await Local(first,parent,false,true);
+        Console.WriteLine("OK WebView2: InPrivate separado do perfil comum e de outra sessão privada.");
         await Local(second,parent,true,true);
         await Local(first,parent,false,true);
         await PanelData.ClearAsync(first,parent);

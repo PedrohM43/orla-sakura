@@ -12,7 +12,7 @@ from netlog import summarize, seconds, inventory
 import psutil
 import service
 from PIL import Image
-def snapshot(handle, filename, *, validate=None):
+def snapshot(handle, filename, *, validate=None, menu=None):
     # Capture the client area of this test's Chromium window, never the desktop.
     gdi=ctypes.WinDLL("gdi32",use_last_error=True)
     gdi.CreateCompatibleDC.restype=wt.HDC
@@ -30,6 +30,20 @@ def snapshot(handle, filename, *, validate=None):
     prev=gdi.SelectObject(dest,bitmap)
     try:
         if not ui.PrintWindow(wt.HWND(handle),dest,3):raise RuntimeError('PrintWindow failed')
+        if menu:
+            # Chromium and its native child have separate paint surfaces.
+            # Print the toolbar at its actual client offset in the same DC.
+            box=wt.RECT()
+            assert ui.GetWindowRect(wt.HWND(menu),ctypes.byref(box))
+            origin=wt.POINT(box.left,box.top)
+            assert ui.ScreenToClient(wt.HWND(handle),ctypes.byref(origin))
+            state=gdi.SaveDC(dest)
+            assert state
+            try:
+                assert gdi.SetViewportOrgEx(dest,origin.x,origin.y,None)
+                assert ui.PrintWindow(wt.HWND(menu),dest,0)
+            finally:
+                gdi.RestoreDC(dest,state)
         mem=ctypes.create_string_buffer(width*height*4)
         gdi.GetBitmapBits(bitmap,len(mem),mem)
         img=Image.frombytes("RGB",(width,height),mem.raw,"raw","BGRX")

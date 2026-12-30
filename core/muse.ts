@@ -1,3 +1,4 @@
+import { belongsHere } from "./context";
 // Prepare local drafts only. The Muse website is opened by the shell after
 // an explicit click. Neither the text nor a page URL is sent to that callback.
 export type MuseTab = {
@@ -32,7 +33,7 @@ export function museSources(tabs: Partial<chrome.tabs.Tab>[]): MuseTab[] {
       tab.id === undefined ||
       tab.id < 0 ||
       tab.windowId === undefined ||
-      tab.incognito ||
+      !belongsHere(tab) ||
       !tab.url ||
       tab.pendingUrl
     )

@@ -1,0 +1,524 @@
+/* One palette for the full Orla surface, irrespective of the active panel. */
+.root[data-tone].theme-dark,
+.root[data-tone].theme-black,
+.root[data-tone] .orla-drawer {
+  --paper: var(--orla-menu);
+  --soft: var(--orla-layer);
+  --ink: #faf8ff;
+  --line: #ecdfff24;
+  --dim: #cbbfd5;
+  color-scheme: dark;
+}
+.root[data-tone].theme-black {
+  --orla-menu: #000 !important;
+  --orla-layer: #19191b !important;
+}
+@media (prefers-color-scheme: dark) {
+  .root[data-tone].theme-auto {
+    --paper: var(--orla-menu);
+    --soft: var(--orla-layer);
+    --ink: #faf8ff;
+    --dim: #cbbfd5;
+    --line: #ecdfff24;
+  }
+}
+.root[data-tone]
+  :is(
+    .app-rail,
+    .orla-drawer:not(.film-only.snug),
+    .drawer-head,
+    .muse-top,
+    .muse-surface
+  ) {
+  background: var(--orla-menu);
+}
+.root[data-tone] .orla-drawer {
+  --accent: color-mix(in srgb, var(--orla-glow) 54%, white);
+}
+.root[data-tone] .app-rail button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--orla-glow) 46%, var(--orla-menu));
+}
+.root[data-tone] dialog::backdrop {
+  background: color-mix(in srgb, var(--orla-menu) 33%, transparent);
+  backdrop-filter: blur(3px);
+}
+.root[data-tone] .drawer {
+  border: 1px solid var(--line);
+}
+.scene5,
+.scenes i.scene5 {
+  background: url(solar.png) 76% center/cover no-repeat;
+}
+.scene6,
+.scenes i.scene6 {
+  background: url(garoa.png) 76% center/cover no-repeat;
+}
+.scene7,
+.scenes i.scene7 {
+  background: url(chuva-noturna.png) 76% center/cover no-repeat;
+}
+.scene8,
+.scenes i.scene8 {
+  background: url(bruma.png) 76% center/cover no-repeat;
+}
+.custom-wall .scenery {
+  filter: none;
+  background-position: center;
+  background-size: cover;
+}
+:is(.solar, .custom-wall, .garoa, .neon, .bruma) .home-canvas::after {
+  background:
+    linear-gradient(
+      180deg,
+      #06102169,
+      transparent 24%,
+      transparent 70%,
+      #05091778
+    ),
+    radial-gradient(ellipse 55% 57% at 20% 39%, #07132c85, transparent);
+}
+:is(.solar, .garoa, .custom-wall, .neon, .bruma)
+  .home-canvas
+  :is(.search, .link, .glass) {
+  background: color-mix(in srgb, var(--orla-layer) 65%, transparent);
+}
+:is(.solar, .garoa, .custom-wall, .neon, .bruma)
+  .home-canvas
+  :is(.link, .glass):hover {
+  background-color: color-mix(in srgb, var(--orla-menu) 82%, transparent);
+}
+:is(.solar, .garoa, .custom-wall, .neon, .bruma) .clock {
+  text-shadow: 0 2px 24px #0815298a;
+}
+.root .home-canvas .glass.custom.icon {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+.theme-tools,
+.theme-shortcut,
+.weather-chip,
+.caption button.wall-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.theme-tools {
+  flex-shrink: 0;
+}
+.weather-chip svg,
+.theme-shortcut svg {
+  width: 18px;
+  height: 18px;
+}
+.weather-chip b {
+  font-weight: 650;
+  font-size: 15px;
+}
+.weather-chip span {
+  max-width: 14cqw;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.home-canvas .caption {
+  display: flex;
+  gap: 1px;
+  padding: 3px 5px;
+  border-radius: 23px;
+  background: #080c214a;
+  backdrop-filter: blur(12px);
+  border: 1px solid #fff2;
+}
+.home-canvas .caption .wall-shortcut {
+  width: auto;
+  height: 32px;
+  min-width: 32px;
+  padding: 0 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.wall-shortcut span {
+  margin: 0;
+}
+.root[data-tone] .scenes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 8px;
+}
+.root[data-tone] .scenes button {
+  font-size: 11px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@container (max-width:840px) {
+  .weather-chip span {
+    display: none;
+  }
+  .root .weather-chip {
+    min-width: 38px;
+    padding: 0 10px;
+    gap: 5px;
+  }
+}
+@container (max-width:620px) {
+  .theme-shortcut span,
+  .wall-shortcut span {
+    display: none;
+  }
+  .home-canvas .theme-shortcut {
+    width: 40px;
+    padding: 0;
+  }
+  .home-canvas .weather-chip {
+    padding: 0 7px;
+  }
+}
+@container (max-width:430px) {
+  .home-canvas nav {
+    gap: 5px;
+  }
+  .home-canvas .weather-chip b,
+  .home-canvas .caption button:not(.wall-shortcut) {
+    display: none;
+  }
+  .home-canvas header .glass,
+  .home-canvas header .protect {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0;
+  }
+}
+@container (max-width:335px) {
+  .home-canvas .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .home-canvas header,
+  .home-canvas footer {
+    padding-inline: 9px;
+  }
+}
+@media (max-height: 450px) {
+  .home-canvas .caption button:not(.wall-shortcut) {
+    display: none;
+  }
+}
+.sky-editor,
+.theme-editor,
+.wall-editor {
+  color: var(--ink);
+  font-size: 14px;
+}
+:is(.sky-editor, .theme-editor, .wall-editor) :is(h3, p) {
+  margin: 17px 0 11px;
+}
+:is(.sky-editor, .theme-editor, .wall-editor) h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  letter-spacing: -0.25px;
+}
+.sky-editor h3:first-child {
+  margin-top: 0;
+}
+:is(.sky-editor, .theme-editor, .wall-editor) .sky-note {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--dim);
+  margin: 10px 0 13px;
+}
+.sky-note a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.theme-preview {
+  position: relative;
+  border-radius: 15px;
+  background-size: cover;
+  background-position: 72% 26%;
+  aspect-ratio: 2.38;
+  display: flex;
+  align-items: end;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px #ffffff18;
+}
+.theme-preview span {
+  font-weight: 660;
+  width: 100%;
+  padding: 24px 14px 12px;
+  background: linear-gradient(transparent, #07081dd1);
+  color: white;
+}
+.sky-modes {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--soft);
+  border-radius: 14px;
+}
+.sky-modes button {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  border-radius: 10px;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 600;
+}
+.sky-modes button:hover,
+.city-result:hover,
+.wall-choose:hover,
+.palettes button:hover {
+  background: var(--active);
+  color: var(--ink);
+}
+.sky-modes button[aria-pressed="true"],
+.sky-search {
+  background: var(--orla-glow);
+  color: white;
+}
+.palettes,
+.wall-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.palettes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.wall-editor {
+  container-type: inline-size;
+}
+@container (min-width:310px) {
+  .wall-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .wall-editor .wall-gallery i {
+    aspect-ratio: 1.22;
+  }
+}
+.palettes button,
+.wall-gallery button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  background: var(--soft);
+  min-width: 0;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  padding: 4px 4px 9px;
+  font-size: 12px;
+  font-weight: 570;
+}
+.palettes i,
+.wall-gallery i {
+  display: block;
+  aspect-ratio: 1.85;
+  width: 100%;
+  border-radius: 9px;
+  background-position: 67% 33%;
+  background-size: cover;
+}
+:is(.theme-preview, .wall-gallery i):is(.scene0, .scene1, .scene2) {
+  background-image: url(coast.png);
+}
+.palettes i {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.95;
+  color: white;
+  background: linear-gradient(
+    115deg,
+    var(--base) 49%,
+    var(--secondary) 50% 75%,
+    var(--color) 76%
+  );
+}
+.palettes button:not([aria-pressed="true"]) svg,
+.wall-gallery button:not([aria-pressed="true"]) svg {
+  display: none;
+}
+.wall-gallery svg {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  color: white;
+  background: var(--orla-glow);
+  border: 1px solid #fff6;
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+  padding: 3px;
+}
+:is(.palettes, .wall-gallery) button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--orla-glow), #e4cfff);
+  background: var(--active);
+}
+.wall-gallery button:hover {
+  border-color: var(--ink);
+}
+.wall-choose {
+  width: 100%;
+  padding: 14px 8px;
+  font-size: 13px;
+  border-radius: 13px;
+  border: 1px dashed var(--dim);
+  font-weight: 560;
+}
+.city-search form,
+.city-label,
+.sun-path,
+.degrees,
+.sun-path span,
+.day-forecast small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.city-search input {
+  flex: 1;
+  min-width: 0;
+}
+.city-search button.sky-search {
+  height: 42px;
+  width: 42px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.city-result {
+  width: 100%;
+  display: flex;
+  justify-content: start;
+  padding: 11px 7px;
+  gap: 11px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.city-result span,
+.city-label strong {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.city-result small {
+  display: block;
+  font-weight: 420;
+  color: var(--dim);
+}
+.city-result svg {
+  flex-shrink: 0;
+  width: 17px;
+}
+.sky-card {
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse 83% 97% at 4% 96%, var(--orla-glow), transparent),
+    var(--orla-layer);
+  padding: 10px 16px 17px;
+  color: #fff;
+  border: 1px solid #ffffff24;
+}
+.city-label {
+  font-size: 17px;
+}
+.sky-card small {
+  font-size: 12px;
+  color: #eeeafa;
+}
+.degrees {
+  padding: 12px 0;
+  line-height: 1.1;
+  font-weight: 480;
+  font-size: 50px;
+  letter-spacing: -2.4px;
+}
+.degrees svg {
+  width: 38px;
+  height: 38px;
+  stroke-width: 1.5;
+  flex-shrink: 0;
+}
+.degrees span {
+  font-size: 14px;
+  letter-spacing: 0;
+  line-height: 1.25;
+  margin-left: 4px;
+}
+.sun-path {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 12px;
+  gap: 6px;
+}
+.sun-path span {
+  gap: 4px;
+}
+.sun-path svg,
+.day-forecast svg {
+  width: 18px;
+  height: 18px;
+}
+.sky-editor .daystrip {
+  margin: 18px 0;
+}
+.day-forecast {
+  display: grid;
+  grid-template-columns: 1.25fr 0.9fr 1.35fr 0.8fr 0.8fr;
+  align-items: center;
+  text-align: right;
+  min-height: 37px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.day-forecast span:first-child {
+  text-align: left;
+  text-transform: capitalize;
+}
+.day-forecast small {
+  gap: 4px;
+  justify-content: flex-end;
+  color: var(--dim);
+  font-size: 12px;
+}
+.day-forecast small svg {
+  width: 13px;
+  height: 13px;
+}
+.day-forecast span:nth-child(4) {
+  color: var(--dim);
+}
+.store-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 14px 13px;
+  border-radius: 14px;
+  background: var(--soft);
+  align-items: center;
+  margin: 10px 0;
+}
+.store-item strong {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.store-item .solid {
+  width: 100%;
+  font-size: 14px;
+}
+@media (forced-colors: active) {
+  :is(.sky-modes, .wall-gallery, .palettes) button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}

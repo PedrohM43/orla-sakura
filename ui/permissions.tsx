@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { profileOrPrivate } from "../core/session";
 import { Clock3, Trash2, Settings2 } from "lucide-react";
 import { Row, launch, type Props } from "./common";
 import {
@@ -22,8 +23,8 @@ export function Permissions({ toast }: Props) {
       void storedRules().then(update);
     };
     sync();
-    chrome.storage.local.onChanged.addListener(sync);
-    return () => chrome.storage.local.onChanged.removeListener(sync);
+    profileOrPrivate().onChanged.addListener(sync);
+    return () => profileOrPrivate().onChanged.removeListener(sync);
   }, []);
   async function edit(change: Edit) {
     setBusy(true);

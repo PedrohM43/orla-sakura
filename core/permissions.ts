@@ -1,3 +1,5 @@
+import { contentScope, isPrivate } from "./context";
+import { profileOrPrivate } from "./session";
 export const kinds = {
   camera: "Câmera",
   microphone: "Microfone",
@@ -12,7 +14,7 @@ export type TemporaryRule = {
   until: number;
   action: "block" | "ask";
 };
-export const timer = "orla-expire";
+export const timer = isPrivate ? "orla-expire-private" : "orla-expire";
 const key = "temporaryRules";
 export const idOf = (r: TemporaryRule) => r.kind + "@" + r.origin;
 export function secureOrigin(input: string) {
@@ -53,7 +55,7 @@ export function activeRules(raw: unknown, now: number): TemporaryRule[] {
   return Array.from(unique.values()).sort((a, b) => a.until - b.until);
 }
 export async function storedRules() {
-  const data = await chrome.storage.local.get(key);
+  const data = await profileOrPrivate().get(key);
   return activeRules(data[key], Date.now());
 }
 export type Edit =
@@ -70,7 +72,7 @@ let chain = Promise.resolve();
 export function refreshRules(edit?: Edit) {
   const step = chain.then(async () => {
     const now = Date.now();
-    const source = (await chrome.storage.local.get(key))[key];
+    const source = (await profileOrPrivate().get(key))[key];
     let rules = activeRules(source, now);
     if (edit) {
       if ("remove" in edit)
@@ -96,21 +98,26 @@ export function refreshRules(edit?: Edit) {
       }
     }
     // This API clears this extension's settings only. Never grant unattended access.
-    if (!edit && (!Array.isArray(source) || !source.length)) return;
-    await chrome.storage.local.set({ [key]: rules });
+    // A new split worker can start while the old off-the-record profile
+    // is still being torn down. Reconcile only our own session-scoped
+    // permissions even when the new temporary database is empty.
+    if (!edit && !isPrivate && (!Array.isArray(source) || !source.length))
+      return;
+    if (isPrivate && !rules.length) await profileOrPrivate().remove(key);
+    else await profileOrPrivate().set({ [key]: rules });
     if (rules.length)
       await chrome.alarms.create(timer, { when: rules[0].until });
     else await chrome.alarms.clear(timer);
     for (const kind of Object.keys(kinds) as Kind[]) {
       const setting = chrome.contentSettings[kind];
-      await setting.clear({ scope: "regular" });
+      await setting.clear({ scope: contentScope });
       for (const rule of rules.filter((r) => r.kind === kind)) {
         const u = new URL(rule.origin);
         await setting.set({
           primaryPattern:
             "https://" + u.hostname + ":" + (u.port || "443") + "/*",
           setting: rule.action,
-          scope: "regular",
+          scope: contentScope,
         });
       }
     }

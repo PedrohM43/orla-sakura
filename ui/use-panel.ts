@@ -1,3 +1,4 @@
+import { sessionStore } from "../core/session";
 import { useEffect, useState } from "react";
 import { panelKey } from "../core/side-panel";
 
@@ -18,7 +19,7 @@ export function usePanelWindow(active: boolean) {
         if (!alive || serial !== seq || current.id === undefined) return;
         id = current.id;
         const key = panelKey(id);
-        const { [key]: open } = await chrome.storage.session.get(key);
+        const { [key]: open } = await sessionStore().get(key);
         if (alive && serial === seq) update({ id, open: open === true });
       })().catch(() => {});
     }
@@ -43,7 +44,7 @@ export function usePanelWindow(active: boolean) {
       if (id !== undefined && records[panelKey(id)])
         event(id, records[panelKey(id)].newValue === true);
     };
-    chrome.storage.session.onChanged.addListener(changed);
+    sessionStore().onChanged.addListener(changed);
     chrome.sidePanel.onOpened.addListener(opened);
     chrome.sidePanel.onClosed.addListener(closed);
     chrome.tabs.onAttached.addListener(refresh);
@@ -51,7 +52,7 @@ export function usePanelWindow(active: boolean) {
     refresh();
     return () => {
       alive = false;
-      chrome.storage.session.onChanged.removeListener(changed);
+      sessionStore().onChanged.removeListener(changed);
       chrome.sidePanel.onOpened.removeListener(opened);
       chrome.sidePanel.onClosed.removeListener(closed);
       chrome.tabs.onAttached.removeListener(refresh);

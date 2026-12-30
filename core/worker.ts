@@ -1,11 +1,15 @@
+import { sessionStore } from "./session";
+import { belongsHere, isPrivate } from "./context";
 import { trackSplits } from "./split";
-import { trackPanes, openTool } from "./panes";
+import { trackStore } from "./web-store";
+import { trackPanes, openTool, refreshAmbience } from "./panes";
 import { underPressure } from "./processes";
 import { openMusePanel, trackPanel } from "./side-panel";
 import {
   change,
   canSleep,
   changesPolicy,
+  matches as matchesHost,
   settings,
   overBudget,
   type Settings,
@@ -13,6 +17,9 @@ import {
 import { refreshRules, timer } from "./permissions";
 import { trackInstagramLogin } from "./instagram-login";
 import { applyPolicy } from "../shields/policy";
+import { trackShield } from "../shields/engine";
+import { syncOrigin, trackOrigin } from "../shields/ublock";
+import { youtubeHosts } from "./video-site";
 const log = (err: unknown) => console.warn("Orla", String(err));
 const internal = "chrome-extension://" + chrome.runtime.id + "/";
 const matches = ["http://*/*", "https://*/*"];
@@ -20,10 +27,19 @@ const local = chrome.storage.local;
 trackInstagramLogin();
 trackPanel();
 trackPanes();
+trackStore();
 trackSplits();
+trackShield(init);
+trackOrigin(init);
+// Install session-only permissions before the first private page settles.
+if (isPrivate) void refreshRules().catch(log);
 async function configure(p: Settings) {
+  const full = await syncOrigin(p);
+  // Chromium shares dynamic rules, script registrations and profile
+  // settings across the two workers. Only the ordinary worker owns them.
+  if (isPrivate) return;
   await local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
-  await applyPolicy(p);
+  await applyPolicy(p, full);
   const scripts: chrome.scripting.RegisteredContentScript[] = [];
   for (const [id, enabled, world] of [
     ["fingerprint", p.fingerprint, "MAIN"],
@@ -41,25 +57,24 @@ async function configure(p: Settings) {
         persistAcrossSessions: true,
       });
   }
-  const excludeMatches = p.trusted.flatMap((h) => [
-    "*://" + h + "/*",
-    "*://*." + h + "/*",
-  ]);
-  if (p.mode !== "standard")
-    scripts.push({
-      id: "cosmetic",
-      css: ["rules/cosmetic.css"],
-      matches,
-      excludeMatches,
-      allFrames: true,
-      runAt: "document_start",
-      persistAcrossSessions: true,
-    });
+  // Each origin has an independent registration so an exception for the
+  // mobile site never changes the desktop site (or vice versa).
+  if (p.adBlock && p.youtubeAds) {
+    for (const host of youtubeHosts) {
+      if (matchesHost(host, p.trusted)) continue;
+      scripts.push({
+        id: "player-" + host,
+        world: "MAIN",
+        js: ["youtube-player.js"],
+        matches: ["https://" + host + "/*"],
+        allFrames: false,
+        runAt: "document_start",
+        persistAcrossSessions: true,
+      });
+    }
+  }
   const registered = await chrome.scripting.getRegisteredContentScripts();
   const all = registered.map((x) => x.id);
-  const css = scripts.find((x) => x.id === "cosmetic");
-  if (css && all.includes("cosmetic"))
-    await chrome.scripting.updateContentScripts([css]);
   const remove = all.filter((id) => !scripts.some((s) => s.id === id));
   if (remove.length)
     await chrome.scripting.unregisterContentScripts({ ids: remove });
@@ -103,11 +118,16 @@ function init() {
     .then(async () => configure(await settings()))
     .catch(async (e) => {
       log(e);
-      await local.set({ policyError: String(e) });
+      if (!isPrivate) await local.set({ policyError: String(e) });
     });
   return applying;
 }
 async function startup() {
+  if (isPrivate) {
+    await init();
+    await sessionStore().set({ started: true });
+    return;
+  }
   // The first Chromium navigation can precede loading unpacked new-tab overrides.
   // Adopt only a single native empty tab. Never replace a pending user URL.
   await init();
@@ -140,7 +160,7 @@ function landing(raw?: string) {
   }
 }
 async function finishBoot(tab: chrome.tabs.Tab) {
-  if (!tab.id || tab.incognito || tab.pinned || booting.has(tab.id)) return;
+  if (!tab.id || !belongsHere(tab) || tab.pinned || booting.has(tab.id)) return;
   const id = tab.id;
   booting.add(id);
   try {
@@ -156,7 +176,7 @@ async function finishBoot(tab: chrome.tabs.Tab) {
       landing(current.url) &&
       current.url === tab.url &&
       !current.pinned &&
-      !current.incognito
+      belongsHere(current)
     ) {
       // Retain this signal through the redirect. A worker installed during
       // a package upgrade can miss onStartup and onInstalled("install").
@@ -199,19 +219,23 @@ async function adoptHome() {
     if (
       tabs.length !== 1 ||
       !t.id ||
-      t.incognito ||
+      !belongsHere(t) ||
       t.pinned ||
       !blank(t.pendingUrl || t.url)
     )
       return;
     if (t.status !== "complete" && ms < 1500) continue;
+    // An extension override may still have the virtual chrome://newtab URL
+    // while the user is already in #extensions or the theme editor.
     const loaded = await chrome.runtime
-      .getContexts({
-        tabIds: [t.id],
-        documentUrls: [internal + "index.html"],
-      })
+      .getContexts({ tabIds: [t.id] })
       .catch(() => []);
-    if (loaded.length) return;
+    if (
+      loaded.some(
+        (ctx) => ctx.documentUrl?.split(/[?#]/)[0] === internal + "index.html",
+      )
+    )
+      return;
     const latest = await chrome.tabs.get(t.id);
     if (!blank(latest.pendingUrl || latest.url)) return;
     await chrome.tabs.update(t.id, { url: internal + "index.html" });
@@ -229,7 +253,7 @@ chrome.tabs.onUpdated.addListener((id, change, tab) => {
   if (
     change.status !== "complete" ||
     tab.pinned ||
-    tab.incognito ||
+    !belongsHere(tab) ||
     !/^chrome:\/\/(new-tab-page-third-party|new-tab-page|newtab)\/?$/.test(
       tab.url || "",
     )
@@ -252,7 +276,7 @@ async function cleanupFailed(error: unknown) {
 // when the profile is reused. A forced shutdown can skip onRemoved entirely.
 async function beginSession(confirmedStart = true) {
   await navigator.locks.request("orla-prefs", async () => {
-    const session = chrome.storage.session;
+    const session = sessionStore();
     const { started, profileStarted } = await session.get([
       "started",
       "profileStarted",
@@ -289,6 +313,10 @@ function startProfile() {
   // Unpacked builds can receive both installation and startup events.
   // Coalesce overlapping requests, without suppressing later preference edits.
   void requestHome();
+  if (isPrivate) {
+    void startup().catch(log);
+    return;
+  }
   if (!starting)
     starting = beginSession()
       .catch(cleanupFailed)
@@ -305,31 +333,36 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
 });
 // An unpacked upgrade can evaluate the new worker after both startup
 // events. The adopted document must still be the one empty normal tab.
-void chrome.storage.session
+void sessionStore()
   .get("homeBoot")
   .then(async ({ homeBoot }) => {
     const v = chrome.runtime.getManifest().version;
-    if (homeBoot === v) return;
-    await chrome.storage.session.set({ homeBoot: v });
+    if (homeBoot === v) {
+      await settings().then(syncOrigin);
+      return;
+    }
+    await sessionStore().set({ homeBoot: v });
     await requestHome();
     // When an unpacked worker is replaced, Chromium can miss both events.
     // Reapply the privacy policy without running end-of-session data removal
     // during a live extension update.
-    if (!starting && !(await chrome.storage.session.get("started")).started) {
-      await beginSession(packagedStart).catch(cleanupFailed);
+    if (!starting && !(await sessionStore().get("started")).started) {
+      if (!isPrivate) await beginSession(packagedStart).catch(cleanupFailed);
       await startup();
     }
   })
   .catch(log);
 chrome.windows.onCreated.addListener(() => {
+  if (isPrivate) return;
   void navigator.locks
     .request("orla-prefs", async () => {
-      if ((await chrome.storage.session.get("started")).started)
+      if ((await sessionStore().get("started")).started)
         await local.set({ clearPending: (await settings()).clear });
     })
     .catch(log);
 });
 chrome.permissions.onRemoved.addListener(({ permissions }) => {
+  if (isPrivate) return;
   if (permissions?.includes("processes"))
     void change({ monitor: false, processLimit: 0, ramLimit: 0 }).catch(log);
 });
@@ -365,7 +398,7 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   }
   if (m.cmd === "activity" && sender.tab?.id) {
     const key = "busy:" + sender.tab.id + ":" + sender.frameId;
-    void chrome.storage.session.set({ [key]: Boolean(m.changed || m.playing) });
+    void sessionStore().set({ [key]: Boolean(m.changed || m.playing) });
     return;
   }
   if (!sender.url?.startsWith(internal)) return;
@@ -382,6 +415,10 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
     return true;
   }
   if (m.cmd === "clean") {
+    if (isPrivate) {
+      reply(false);
+      return;
+    }
     clearData(m.data)
       .then(() => reply(true))
       .catch(() => reply(false));
@@ -389,8 +426,8 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   }
 });
 const clearTab = async (id: number) => {
-  const keys = await chrome.storage.session.getKeys();
-  await chrome.storage.session.remove(
+  const keys = await sessionStore().getKeys();
+  await sessionStore().remove(
     keys.filter((k) => k.startsWith("busy:" + id + ":")),
   );
 };
@@ -420,7 +457,7 @@ async function suspend() {
     if (!tab.id || !canSleep(tab, p, now, aboveTarget || p.heapLimit > 0))
       continue;
     try {
-      const state = await chrome.storage.session.get(null);
+      const state = await sessionStore().get(null);
       if (
         state["player-owner:" + tab.id] !== undefined ||
         Object.entries(state).some(
@@ -447,7 +484,10 @@ async function suspend() {
   return count;
 }
 chrome.alarms.onAlarm.addListener((a) => {
-  if (a.name === "orla-sleep") void suspend();
+  if (a.name === "orla-sleep") {
+    void suspend();
+    void refreshAmbience().catch(log);
+  }
   if (a.name === timer) void refreshRules().catch(log);
 });
 async function clearData(d: Settings["clear"]) {
@@ -474,6 +514,7 @@ async function clearData(d: Settings["clear"]) {
   );
 }
 chrome.windows.onRemoved.addListener(async () => {
+  if (isPrivate) return;
   await navigator.locks
     .request("orla-prefs", async () => {
       if ((await chrome.windows.getAll()).length) return;
@@ -486,7 +527,7 @@ chrome.windows.onRemoved.addListener(async () => {
 chrome.commands.onCommand.addListener(async (cmd, activeTab) => {
   if (cmd === "muse") {
     const id = activeTab?.windowId;
-    if (id !== undefined && id >= 0 && !activeTab?.incognito) {
+    if (id !== undefined && id >= 0 && activeTab && belongsHere(activeTab)) {
       if (
         /^(https?:|chrome:\/\/newtab|chrome-extension:)/.test(
           activeTab?.url || "",
@@ -532,32 +573,5 @@ chrome.commands.onCommand.addListener(async (cmd, activeTab) => {
       await chrome.scripting
         .executeScript({ target: { tabId: tab.id }, files: ["reader.js"] })
         .catch(log);
-  }
-});
-// Aggregate locally. Never retain a URL or a tab ID.
-let n = 0,
-  scheduled = false;
-chrome.declarativeNetRequest.onRuleMatchedDebug?.addListener(({ rule }) => {
-  if (
-    !["ads", "privacy", "threat", "base", "strict", "aggressive"].includes(
-      rule.rulesetId,
-    )
-  )
-    return;
-  if (
-    (rule.rulesetId === "base" && rule.ruleId < 4) ||
-    (rule.rulesetId === "strict" && rule.ruleId === 3)
-  )
-    return;
-  n++;
-  if (!scheduled) {
-    scheduled = true;
-    setTimeout(async () => {
-      const { hits = 0 } = await local.get("hits");
-      const delta = n;
-      n = 0;
-      scheduled = false;
-      await local.set({ hits: Number(hits) + delta });
-    }, 600);
   }
 });

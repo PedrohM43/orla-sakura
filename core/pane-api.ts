@@ -1,9 +1,19 @@
 import type { Edge, Box } from "./pane-layout";
 import type { PlayerInfo } from "./player-api";
+import type { Tone } from "./atmosphere";
+import type { Viewport } from "./window-menu";
+import type { Assistant } from "./companion";
 
 export type RailItem = { id: string; name: string; host: string };
 export type Drawer =
-  "muse" | "apps" | "panel" | "history" | "divide" | "options" | "app";
+  | "muse"
+  | "apps"
+  | "panel"
+  | "history"
+  | "divide"
+  | "options"
+  | "app"
+  | "shield";
 export type PageStatus = {
   host?: string;
   loading?: boolean;
@@ -18,6 +28,10 @@ export type RailState = {
   side: Edge;
   openSide: Edge;
   showRail: boolean;
+  menuWidth?: number;
+  tone?: Tone;
+  autoTone?: boolean;
+  black?: boolean;
   showPanel: boolean;
   drawer: Drawer | null;
   current?: RailItem;
@@ -36,12 +50,14 @@ export type Action =
         | "toggle"
         | "hide"
         | "home"
+        | "extensions"
         | "fix"
         | "fallback"
         | "museTools"
         | Exclude<Drawer, "app">;
     }
   | { type: "app"; id: string; reveal?: boolean }
+  | { type: "companion"; id: Exclude<Assistant, "ollama"> }
   | { type: "pin"; url: string; split: false }
   | { type: "move" | "movePanel"; side: Edge }
   | { type: "width"; width: number }
@@ -79,8 +95,24 @@ export async function requestPane(
     let result;
     try {
       if (!chrome.runtime?.id) break;
+      const viewport: Viewport | undefined =
+        window === top && !document.hidden && action.type === "state"
+          ? {
+              width: innerWidth,
+              height: innerHeight,
+              scale: devicePixelRatio,
+              // In quirks mode the root's width includes our reserved margin.
+              // Only the viewport scrollbar belongs in the native coordinates.
+              scrollbar: scrollbarWidth(),
+              suspended:
+                !!document.fullscreenElement ||
+                (location.protocol === "chrome-extension:" &&
+                  !!document.querySelector("dialog[open]")),
+            }
+          : undefined;
       result = await chrome.runtime.sendMessage({
         cmd: "orla-pane",
+        viewport,
         action,
         owner,
       });
@@ -97,4 +129,12 @@ export async function controlPane(action: Action): Promise<RailState> {
   const win = await chrome.windows.getCurrent();
   if (win.id === undefined) throw Error("Janela indisponível.");
   return requestPane(action, win.id);
+}
+function scrollbarWidth() {
+  const element =
+    document.compatMode === "BackCompat"
+      ? document.body
+      : document.documentElement;
+  const offset = element?.clientWidth ? innerWidth - element.clientWidth : 0;
+  return offset > 0 && offset <= 96 ? offset : 0;
 }

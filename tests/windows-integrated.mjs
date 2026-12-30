@@ -9,13 +9,32 @@ import { ext, origin } from "./browser.mjs";
 import { websiteInventory } from "./inventory.mjs";
 import { exerciseWorkspace } from "./workspace.mjs";
 import { exercisePlayer } from "./player.mjs";
-import { railButton } from "./pane-controls.mjs";
+import { railButton, nativeButtons } from "./pane-controls.mjs";
 import { until } from "./until.mjs";
 
 assert.equal(process.platform, "win32");
 const timer = setTimeout(() => process.exit(124), 135000);
 const channel = createInterface({ input: process.stdin });
 const lines = channel[Symbol.asyncIterator]();
+const toolbar = new Set([
+  "Meu espaço",
+  "Orla Player",
+  "Mover barra para a direita",
+  "Mover barra para a esquerda",
+  "Ocultar barra do Orla",
+  "Mostrar barra do Orla",
+  "Configurações da barra",
+  "Muse",
+  "Caderno",
+  "Dividir páginas",
+]);
+nativeButtons(async (name, click) => {
+  if (!toolbar.has(name)) return;
+  console.log("toolbar " + JSON.stringify({ name, click }));
+  const reply = JSON.parse((await lines.next()).value);
+  assert.ok(reply.width > 0 && reply.height > 0, name);
+  return reply;
+});
 const address = (await lines.next()).value;
 assert(
   /^ws:\/\/127\.0\.0\.1:\d+\/devtools\/browser\/[a-f0-9-]{36}$/.test(address),
@@ -132,8 +151,17 @@ async function app({ reader, home, untilFrame, movingPicture }) {
     );
     await check("sobreposto");
     await button("Sobreposição · Mudar para lado a lado").click();
+    await button("Lado a lado · Mudar para sobreposição").waitFor();
     await button("Abrir à direita dos ícones").click();
+    await button("Abrir à esquerda dos ícones").waitFor();
     await railButton(reader, "Mover barra para a esquerda");
+    // The native button posts a command. Wait until the page actually
+    // reserves the left panel before clicking its moving zoom control.
+    await until(
+      reader,
+      () => document.querySelector("h1").getBoundingClientRect().left > 300,
+    );
+    assert.equal(Math.round((await handle.boundingBox()).x), 46);
     await button("Ajustar zoom de Caderno").click();
     await button("Aumentar zoom").click();
     await frame.getByText("95%", { exact: true }).waitFor({ timeout: 5000 });
@@ -159,6 +187,45 @@ async function app({ reader, home, untilFrame, movingPicture }) {
     for (const s of sockets) s.destroy();
   }
 }
+async function navigationMenu() {
+  const route = /^https:\/\/(estacao|caminho)\.orla\.test\//;
+  const original = await railButton(home, "Meu espaço", false);
+  await ctx.route(route, (r) =>
+    r.fulfill({
+      contentType: "text/html",
+      body: '<!doctype html><title>Estação</title><a href="https://caminho.orla.test/volta">Ir</a>',
+    }),
+  );
+  const page = await ctx.newPage();
+  const check = async (visible) => {
+    const slot = await railButton(visible, "Meu espaço", false);
+    assert.equal(
+      slot.toolbar,
+      original.toolbar,
+      "the original menu must stay on top",
+    );
+    assert.equal(slot.x, original.x);
+  };
+  try {
+    await page.goto("https://estacao.orla.test/");
+    await check(page);
+    await page.getByText("Ir").click();
+    await page.waitForURL("https://caminho.orla.test/volta");
+    await check(page);
+    await page.reload();
+    await check(page);
+    await home.bringToFront();
+    await check(home);
+    await page.bringToFront();
+    await check(page);
+  } finally {
+    await page.close();
+    await ctx.unroute(route);
+    await home.bringToFront();
+  }
+  await check(home);
+  report.menu = { sameControl: true, abovePage: true, steps: 6 };
+}
 try {
   assert.equal(ctx.pages().length, 1);
   await home.waitForURL(origin + "index.html");
@@ -167,6 +234,7 @@ try {
     p.on("pageerror", (e) => report.errors.push(e.message));
   });
   await signal("ready");
+  await navigationMenu();
   await exercisePlayer(ctx, home, {
     progress: (text) => report.checks.push(text),
     floating: (page) => shot("flutuante", page),

@@ -2,7 +2,9 @@
  "--no-first-run", "--no-default-browser-check", "--lang=pt-BR", "--site-per-process", "--process-per-site",
  "--disable-background-networking", "--disable-domain-reliability", "--disable-breakpad",
  "--disable-sync", "--no-pings", "--disable-search-engine-collection", "--disable-background-mode",
+ "--extension-mime-request-handling=always-prompt-for-install",
+ "--disable-direct-composition",
  "--fingerprinting-canvas-image-data-noise", "--spoof-webgl-info",
  "--enable-features=NetworkServiceSandbox,PartitionConnectionsByNetworkIsolationKey,SplitCacheByNetworkIsolationKey",
- "--disable-features=OptimizationHints,MediaRouter,AutofillServerCommunication"
+ "--disable-features=OptimizationHints,MediaRouter,AutofillServerCommunication,NtpFooter"
 ]

@@ -7,13 +7,76 @@ import {
   type MediaRequest,
 } from "./player-api";
 import { chaptersFor } from "./player-chapters";
-import { button, node, surfaceRoot } from "./player-dom";
+import { button, icon, node, surfaceRoot } from "./player-dom";
+import { downloadVideoLabel } from "./video-file";
+import { handlesParts, watchVideoParts, loadedMedia } from "./video-parts";
+import { phaseLabel } from "./video-job-api";
+import { missingPart, missingStart, watchVideo, youtubeItem } from "./video-site";
+import {
+  availableQualities,
+  canSelectQuality,
+  downloadMessage,
+  saveVideo,
+  videoSource,
+  watchProtectedMedia,
+} from "./video-save";
 
 declare const __ORLA_VIDEO_MENU_CSS__: string;
+const menuSurface = (host: HTMLElement) =>
+  surfaceRoot(host, __ORLA_VIDEO_MENU_CSS__);
 const scope = globalThis as typeof globalThis & { __orlaVideo?: () => boolean };
 const mediaText = "Aguarde o vídeo começar e tente outra vez.";
 const gone = "O vídeo original foi fechado ou substituído.";
 type Video = HTMLVideoElement;
+function progress(cancel: () => void) {
+  const host = node("div");
+  const card = node("div", "result preparing");
+  const row = node("div", "job-row");
+  const status = node("span", "job-state");
+  const percent = node("span", "job-progress");
+  const track = node("div", "job-track");
+  const fill = node("div", "job-fill");
+  const help = node("div", "job-help", "Mantenha a aba do vídeo aberta.");
+  status.setAttribute("role", "status");
+  track.setAttribute("role", "progressbar");
+  track.setAttribute("aria-label", "Progresso do download");
+  track.setAttribute("aria-valuemin", "0");
+  track.setAttribute("aria-valuemax", "100");
+  const stop = button("close", "Cancelar download", cancel);
+  track.append(fill);
+  row.append(icon("download"), status, percent, stop);
+  card.append(row, track, help);
+  menuSurface(host).append(card);
+  const attach = () => {
+    const root = document.fullscreenElement;
+    (root && !(root instanceof HTMLVideoElement)
+      ? root
+      : document.documentElement
+    ).append(host);
+  };
+  attach();
+  document.addEventListener("fullscreenchange", attach);
+  return {
+    update(done: number, total: number, label = "Preparando vídeo") {
+      const fraction = Math.min(
+        100,
+        Math.max(0, Math.floor((done * 100) / total)),
+      );
+      const [state, hint] = label.split(" · ", 2);
+      stop.hidden = state === phaseLabel.saving;
+      stop.disabled = stop.hidden;
+      if (status.textContent !== state) status.textContent = state;
+      percent.textContent = fraction + "%";
+      fill.style.width = fraction + "%";
+      track.setAttribute("aria-valuenow", String(fraction));
+      help.textContent = hint || "Mantenha a aba do vídeo aberta.";
+    },
+    close() {
+      document.removeEventListener("fullscreenchange", attach);
+      host.remove();
+    },
+  };
+}
 function nextId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
     n.toString(16).padStart(2, "0"),
@@ -34,6 +97,38 @@ function clickedVideo(e: MouseEvent) {
   const path = e.composedPath();
   const direct = path.find((el) => el instanceof HTMLVideoElement);
   if (direct instanceof HTMLVideoElement) return direct;
+  const { clientX: x, clientY: y } = e;
+  const target = path.find((el) => el instanceof Element);
+  if (!(target instanceof Element) || target.closest("dialog,[role=dialog]"))
+    return;
+  // With autoplay off, YouTube moves the loaded video one full height
+  // above the player. Match only the current item's own cover/play control.
+  const cover = target.closest("#movie_player .ytp-cued-thumbnail-overlay");
+  if (
+    cover &&
+    inside(cover, x, y) &&
+    (target === cover ||
+      target.matches(".ytp-cued-thumbnail-overlay-image") ||
+      target.closest("button.ytp-large-play-button")) &&
+    !target.closest("a[href], [contenteditable=true]") &&
+    window === top &&
+    youtubeItem(new URL(location.href))
+  ) {
+    const candidates = cover
+      .closest("#movie_player")
+      ?.querySelectorAll<HTMLVideoElement>("video.html5-main-video");
+    if (candidates?.length === 1) {
+      const v = candidates[0];
+      if (
+        v.paused &&
+        v.readyState >= HTMLMediaElement.HAVE_METADATA &&
+        watchVideo(v) &&
+        handlesParts(v, videoSource(v))
+      )
+        return v;
+    }
+    return;
+  }
   if (
     path.some(
       (el) =>
@@ -44,12 +139,8 @@ function clickedVideo(e: MouseEvent) {
     )
   )
     return;
-  const { clientX: x, clientY: y } = e;
   // The click may be on a transparent player layer rather than the video.
   // Do not claim arbitrary overlays, dialogs or unrelated page controls.
-  const target = path.find((el) => el instanceof Element);
-  if (!(target instanceof Element) || target.closest("dialog,[role=dialog]"))
-    return;
   const stack = document.elementsFromPoint(x, y);
   const videos = stack.filter(
     (el): el is Video => el instanceof HTMLVideoElement,
@@ -200,6 +291,20 @@ function makeSource(video: Video) {
     });
     client.onMessage.addListener((m: MediaRequest) => {
       if (port !== client || closed || !m) return;
+      if (m.op === "download") {
+        void saveVideo(video, (cancel, background) => {
+          send({
+            kind: "notice",
+            message: background
+              ? "Pode fechar a aba. Acompanhe no painel de Downloads."
+              : "Preparando o vídeo. Para cancelar, volte à aba de origem.",
+          });
+          return progress(cancel);
+        })
+          .catch(downloadMessage)
+          .then((message) => send({ kind: "notice", message }));
+        return;
+      }
       try {
         allowed();
         if (m.op === "next") {
@@ -261,6 +366,26 @@ function makeSource(video: Video) {
 
 function listen() {
   scope.__orlaVideo = () => !!chrome.runtime?.id;
+  watchProtectedMedia();
+  watchVideoParts((video) => {
+    void saveVideo(video, progress).catch(downloadMessage).then(notify);
+  });
+  let nativeTarget:
+    { video: WeakRef<Video>; src: string; at: number } | undefined;
+  let notification: HTMLElement | undefined;
+  function notify(text: string) {
+    notification?.remove();
+    const host = node("div");
+    const hint = node("div", "result", text);
+    hint.setAttribute("role", "status");
+    menuSurface(host).append(hint);
+    (document.fullscreenElement || document.documentElement).append(host);
+    notification = host;
+    setTimeout(() => {
+      host.remove();
+      if (notification === host) notification = undefined;
+    }, 3800);
+  }
   let source: ReturnType<typeof makeSource> | undefined;
   let pending: ReturnType<typeof makeSource> | undefined;
   let clear = () => {};
@@ -278,6 +403,22 @@ function listen() {
   });
   chrome.runtime.onMessage.addListener((m, sender, reply) => {
     if (sender.id !== chrome.runtime.id) return;
+    if (m?.cmd === "orla-video-resource" && !sender.tab) {
+      reply(loadedMedia(m.id, m.mediaId, m.src) ?? null);
+      return;
+    }
+    if (m?.cmd === "orla-video-native-download" && !sender.tab) {
+      const item = nativeTarget;
+      nativeTarget = undefined;
+      const video = item?.video.deref();
+      if (video && item && performance.now() - item.at < 120000)
+        void saveVideo(video, progress, item.src)
+          .catch(downloadMessage)
+          .then(notify);
+      else notify("Clique com o botão direito no vídeo novamente.");
+      reply({ ok: true });
+      return;
+    }
     if (m?.cmd === "orla-video-injected") {
       reply({ ready: true });
       return;
@@ -331,7 +472,7 @@ function listen() {
   function menu(e: MouseEvent, video: Video) {
     clear();
     const host = node("div"),
-      shadow = surfaceRoot(host, __ORLA_VIDEO_MENU_CSS__);
+      shadow = menuSurface(host);
     const panel = node("div", "panel");
     const originalFocus = document.activeElement;
     const listeners = new AbortController();
@@ -371,6 +512,37 @@ function listen() {
       info.setAttribute("role", "status");
       const close = button("close", "Fechar", () => finish(true), "", true);
       panel.replaceChildren(info);
+      const id = youtubeItem(new URL(location.href));
+      if (
+        id &&
+        (message === missingStart || message === missingPart) &&
+        !video.mediaKeys &&
+        videoSource(video) === selected
+      ) {
+        const retry = button(
+          "rewind",
+          "Recarregar e baixar",
+          () => {
+            retry.disabled = true;
+            if (
+              youtubeItem(new URL(location.href)) !== id ||
+              videoSource(video) !== selected ||
+              video.mediaKeys
+            )
+              return problem("O vídeo mudou. Selecione o vídeo novamente.");
+            void chrome.runtime
+              .sendMessage({ cmd: "orla-video-retry", id })
+              .then((r) => {
+                if (r?.ok) finish();
+                else problem("Não foi possível recarregar esta aba.");
+              })
+              .catch(() => problem("Não foi possível recarregar esta aba."));
+          },
+          "primary",
+          true,
+        );
+        panel.append(retry);
+      }
       if (message === unavailableVideo) {
         const split = button(
           "divide",
@@ -406,6 +578,38 @@ function listen() {
       "primary",
       true,
     );
+    const selected = videoSource(video);
+    const begin = (height?: number) => {
+      panel.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      const state = node("div", "info", "Preparando download…");
+      state.setAttribute("role", "status");
+      panel.replaceChildren(state);
+      void saveVideo(
+        video,
+        (cancel) => {
+          finish(true);
+          return progress(cancel);
+        },
+        selected,
+        height,
+      ).then(
+        (message) => {
+          if (host.isConnected) finish(true);
+          notify(message);
+        },
+        (error) =>
+          host.isConnected
+            ? problem(downloadMessage(error))
+            : notify(downloadMessage(error)),
+      );
+    };
+    const download = button(
+      "download",
+      downloadVideoLabel,
+      () => begin(),
+      "download",
+      true,
+    );
     const toggle = button(
       video.paused ? "play" : "pause",
       video.paused ? "Reproduzir" : "Pausar",
@@ -419,7 +623,82 @@ function listen() {
     );
     panel.setAttribute("role", "menu");
     panel.setAttribute("aria-label", "Vídeo");
-    panel.append(push, node("div", "rule"), toggle);
+    if (
+      handlesParts(video, selected) &&
+      video.videoHeight &&
+      !video.mediaKeys &&
+      Number.isFinite(video.duration)
+    ) {
+      const hint = node("span", "download-format", "Auto");
+      hint.title = "Usar a qualidade atual quando disponível";
+      hint.setAttribute("aria-hidden", "true");
+      download.append(hint);
+    }
+    panel.append(push, download);
+    if (canSelectQuality(video, selected)) {
+      const choose = button(
+        "settings",
+        "Escolher qualidade",
+        () => {
+          choose.disabled = true;
+          void availableQualities(video, selected, listeners.signal)
+            .then((options) => {
+              if (!host.isConnected || !choose.isConnected) return;
+              panel.replaceChildren(
+                node("div", "quality-title", "Qualidade do vídeo"),
+              );
+              options.forEach(({ height, bytes }, index) => {
+                const label = height + "p";
+                const pick = button(
+                  "download",
+                  label,
+                  () => begin(height),
+                  "quality",
+                  true,
+                );
+                if (bytes)
+                  pick.append(
+                    node(
+                      "small",
+                      "quality-size",
+                      (bytes / 1048576).toLocaleString("pt-BR", {
+                        maximumFractionDigits: 1,
+                      }) + " MiB",
+                    ),
+                  );
+                else if (!index)
+                  pick.append(
+                    node("small", "quality-size", "Melhor disponível"),
+                  );
+                pick.setAttribute("role", "menuitem");
+                panel.append(pick);
+              });
+              const back = button(
+                "rewind",
+                "Voltar",
+                () => {
+                  finish();
+                  menu(e, video);
+                },
+                "",
+                true,
+              );
+              back.setAttribute("role", "menuitem");
+              panel.append(node("div", "rule"), back);
+              position();
+              panel.querySelector("button")?.focus({ preventScroll: true });
+            })
+            .catch((error) => {
+              if (choose.isConnected) problem(downloadMessage(error));
+            });
+        },
+        "choose-quality",
+        true,
+      );
+      choose.append(icon("more"));
+      panel.append(choose);
+    }
+    panel.append(node("div", "rule"), toggle);
     if (Number.isFinite(video.duration) && video.duration > 0)
       panel.append(
         button(
@@ -435,7 +714,13 @@ function listen() {
         ),
       );
     panel.append(
-      node("div", "help", "Mantenha a aba do vídeo aberta."),
+      node(
+        "div",
+        "help",
+        handlesParts(video, selected)
+          ? "Ao baixar, aguarde o aviso para fechar a aba."
+          : "Para assistir no Orla Player, mantenha a aba aberta.",
+      ),
       node("div", "help", "Shift + clique direito para o menu do site"),
     );
     panel
@@ -495,7 +780,12 @@ function listen() {
     window.addEventListener("blur", () => finish(), {
       signal: listeners.signal,
     });
-    for (const ev of ["resize", "pagehide", "fullscreenchange"])
+    // A video's intrinsic size can change while the user is choosing a
+    // command. Only a viewport resize moves the menu's coordinate system.
+    window.addEventListener("resize", () => finish(), {
+      signal: listeners.signal,
+    });
+    for (const ev of ["pagehide", "fullscreenchange"])
       window.addEventListener(ev, () => finish(), capture);
     // A simultaneous page scroll should never leave the menu over unrelated content.
     window.addEventListener("scroll", () => finish(), {
@@ -513,14 +803,22 @@ function listen() {
   window.addEventListener(
     "contextmenu",
     (e) => {
+      if (!e.isTrusted || !chrome.runtime?.id) return;
+      nativeTarget = undefined;
       if (
-        !e.isTrusted ||
-        !chrome.runtime?.id ||
         e.shiftKey ||
         e.altKey ||
         document.fullscreenElement instanceof HTMLVideoElement
-      )
+      ) {
+        const video = clickedVideo(e);
+        if (video)
+          nativeTarget = {
+            video: new WeakRef(video),
+            src: videoSource(video),
+            at: performance.now(),
+          };
         return;
+      }
       if (
         startAt &&
         e.button === 2 &&
@@ -545,6 +843,8 @@ function listen() {
   );
   window.addEventListener("pagehide", () => {
     clear();
+    nativeTarget = undefined;
+    notification?.remove();
     for (const item of [pending, source])
       if (item) {
         if (chrome.runtime?.id)
@@ -558,7 +858,6 @@ function listen() {
 }
 
 if (
-  !chrome.extension.inIncognitoContext &&
   document instanceof HTMLDocument &&
   !scope.__orlaVideo?.()
 )

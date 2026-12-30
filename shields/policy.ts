@@ -1,4 +1,5 @@
 import { keys, signed } from "./params.ts";
+import { parsePersonal, personalID } from "./personal.ts";
 import type { Settings } from "../core/settings";
 export const baseRules = [
   {
@@ -23,7 +24,8 @@ export const baseRules = [
     },
   },
   {
-    priority: 25,
+    // Pausing the ad blocker on a site does not opt out of GPC or DNT.
+    priority: 105,
     action: {
       type: "modifyHeaders",
       requestHeaders: [
@@ -36,6 +38,8 @@ export const baseRules = [
       resourceTypes: ["main_frame", "sub_frame", "xmlhttprequest"],
     },
   },
+];
+export const builtinRules = [
   {
     priority: 10,
     action: { type: "block" },
@@ -43,10 +47,17 @@ export const baseRules = [
       requestDomains: [
         "doubleclick.net",
         "googlesyndication.com",
-        "google-analytics.com",
         "adservice.google.com",
         "ads.orla.test",
       ],
+      excludedResourceTypes: ["main_frame"],
+    },
+  },
+  {
+    priority: 10,
+    action: { type: "block" },
+    condition: {
+      requestDomains: ["google-analytics.com"],
       excludedResourceTypes: ["main_frame"],
     },
   },
@@ -114,7 +125,8 @@ export const aggressiveRules = [
     },
   },
 ];
-export async function applyPolicy(s: Settings) {
+export async function applyPolicy(s: Settings, full = false) {
+  const nativeLists = s.adBlock && !full;
   const dnr = chrome.declarativeNetRequest;
   const levels = ["strict", "aggressive"];
   const enableRulesetIds = levels.slice(
@@ -123,6 +135,35 @@ export async function applyPolicy(s: Settings) {
   );
   const disableRulesetIds = levels.slice(enableRulesetIds.length);
   (s.threatProtection ? enableRulesetIds : disableRulesetIds).push("threat");
+  (nativeLists ? enableRulesetIds : disableRulesetIds).push(
+    "builtin",
+    "ads",
+    "privacy",
+  );
+  (nativeLists && s.portugueseFilters
+    ? enableRulesetIds
+    : disableRulesetIds
+  ).push("portuguese");
+  (nativeLists && s.communityFilters
+    ? enableRulesetIds
+    : disableRulesetIds
+  ).push("community");
+  (nativeLists && s.regionalFilters
+    ? enableRulesetIds
+    : disableRulesetIds
+  ).push("regional");
+  (nativeLists && s.serverFilters ? enableRulesetIds : disableRulesetIds).push(
+    "servers",
+  );
+  for (const { id } of chrome.runtime.getManifest().declarative_net_request
+    ?.rule_resources ?? []) {
+    if (!id.endsWith("_standalone")) continue;
+    const source = id.slice(0, -"_standalone".length);
+    (!s.communityFilters && enableRulesetIds.includes(source)
+      ? enableRulesetIds
+      : disableRulesetIds
+    ).push(id);
+  }
   // Avoid re-indexing or rewriting the stored policy on an unchanged startup.
   // Read the browser's state instead of caching an assumed configuration.
   const [enabled, dynamic] = await Promise.all([
@@ -163,6 +204,11 @@ export async function applyPolicy(s: Settings) {
         resourceTypes: Object.values(dnr.ResourceType),
       },
     });
-  if (addRules.length || dynamic.some((r) => r.id === 1 || r.id === 2))
-    await dnr.updateDynamicRules({ removeRuleIds: [1, 2], addRules });
+  if (s.adBlock && s.personalFilters)
+    addRules.push(...parsePersonal(s.personalFilters).network);
+  const removeRuleIds = dynamic
+    .filter((r) => r.id === 1 || r.id === 2 || personalID(r.id))
+    .map((r) => r.id);
+  if (addRules.length || removeRuleIds.length)
+    await dnr.updateDynamicRules({ removeRuleIds, addRules });
 }

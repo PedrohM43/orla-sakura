@@ -1,4 +1,10 @@
+import { sessionStore } from "./session";
+import { belongsHere } from "./context";
 import { topSite, trustedUI } from "./frame";
+import { downloadFile, trackVideoDownloads } from "./video-downloads";
+import { requestStream, trackVideoQueue } from "./video-queue";
+import { videoOfflineError } from "./video-job-api";
+import { youtubeItem, youtubePage } from "./video-site";
 import { change, settings, type Settings } from "./settings";
 import {
   corners,
@@ -21,20 +27,18 @@ type Ticket = {
   corner: Corner;
   large: boolean;
 };
-const session = chrome.storage.session;
+const session = sessionStore();
 const key = (owner: number) => "player:" + owner;
 const marker = (tab: number) => "player-owner:" + tab;
 const base = chrome.runtime.getURL("");
 const eligible = (tab: Tab) =>
   !!tab.id &&
-  !tab.incognito &&
+  belongsHere(tab) &&
   (/^https?:\/\//.test(tab.url || "") ||
     tab.url?.startsWith(base + "index.html") ||
     tab.url?.startsWith("chrome://newtab"));
 const ticket = async (owner: number): Promise<Ticket | undefined> =>
-  (await session.get<Record<string, Ticket | undefined>>(key(owner)))[
-    key(owner)
-  ];
+  (await session.get(key(owner)))[key(owner)] as Ticket | undefined;
 const lock = <T>(owner: number, f: () => Promise<T>) =>
   navigator.locks.request("orla-media-" + owner, f);
 const ignore = () => {};
@@ -44,7 +48,7 @@ const gone = "A aba de origem não está mais disponível.";
 const validSender = (s: Sender) =>
   s.id === chrome.runtime.id &&
   !!s.tab?.id &&
-  !s.tab.incognito &&
+  belongsHere(s.tab) &&
   !!s.documentId &&
   s.frameId !== undefined &&
   /^https?:\/\//.test(s.url || "");
@@ -101,11 +105,11 @@ export async function playerInfo(
   tabs: Tab[],
   current?: Tab,
 ): Promise<PlayerInfo | undefined> {
-  if (!current || current.incognito || !p.dock) return;
+  if (!current || !belongsHere(current) || !p.dock) return;
   const item = await ticket(owner);
   if (
     !item ||
-    !tabs.some((t) => t.id === item.tab && !t.discarded && !t.incognito)
+    !tabs.some((t) => t.id === item.tab && !t.discarded && belongsHere(t))
   )
     return;
   return {
@@ -149,10 +153,10 @@ async function endIf(owner: number, id: string) {
     if (live?.id === id) await unbind(owner, live, false);
   });
 }
-export async function stopPlayer(owner: number) {
+export async function stopPlayer(owner: number, pause = false) {
   return lock(owner, async () => {
     const live = await ticket(owner);
-    if (live) await unbind(owner, live, false);
+    if (live) await unbind(owner, live, pause);
   });
 }
 async function start(
@@ -164,8 +168,8 @@ async function start(
   const owner = sender.tab!.windowId,
     source = sender.tab!.id!;
   const win = await chrome.windows.get(owner);
-  if (win.type !== "normal" || win.incognito)
-    throw Error("Use uma janela comum do Orla.");
+  if (win.type !== "normal" || !belongsHere(win))
+    throw Error("Use uma janela do Orla no mesmo modo de navegação.");
   if (!(await settings()).dock)
     throw Error("Ative a barra lateral nas preferências do Orla.");
   await lock(owner, async () => {
@@ -297,7 +301,7 @@ async function connect(view: Port, dead: () => boolean) {
     view.name !== receiverName + item.id ||
     !current ||
     !visible(current, tabs) ||
-    !tabs.some((t) => t.id === item.tab && !t.discarded && !t.incognito)
+    !tabs.some((t) => t.id === item.tab && !t.discarded && belongsHere(t))
   )
     throw Error(gone);
   if (dead()) return;
@@ -345,7 +349,8 @@ async function connect(view: Port, dead: () => boolean) {
     if (stopped) return;
     if (m?.kind === "ready") ready = true;
     if (m?.kind === "frame") waiting = false;
-    if (!["ready", "frame", "failed", "denied"].includes(m?.kind)) return;
+    if (!["ready", "frame", "failed", "denied", "notice"].includes(m?.kind))
+      return;
     try {
       view.postMessage(m);
     } catch {
@@ -354,7 +359,17 @@ async function connect(view: Port, dead: () => boolean) {
   });
   view.onMessage.addListener((m) => {
     if (!ready || stopped) return;
-    if (!["next", "seek", "toggle", "mute", "rate", "volume"].includes(m?.op))
+    if (
+      ![
+        "next",
+        "seek",
+        "toggle",
+        "mute",
+        "rate",
+        "volume",
+        "download",
+      ].includes(m?.op)
+    )
       return;
     if (m.op === "next") {
       if (waiting) return;
@@ -373,6 +388,14 @@ export function trackPlayer(
   reveal: (owner: number, split: boolean) => Promise<void>,
 ) {
   refresh = notify;
+  // A one-use reload ticket lives only in this worker. It cannot cross
+  // tabs, source documents, accounts or videos and is never written to disk.
+  const reloading = new Map<
+    number,
+    { id: string; doc: string; expires: number }
+  >();
+  trackVideoDownloads();
+  trackVideoQueue();
   chrome.runtime.onConnect.addListener((port) => {
     if (!port.name.startsWith(receiverName)) return;
     let closed = false;
@@ -385,11 +408,105 @@ export function trackPlayer(
     });
   });
   chrome.runtime.onMessage.addListener((m, s, answer) => {
-    if (s.id !== chrome.runtime.id || s.tab?.incognito || !s.tab?.id) return;
+    if (s.id !== chrome.runtime.id || (s.tab && !belongsHere(s.tab)) || !s.tab?.id) return;
     const owner = s.tab.windowId;
     let work: Promise<unknown>;
     if (m?.cmd === "orla-video-start" && typeof m.id === "string")
       work = start(s, m.id, reveal);
+    else if (
+      (m?.cmd === "orla-video-observe" ||
+        m?.cmd === "orla-video-mux" ||
+        m?.cmd === "orla-video-retry") &&
+      validSender(s) &&
+      s.frameId === 0 &&
+      youtubePage(new URL(s.url!)) &&
+      s.origin === new URL(s.url!).origin
+    ) {
+      const tab = s.tab.id;
+      const documentId = s.documentId!;
+      if (m.cmd === "orla-video-retry") {
+        work = (async () => {
+          const source = await chrome.tabs.get(tab);
+          const id = source.url && youtubeItem(new URL(source.url));
+          if (
+            !source.active ||
+            source.pendingUrl ||
+            !id ||
+            m.id !== id ||
+            new URL(source.url!).origin !== s.origin
+          )
+            throw Error(gone);
+          const ticket = { id, doc: documentId, expires: Date.now() + 25000 };
+          reloading.set(tab, ticket);
+          const discard = () => {
+            if (reloading.get(tab) === ticket) reloading.delete(tab);
+          };
+          setTimeout(discard, 25000);
+          try {
+            await chrome.tabs.reload(tab);
+          } catch (e) {
+            discard();
+            throw e;
+          }
+        })();
+      } else {
+        const observe = m.cmd === "orla-video-observe";
+        const scheduled = observe && reloading.get(tab);
+        if (observe) reloading.delete(tab);
+        work = chrome.scripting
+          .executeScript({
+            target: { tabId: tab, documentIds: [documentId] },
+            files: [observe ? "video-feed.js" : "video-mux.js"],
+            world: observe ? "MAIN" : "ISOLATED",
+            injectImmediately: true,
+          })
+          .then(() => {
+            if (
+              scheduled &&
+              scheduled.doc !== documentId &&
+              scheduled.expires > Date.now() &&
+              scheduled.id === youtubeItem(new URL(s.url!)) &&
+              s.tab?.active
+            )
+              return scheduled.id;
+          });
+      }
+    } else if (
+      [
+        "orla-video-download",
+        "orla-video-options",
+        "orla-video-background",
+        "orla-playlist-mux",
+      ].includes(m?.cmd) &&
+      validSender(s)
+    )
+      work = (async () => {
+        const tabs = await chrome.tabs.query({ windowId: owner });
+        const tab = tabs.find((t) => t.id === s.tab?.id);
+        if (
+          !tab ||
+          !belongsHere(tab) ||
+          tab.pendingUrl ||
+          s.origin !== new URL(s.url!).origin
+        )
+          throw Error(gone);
+        if (!visible(tab, tabs)) {
+          const active = await ticket(owner);
+          if (active?.tab !== tab.id || active?.document !== s.documentId)
+            throw Error(gone);
+        }
+        if (m.cmd === "orla-playlist-mux") {
+          await chrome.scripting.executeScript({
+            target: { tabId: tab.id!, documentIds: [s.documentId!] },
+            files: ["video-mux.js"],
+            world: "ISOLATED",
+            injectImmediately: true,
+          });
+          return;
+        }
+        if (m.cmd !== "orla-video-download") return requestStream(s, m);
+        await downloadFile(m.url, m.title, m.type);
+      })();
     else if (m?.cmd === "orla-player")
       work = act(s, m.id, m.action).then(async () => {
         if (m.action?.kind === "split") await reveal(owner, true);
@@ -409,11 +526,26 @@ export function trackPlayer(
       });
     } else return;
     work.then(
-      () => answer({ ok: true }),
+      (result) =>
+        answer(
+          m.cmd === "orla-video-observe"
+            ? { ok: true, retry: result }
+            : (m.cmd === "orla-video-options" ||
+                  m.cmd === "orla-video-background") &&
+                typeof result === "object" &&
+                result
+              ? { ok: true, ...result }
+              : { ok: true },
+        ),
       (error) =>
         answer({
           ok: false,
-          error: error instanceof Error ? error.message : gone,
+          error:
+            error instanceof Error &&
+            error.message.length < 240 &&
+            !error.message.includes("://")
+              ? error.message
+              : videoOfflineError,
         }),
     );
     return true;
@@ -434,9 +566,17 @@ export function trackPlayer(
     });
   }
   chrome.webNavigation.onCommitted.addListener((d) => {
+    if (
+      d.frameId === 0 &&
+      reloading.has(d.tabId) &&
+      (d.transitionType !== "reload" ||
+        youtubeItem(new URL(d.url)) !== reloading.get(d.tabId)?.id)
+    )
+      reloading.delete(d.tabId);
     void orphan(d.tabId, d.frameId, d.documentId).catch(ignore);
   });
   chrome.tabs.onRemoved.addListener((id) => {
+    reloading.delete(id);
     void orphan(id).catch(ignore);
   });
   chrome.tabs.onDetached.addListener((id) => {

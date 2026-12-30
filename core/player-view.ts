@@ -5,6 +5,7 @@ import {
   unavailableVideo,
   stamp,
   type Chapter,
+  type Corner,
   type MediaPacket,
   type MediaRequest,
   type PlayerAction,
@@ -12,6 +13,7 @@ import {
   type PlayerPrefs,
 } from "./player-api";
 import { button, nameButton, node, surfaceRoot } from "./player-dom";
+import { downloadVideoLabel } from "./video-file";
 
 declare const __ORLA_PLAYER_CSS__: string;
 
@@ -167,6 +169,8 @@ export function createPlayer(
     if (!info) return;
     void commandPlayer(info.id, action).catch((err) => {
       if (!destroyed) {
+        if (action.kind === "corner" && settling?.corner === action.corner)
+          releasePosition();
         const text =
           err instanceof Error
             ? err.message
@@ -206,6 +210,18 @@ export function createPlayer(
   prefsHead.append(node("strong", "", "Orla Player"), back);
   settings.setAttribute("aria-label", "Configurações do player");
   settings.append(prefsHead);
+  settings.append(
+    button(
+      "download",
+      downloadVideoLabel,
+      () => {
+        openSettings(false);
+        control({ op: "download" });
+      },
+      "option",
+      true,
+    ),
+  );
   const switches = new Map<keyof PlayerPrefs, HTMLButtonElement>();
   for (const [key, text, glyph] of [
     ["minimal", "Minimalista", "compact"],
@@ -400,6 +416,17 @@ export function createPlayer(
     | { x: number; y: number; w: number; h: number; id: number; moved: boolean }
     | undefined;
   let ignoreClick = false;
+  // Keep the last drag position until the selected corner reaches this
+  // document. Removing the override immediately flashes the old corner
+  // when the native toolbar is still refreshing.
+  let settling: { corner: Corner; timer: number } | undefined;
+  function releasePosition() {
+    clearTimeout(settling?.timer);
+    settling = undefined;
+    host.classList.remove("moving-player");
+    host.style.removeProperty("--move-x");
+    host.style.removeProperty("--move-y");
+  }
   view.onclick = (e) => {
     if (!e.isTrusted || ignoreClick) return;
     control({ op: "toggle" });
@@ -432,6 +459,7 @@ export function createPlayer(
     const y = bounded(e.clientY - moving.y, 0, innerHeight - moving.h);
     if (!moving.moved && Math.hypot(x - r.x, y - r.y) < 4) return;
     moving.moved = true;
+    if (settling) releasePosition();
     ignoreClick = true;
     card.classList.add("dragging");
     host.style.setProperty("--move-x", x + "px");
@@ -444,17 +472,15 @@ export function createPlayer(
       moved = moving.moved;
     moving = undefined;
     card.classList.remove("dragging");
-    host.classList.remove("moving-player");
-    host.style.removeProperty("--move-x");
-    host.style.removeProperty("--move-y");
     if (moved && e.type !== "pointercancel") {
       const top = r.y + r.height / 2 < innerHeight / 2,
         left = r.x + r.width / 2 < innerWidth / 2;
-      act({
-        kind: "corner",
-        corner: top ? (left ? "tl" : "tr") : left ? "bl" : "br",
-      });
-    }
+      const corner = top ? (left ? "tl" : "tr") : left ? "bl" : "br";
+      if (corner === info?.corner) releasePosition();
+      else
+        settling = { corner, timer: window.setTimeout(releasePosition, 1500) };
+      act({ kind: "corner", corner });
+    } else if (moved) releasePosition();
     reveal();
   }
   view.onpointerup = view.onpointercancel = view.onlostpointercapture = endMove;
@@ -626,7 +652,8 @@ export function createPlayer(
           if (port === p) fail("Não foi possível exibir este vídeo.");
         });
       else if (m?.kind === "failed") fail(m.message);
-      else if (m?.kind === "denied") announce(m.message);
+      else if (m?.kind === "denied" || m?.kind === "notice")
+        announce(m.message);
     });
   }
   function sleepView() {
@@ -651,6 +678,13 @@ export function createPlayer(
   window.addEventListener("pagehide", sleepView, { signal: events.signal });
   window.addEventListener("pageshow", sync, { signal: events.signal });
   function update(next: PlayerInfo, blocked = false) {
+    if (
+      settling &&
+      (info?.id !== next.id ||
+        !next.floating ||
+        settling.corner === next.corner)
+    )
+      releasePosition();
     if (info?.id !== next.id) {
       disconnect();
       attempts = 0;
@@ -699,6 +733,7 @@ export function createPlayer(
     update,
     destroy() {
       destroyed = true;
+      releasePosition();
       disconnect();
       events.abort();
       clearTimeout(idle);

@@ -6,15 +6,17 @@ using System.Text.Json;
 namespace Orla.Painel;
 
 internal readonly record struct Layout(int Width, int Height, int X, int Y, int W, int H, bool Right, bool Pair, int SideWidth) {
-    public static Layout Parse(JsonElement e) {
+    public static Layout Parse(JsonElement e, bool menu=false) {
         static int N(JsonElement o, string key) => o.GetProperty(key).GetInt32();
         var layout = new Layout(N(e,"vw"), N(e,"vh"), N(e,"x"), N(e,"y"),
             N(e,"w"), N(e,"h"), e.GetProperty("right").GetBoolean(),
             e.GetProperty("pair").GetBoolean(), N(e,"outside"));
         if (layout.Width is < 100 or > 32768 || layout.Height is < 100 or > 32768 ||
-            layout.W is < 100 or > 5000 || layout.H is < 60 or > 32768 ||
+            (menu ? layout.W is < 9 or > 300 : layout.W is < 100 or > 5000) ||
+            layout.H < (menu?38:60) || layout.H > 32768 ||
             layout.X < 0 || layout.X > layout.Width - layout.W + 4 ||
-            layout.Y < 20 || layout.Y > layout.Height - layout.H + 4 ||
+            layout.Y < (menu?0:20) || layout.Y > layout.Height - layout.H + 4 ||
+            (menu && layout.SideWidth!=0) ||
             layout.SideWidth is < 0 or > 5000)
             throw new ArgumentException("layout");
         return layout;
@@ -60,6 +62,11 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
     [DllImport("user32.dll")] static extern bool SetWindowPos(nint hwnd, nint after, int x, int y, int w, int h, uint flags);
     [DllImport("user32.dll")] static extern bool ShowWindow(nint hwnd, int show);
     [DllImport("user32.dll")] static extern nint GetAncestor(nint hwnd, uint flags);
+    [DllImport("user32.dll")] static extern nint GetParent(nint hwnd);
+    [DllImport("user32.dll")] static extern nint ChildWindowFromPointEx(nint hwnd, Point pt, uint flags);
+    delegate void LayoutEvent(nint hook, uint kind, nint window, int obj, int child, uint thread, uint time);
+    [DllImport("user32.dll")] static extern nint SetWinEventHook(uint min, uint max, nint module, LayoutEvent proc, uint pid, uint tid, uint flags);
+    [DllImport("user32.dll")] static extern bool UnhookWinEvent(nint hook);
 
     static string WindowClass(nint h) {
         var b = new StringBuilder(128);
@@ -76,7 +83,7 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
             return 0;
         } finally { CloseHandle(snapshot); }
     }
-    static uint CallingBrowser() {
+    internal static uint CallingBrowser() {
         uint pid=(uint)Environment.ProcessId;
         // Chrome versions may launch the host directly or through cmd.exe.
         for (int i=0; i<3; i++) {
@@ -91,7 +98,12 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
         throw new InvalidOperationException("browser");
     }
     readonly nint parent;
+    public nint ParentHandle => parent;
     readonly uint ownerPid;
+    LayoutEvent? onLayout;
+    nint orderListener, sizeListener;
+    bool fitting;
+    int previousTop;
     bool IsOwner(nint h) => h != 0 && GetWindowThreadProcessId(h, out var pid) != 0 && pid==ownerPid
         && WindowClass(h)=="Chrome_WidgetWin_1" && GetAncestor(h,2)==h;
     public bool Alive => Handle != 0 && IsWindow(Handle) && IsOwner(parent);
@@ -115,7 +127,37 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
             ExStyle=0x00010000 // CONTROLPARENT
         });
     }
-    public Rectangle Locate(Layout spec) {
+    // Navigation can place a new Chromium renderer above an unchanged
+    // child. Watch only layout events of the owning browser's UI thread.
+    // The normal timer remains a fallback when notifications are unavailable.
+    public void WatchLayout(Action sync) {
+        uint tid=GetWindowThreadProcessId(parent,out uint pid);
+        if (tid==0 || pid!=ownerPid || onLayout!=null) return;
+        onLayout=(_,kind,window,obj,item,_,_) => {
+            if (fitting || item!=0 || window==0 || obj!=0 && obj!=-4) return;
+            if (window!=parent &&
+                (GetParent(window)!=parent || WindowClass(window)!="Chrome_RenderWidgetHostHWND")) return;
+            if (!Alive) return;
+            fitting=true;
+            try { sync(); }
+            catch (Exception) { /* Fall back to the regular layout pass. */ }
+            finally { fitting=false; }
+        };
+        // OUTOFCONTEXT, SKIPOWNPROCESS. No other process or thread is observed.
+        orderListener=SetWinEventHook(0x8002,0x8004,0,onLayout,pid,tid,2);
+        sizeListener=SetWinEventHook(0x800B,0x800B,0,onLayout,pid,tid,2);
+    }
+    public void KeepAbovePage(nint control, Rectangle bounds) {
+        if (GetParent(control)!=parent || bounds.IsEmpty) return;
+        var point=new Point(bounds.Left+bounds.Width/2,bounds.Top+bounds.Height/2);
+        var covering=ChildWindowFromPointEx(parent,point,1);
+        if (covering==0 || covering==control || GetParent(covering)!=parent ||
+            GetWindowThreadProcessId(covering,out uint pid)==0 || pid!=ownerPid ||
+            WindowClass(covering)!="Chrome_RenderWidgetHostHWND") return;
+        // HWND_TOP within this parent only, no activation, movement or resizing.
+        SetWindowPos(control,0,0,0,0,0,0x0010|0x0002|0x0001|0x0200);
+    }
+    public Rectangle Locate(Layout spec, bool menu=false) {
         if(!Alive || !GetClientRect(parent,out var client))return Rectangle.Empty;
         // The tabs and navigation controls occupy the top of the client.
         // Browser zoom is already accounted for in the physical-pixel box.
@@ -129,14 +171,39 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
                GetWindowThreadProcessId(h,out var pid)==0 || pid!=ownerPid ||
                !GetWindowRect(h,out var b))return true;
             int diff=Math.Abs(b.Width-spec.Width)+Math.Abs(b.Height-spec.Height);
-            if(diff>20)return true;
+            if(diff>20 && (!spec.Pair || Math.Abs(b.Height-spec.Height)>8))return true;
             var pt=new Point(b.Left,b.Top);
             if(!ScreenToClient(parent,ref pt))return true;
+            // During interactive resize, an old renderer may still match
+            // the previous viewport exactly while extending off the new
+            // client area. It no longer describes either edge of the window.
+            if(menu && !spec.Pair && (pt.Y<22 || pt.X< -2 ||
+                pt.X+b.Width>client.Width+2 || pt.Y+b.Height>client.Height+2)) return true;
             // Chromium may expose two renderer HWNDs of identical size.
             // One starts at the window origin, above the address bar. Use
             // the viewport whose bottom lines up with the client area,
             // allowing for gutters around a split or native side panel.
             if(pt.Y<0 || (pt.Y==0 && viewportTop>24))return true;
+            if(spec.Pair) {
+                // When a tab is swapped, Chromium can park the unfocused
+                // renderer at (0,0). Its sibling still tells us the outside
+                // gutter. Never attach the menu to the central divider.
+                int rightGap=client.Width-pt.X-b.Width;
+                bool opposite=(pt.X>rightGap)!=spec.Right;
+                if(opposite) {
+                    int gutter=spec.Right?pt.X:rightGap;
+                    int separation=client.Width-spec.Width-b.Width-2*gutter;
+                    if(gutter<0 || separation<0 || separation>160)return true;
+                    int mirrorCost=200+Math.Abs(client.Height-pt.Y-b.Height);
+                    if(mirrorCost<score) {
+                        left=spec.Right?deltaX-gutter:gutter;
+                        top=pt.Y;
+                        score=mirrorCost;
+                    }
+                    return true;
+                }
+                if(diff>20)return true;
+            }
             int cost=diff+Math.Abs(client.Height-pt.Y-b.Height)
                 +(spec.Right ? Math.Abs(client.Width-pt.X-b.Width):Math.Abs(pt.X));
             if(cost<score){left=pt.X;top=pt.Y;score=cost;}
@@ -146,9 +213,24 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
         // viewport on the edge selected in the browser's own layout.
         if(spec.SideWidth!=0 && score==int.MaxValue)
             left=spec.Right ? Math.Max(0,client.Width-spec.SideWidth) : 0;
-        var desired=new Rectangle(left+spec.X,top+spec.Y,spec.W,spec.H);
+        // During a resize, the window may already have its new dimensions
+        // while the extension still reports the previous viewport. Keep
+        // the selected outside edge until the renderer supplies the new box.
+        bool resizing=menu && !spec.Pair && previousTop>=22 && score==int.MaxValue &&
+            (client.Width!=spec.Width || Math.Abs(viewportTop-previousTop)>2);
+        if(resizing) {
+            top=previousTop;
+            left=spec.Right ? client.Width-spec.Width : 0;
+        }
+        if(menu && !spec.Pair && !resizing && top>=22) previousTop=top;
+        int h2=resizing && spec.H==spec.Height ? Math.Max(0,client.Height-top) : spec.H;
+        int y=resizing && spec.H<spec.Height ? Math.Max(0,(client.Height-top-h2)/2) : spec.Y;
+        var desired=new Rectangle(left+spec.X,top+y,spec.W,h2);
         var safe=Rectangle.Intersect(desired,new Rectangle(0,Math.Max(0,top),client.Width,client.Height-Math.Max(0,top)));
-        return safe.Width>=100 && safe.Height>=60 ? safe : Rectangle.Empty;
+        // Never draw a menu in the browser's navigation strip if the
+        // measured page has gone stale while the window was being resized.
+        if(menu && top<22)return Rectangle.Empty;
+        return safe.Width>=(menu?9:100) && safe.Height>=(menu?38:60) ? safe : Rectangle.Empty;
     }
     public void Place(Rectangle r) {
         if (!SetWindowPos(Handle,0,r.Left,r.Top,r.Width,r.Height,0x0010|0x0040))
@@ -158,6 +240,10 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
         if(Handle!=0 && IsWindow(Handle))ShowWindow(Handle,0);
     }
     public void Dispose() {
+        if(orderListener!=0)UnhookWinEvent(orderListener);
+        if(sizeListener!=0)UnhookWinEvent(sizeListener);
+        orderListener=sizeListener=0;
+        onLayout=null;
         if(Handle!=0)DestroyHandle();
     }
 }

@@ -36,6 +36,26 @@ fn initial(path: &Path, data: Value) -> io::Result<()> {
         _ => Ok(()),
     }
 }
+// Chrome themes are independent, declarative extensions. Chromium writes
+// Cached Theme.pak alongside their manifest, so keep it outside the immutable
+// application files. Seed once per profile and respect later theme changes.
+fn initial_frame(user: &Path) -> io::Result<Option<PathBuf>> {
+    let dir = user.join("Orla-Sakura-Frame");
+    if dir.to_string_lossy().contains(',') || dir.try_exists()? {
+        return Ok(None);
+    }
+    let prefs: Value = serde_json::from_slice(&fs::read(user.join("Default/Preferences"))?)?;
+    let id = prefs
+        .pointer("/extensions/theme/id")
+        .and_then(Value::as_str);
+    if !matches!(id, None | Some("") | Some("user_color_theme_id")) {
+        return Ok(None);
+    }
+    let manifest: Value = serde_json::from_str(include_str!("../../assets/sakura-frame.json"))?;
+    fs::create_dir(&dir)?;
+    initial(&dir.join("manifest.json"), manifest)?;
+    Ok(Some(dir))
+}
 fn data_home() -> io::Result<PathBuf> {
     let var = if cfg!(windows) {
         "LOCALAPPDATA"
@@ -138,10 +158,23 @@ fn run() -> io::Result<()> {
         &user.join("Local State"),
         serde_json::from_str(include_str!("../../core/local-state.json"))?,
     )?;
+    let mut extensions = ext.display().to_string();
+    // The extension inventory above covers both manifests and all code.
+    // Use the verified tree for the independent uBO extension, including
+    // secondary profiles where the Orla UI is copied for DNR indexing.
+    let origin = root.join("extension").join("ublock");
+    if origin.join("manifest.json").is_file() {
+        extensions.push(',');
+        extensions.push_str(&origin.display().to_string());
+    }
+    if let Ok(Some(frame)) = initial_frame(&user) {
+        extensions.push(',');
+        extensions.push_str(&frame.display().to_string());
+    }
     let mut cmd = Command::new(root.join(engine));
     cmd.current_dir(root.join("runtime"))
         .arg(format!("--user-data-dir={}", user.display()))
-        .arg(format!("--load-extension={}", ext.display()))
+        .arg(format!("--load-extension={extensions}"))
         .args(serde_json::from_str::<Vec<String>>(include_str!(
             "../../core/flags.json"
         ))?);

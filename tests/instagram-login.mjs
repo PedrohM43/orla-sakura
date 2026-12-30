@@ -134,35 +134,19 @@ try {
     current = await open();
   }
   const { ctx, page } = current;
-  const privateWindow = privateProbe
-    ? await page.evaluate(async () => {
-        const allowed = await new Promise((resolve) =>
-          chrome.extension.isAllowedIncognitoAccess(resolve),
-        );
-        if (!allowed)
-          throw Error(
-            "Permissão de observação indisponível no perfil de teste.",
-          );
-        return (
-          await chrome.windows.create({
-            incognito: true,
-            focused: false,
-            url: "about:blank",
-          })
-        )?.id;
-      })
+  const secret = privateProbe
+    ? await (await import("./private-browser.mjs")).privateWindow(ctx, page)
     : undefined;
   const verifyPrivate = async (active) => {
     if (!privateProbe) return;
-    assert(Number.isInteger(privateWindow));
-    const decisions = await page.evaluate(
+    assert(await secret.evaluate(() => chrome.extension.inIncognitoContext));
+    const decisions = await secret.evaluate(
       (pairs) =>
         Promise.all(
           pairs.map(
             async ([primaryUrl, secondaryUrl]) =>
               (
                 await chrome.contentSettings.cookies.get({
-                  incognito: true,
                   primaryUrl,
                   secondaryUrl,
                 })
@@ -266,7 +250,13 @@ try {
         all.filter((t) => t.incognito).length,
       ];
     });
-    assert.deepEqual(counts, [2, 1]);
+    assert.deepEqual(counts, [2, 0]);
+    assert.deepEqual(
+      await secret.evaluate(async () =>
+        (await chrome.tabs.query({})).map((t) => t.incognito),
+      ),
+      [true],
+    );
   } else assert.equal(ctx.pages().length, 2);
   console.log(
     "OK: clique e navegação na mesma aba, somente dois pares HTTPS, bloqueio geral mantido",
@@ -306,7 +296,7 @@ try {
     await waitState(page, false, 12000);
     await verifyPrivate(false);
     if (privateProbe) {
-      await page.evaluate((id) => chrome.windows.remove(id), privateWindow);
+      await secret.close();
       console.log(
         "OK: escopo anônimo antes, durante e após uma tentativa comum em perfil de teste autorizado",
       );

@@ -325,9 +325,18 @@ def reference_files(windows):
     paths.update({p.relative_to(ROOT/'docs').as_posix():p for p in (ROOT/'docs/licenses').rglob('*')
                   if p.is_file()})
     paths.update({'README.md':ROOT/'README.md', 'NOTICE.md':ROOT/'NOTICE.md',
-                  'licenses/threat.txt.gz':ROOT/'shields/lists/threat.txt.gz',
+                  **{f'licenses/{n}.txt.gz': ROOT/f'shields/lists/{n}.txt.gz'
+                     for n in ('ads','privacy','threat','portuguese','community','regional','servers')},
+                  'licenses/cosmetic.rs':ROOT/'shields/cosmetic.rs',
                   'licenses/compiler.rs':ROOT/'shields/compiler.rs',
                   'licenses/en-pt.json':ROOT/'extensions/model/en-pt.json'})
+    for source in ("extensions/identity.json", "extensions/manifest.json",
+                   "scripts/prepare-ublock.py", "extensions/ublock/README.md",
+                   "extensions/ublock/identity.json", "extensions/ublock/bridge.js",
+                   "extensions/ublock/private-storage.js", "extensions/ublock/LICENSE.txt",
+                   "extensions/ublock/uBlock0_1.78.2.chromium.zip",
+                   "extensions/ublock/uBlock-1.78.2-source.zip"):
+        paths["licenses/ublock/" + source] = ROOT/source
     for file in paths.values():
         if not allowed(file) or not file.resolve().is_relative_to(ROOT):raise ValueError(file)
     expected={name:sha256(file) for name,file in paths.items()}

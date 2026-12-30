@@ -57,7 +57,10 @@ try {
   assert.equal(requests.length, 0);
   assert.equal(await p.locator(".muse-panel,.webview-slot").count(), 0);
   pass("Seis apps sem abrir o Muse ou consultar serviços na nova aba");
-  assert.deepEqual(await log(), []);
+  assert.deepEqual(
+    (await log()).map((item) => item.op),
+    ["init"],
+  );
   await p.setViewportSize({ width: 390, height: 640 });
   await p.locator(".muse-panel").waitFor({ state: "hidden" });
   await rail("Muse").focus();
@@ -172,6 +175,8 @@ try {
     ["ArrowUp", "Configurações da barra"],
     ["ArrowUp", "Ocultar barra do Orla"],
     ["ArrowUp", "Histórico"],
+    ["ArrowUp", "Extensões e Chrome Web Store"],
+    ["ArrowUp", "Bloqueador de anúncios"],
     ["ArrowUp", "Mover barra para a direita"],
     ["ArrowUp", "Dividir páginas"],
     ["ArrowUp", "Adicionar aplicativo"],

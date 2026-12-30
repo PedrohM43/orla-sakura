@@ -88,6 +88,120 @@
   opacity: 0.68;
   cursor: wait;
 }
+.panel button.download {
+  font-weight: 600;
+}
+.panel button.download svg {
+  color: #d7aaff;
+}
+.quality-title {
+  padding: 8px 11px 6px;
+  color: #e7caff;
+  font-weight: 650;
+}
+.panel button.choose-quality svg:last-child,
+.quality-size {
+  margin-left: auto;
+  color: #dec6ed;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.download-format {
+  margin-left: auto;
+  padding: 2px 6px;
+  border: 1px solid #614b73;
+  border-radius: 6px;
+  font-size: 11px;
+  color: #e3c7ff;
+  background: #382647;
+}
+.result {
+  position: fixed;
+  left: 50%;
+  bottom: 46px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 11px 16px;
+  border-radius: 14px;
+  border: 1px solid #735585;
+  background: #1c1428fa;
+  color: #fff5ff;
+  box-shadow: 0 5px 22px #12062155;
+  font:
+    500 13px/1.45 "Segoe UI",
+    system-ui,
+    sans-serif;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.preparing {
+  pointer-events: auto;
+  width: min(366px, calc(100vw - 100px));
+  min-width: min(220px, calc(100vw - 16px));
+  padding: 11px 14px 13px;
+  text-align: left;
+}
+.job-row {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.job-row button[hidden] {
+  display: none;
+}
+.job-state {
+  flex: 1;
+  line-height: 1.22;
+  font-weight: 600;
+}
+.job-progress {
+  font-variant-numeric: tabular-nums;
+  color: #e7caff;
+  font-size: 12px;
+}
+.job-track {
+  margin: 9px 0 8px;
+  height: 5px;
+  border-radius: 6px;
+  background: #483455;
+  overflow: hidden;
+}
+.job-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(95deg, #ab75fc, #ebb3ff);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .job-fill {
+    transition: width 160ms ease-out;
+  }
+}
+.job-help {
+  color: #d9cae7;
+  font-size: 12px;
+}
+.preparing button {
+  border: 1px solid #886798;
+  background: #392749;
+  color: inherit;
+  border-radius: 8px;
+  padding: 7px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  font: inherit;
+}
+.preparing button:hover {
+  background: #5b3674;
+}
+.preparing svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: #dbabff;
+}
 .rule {
   height: 1px;
   margin: 3px 6px;

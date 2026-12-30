@@ -1,5 +1,14 @@
 import { monitor } from "../core/processes";
+import {
+  listing,
+  requestInstall,
+  storeHome,
+  storePage,
+  validExtensionId,
+  type StoreEntry,
+} from "../core/web-store";
 import { controlPane } from "../core/pane-api";
+import { ShieldPanel } from "./shield";
 import {
   change,
   engines,
@@ -16,6 +25,7 @@ import {
   Puzzle,
   Gauge,
   Settings2,
+  PawPrint,
   Trash2,
   Keyboard,
   Shield,
@@ -29,6 +39,9 @@ import {
   LogOut,
   Sun,
   Moon,
+  Palette,
+  CloudSunRain,
+  Image as Picture,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 export const level = {
@@ -37,23 +50,9 @@ export const level = {
   aggressive: "Agressivo",
 };
 export function Privacy({ p, toast, show }: Props) {
-  const [hits, num] = useState(0);
-  useEffect(() => {
-    const update = () =>
-      chrome.storage.local.get("hits").then((d) => num(Number(d.hits) || 0));
-    void update();
-    chrome.storage.local.onChanged.addListener(update);
-    return () => chrome.storage.local.onChanged.removeListener(update);
-  }, []);
   return (
     <>
-      <div className="banner">
-        <ShieldCheck size={30} />
-        <div>
-          <b>{hits.toLocaleString("pt-BR")}</b>
-          <small>Correspondências de filtros neste perfil</small>
-        </div>
-      </div>
+      <ShieldPanel p={p} toast={toast} show={show} settingsOnly />
       <h3>Nível de proteção</h3>
       <Chooser
         options={level}
@@ -62,9 +61,9 @@ export function Privacy({ p, toast, show }: Props) {
       />
       <p>
         {p.mode === "standard"
-          ? "Bloqueia anúncios e rastreadores com EasyList e EasyPrivacy. Remove parâmetros de campanha."
+          ? "Mantém a compatibilidade dos sites e remove parâmetros de campanha."
           : p.mode === "strict"
-            ? "Oculta espaços de anúncio e limita telemetria, fontes locais e dados do dispositivo. Recarregue as abas após mudar."
+            ? "Limita telemetria, fontes locais e dados do dispositivo. Recarregue as abas após mudar."
             : "Também bloqueia quadros, fontes e WebSockets de terceiros. Pode interromper vídeos ou pagamentos."}
       </p>
       <Toggle
@@ -113,8 +112,8 @@ export function Privacy({ p, toast, show }: Props) {
       </Row>
       <h3>Sites sem filtro de rede</h3>
       <p>
-        A exceção vale para os filtros de rede após recarregar. A proteção do
-        dispositivo continua ativa.
+        A exceção também pausa a ocultação de anúncios. O bloqueio manual de
+        domínios e a lista de ameaças continuam valendo.
       </p>
       <DomainList p={p} field="trusted" toast={toast} />
       <h3>Bloquear domínios</h3>
@@ -236,6 +235,8 @@ export function PanelSessions() {
   );
 }
 export function Clear({ p, toast }: Props) {
+  if (chrome.extension.inIncognitoContext)
+    return <p>Feche todas as janelas anônimas para encerrar a sessão. Downloads salvos, favoritos e alterações nas configurações gerais permanecem. Para limpar o perfil comum, abra esta opção em uma janela comum.</p>;
   return (
     <>
       <h3>Limpar ao fechar a última janela</h3>
@@ -552,8 +553,13 @@ export function BarSettings({ p, toast }: Pick<Props, "p" | "toast">) {
       <h3>Orla Player</h3>
       <p>
         Clique com o botão direito em um vídeo e escolha “Enviar para o Orla
-        Player”. Mantenha a aba do vídeo aberta. Use Shift e o botão direito
-        para acessar o menu do site.
+        Player”. Durante a reprodução, mantenha a aba do vídeo aberta. Use
+        Shift e o botão direito para acessar o menu do site.
+      </p>
+      <p>
+        Para salvar um vídeo compatível do YouTube, escolha “Baixar vídeo” ou
+        “Escolher qualidade”. Quando aparecer “Pode fechar a aba”, acompanhe o
+        progresso em Meu espaço → Downloads. Mantenha o Orla aberto.
       </p>
       <Toggle
         label="Minimalista"
@@ -579,13 +585,29 @@ export function BarSettings({ p, toast }: Pick<Props, "p" | "toast">) {
 export function Options({ p, show, toast }: Props) {
   return (
     <>
+      <Row action={() => show("appearance")}>
+        <Palette />
+        Editar tema
+      </Row>
+      <Row action={() => show("companion")}>
+        <PawPrint />
+        Meu Muse
+      </Row>
+      <Row action={() => show("wallpapers")}>
+        <Picture />
+        Trocar papel de parede
+      </Row>
+      <Row action={() => show("weather")}>
+        <CloudSunRain />
+        Previsão do tempo
+      </Row>
       <h3>Plano de fundo</h3>
       <div className="scenes">
         {scenes.map(({ label: t }, i) => (
           <button
             key={t}
-            aria-pressed={p.scene === i}
-            onClick={() => change({ scene: i })}
+            aria-pressed={p.scene === i && p.sceneMode === "fixed"}
+            onClick={() => change({ scene: i, sceneMode: "fixed" })}
           >
             <i className={"scene" + i} />
             {t}
@@ -709,24 +731,134 @@ export function Options({ p, show, toast }: Props) {
 export function Inventory() {
   const [apps, list] = useState<chrome.management.ExtensionInfo[]>([]);
   const [archive, restored] = useState<{ id: string; name: string }[]>([]);
+  const [entries, showEntries] = useState<StoreEntry[]>([]);
+  const [notice, status] = useState("");
+  const [request, waiting] = useState("");
   useEffect(() => {
-    void chrome.management.getAll().then(list);
-    void chrome.storage.local
-      .get("extensionList")
-      .then((d) => restored((d.extensionList || []) as any));
+    let alive = true,
+      generation = 0;
+    const update = () => {
+      const id = ++generation;
+      void Promise.all([
+        chrome.management.getAll(),
+        chrome.tabs.query({ currentWindow: true }),
+      ])
+        .then(([items, tabs]) => {
+          if (!alive || id !== generation) return;
+          list(
+            items
+              .filter(
+                (a) => a.id !== chrome.runtime.id && a.type === "extension",
+              )
+              .sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+          );
+          const known = new Map<string, StoreEntry>();
+          for (const tab of tabs) {
+            const entry = listing(tab);
+            if (entry && (!known.has(entry.id) || tab.active))
+              known.set(entry.id, entry);
+          }
+          showEntries([...known.values()]);
+        })
+        .catch(() => {
+          if (alive) status("Não foi possível atualizar as extensões.");
+        });
+    };
+    const installed = (item: chrome.management.ExtensionInfo) => {
+      if (item.id !== chrome.runtime.id)
+        status(item.name + " foi adicionada ao Orla.");
+      update();
+    };
+    const changed = (_id: number, info: chrome.tabs.OnUpdatedInfo) => {
+      if (info.status === "complete" || info.url || info.title) update();
+    };
+    update();
+    chrome.management.onInstalled.addListener(installed);
+    chrome.management.onUninstalled.addListener(update);
+    chrome.management.onEnabled.addListener(update);
+    chrome.management.onDisabled.addListener(update);
+    chrome.tabs.onUpdated.addListener(changed);
+    chrome.tabs.onRemoved.addListener(update);
+    void chrome.storage.local.get("extensionList").then((d) => {
+      if (alive && Array.isArray(d.extensionList))
+        restored(
+          d.extensionList.filter(
+            (x) =>
+              typeof x?.id === "string" &&
+              validExtensionId(x.id) &&
+              typeof x.name === "string",
+          ),
+        );
+    });
+    return () => {
+      alive = false;
+      chrome.management.onInstalled.removeListener(installed);
+      chrome.management.onUninstalled.removeListener(update);
+      chrome.management.onEnabled.removeListener(update);
+      chrome.management.onDisabled.removeListener(update);
+      chrome.tabs.onUpdated.removeListener(changed);
+      chrome.tabs.onRemoved.removeListener(update);
+    };
   }, []);
+  async function add(entry: StoreEntry) {
+    waiting(entry.id);
+    try {
+      const win = await chrome.windows.getCurrent();
+      if (win.id === undefined || win.incognito) throw Error();
+      const result = await requestInstall(entry, win.id);
+      status(
+        result === "installed"
+          ? "Esta extensão já está instalada."
+          : "Confira a solicitação do navegador e as permissões antes de confirmar.",
+      );
+    } catch {
+      status(
+        "Reabra a página da extensão na Chrome Web Store e tente de novo.",
+      );
+    } finally {
+      waiting("");
+    }
+  }
+  const previous = archive.filter(
+    (x) => !apps.some((a) => a.id === x.id) && x.id !== chrome.runtime.id,
+  );
   return (
     <>
+      <button className="solid" onClick={() => launch(storeHome)}>
+        <Puzzle size={17} />
+        Abrir Chrome Web Store
+      </button>
+      <p>
+        Na página de uma extensão, clique com o botão direito em uma área livre
+        e escolha <b>Adicionar esta extensão ao Orla…</b> ou volte aqui com a
+        página aberta.
+      </p>
+      {entries.length > 0 && <h3>Na loja</h3>}
+      {entries.map((entry) => {
+        const exists = apps.some((a) => a.id === entry.id);
+        return (
+          <div className="store-item" key={entry.id}>
+            <strong dir="auto">{entry.name}</strong>
+            <button
+              type="button"
+              className="solid"
+              disabled={!!request}
+              onClick={() => void add(entry)}
+            >
+              {exists
+                ? "Ver extensão instalada"
+                : request === entry.id
+                  ? "Solicitando…"
+                  : "Adicionar ao Orla"}
+            </button>
+          </div>
+        );
+      })}
+      {!!notice && <p role="status">{notice}</p>}
+      <h3>Instaladas neste perfil · {apps.length}</h3>
       <Row action={() => launch("chrome://extensions/")}>
         Gerenciar extensões
       </Row>
-      <Row action={() => launch("https://chromewebstore.google.com/")}>
-        Abrir catálogo do Chrome
-      </Row>
-      <p>
-        A instalação direta depende da distribuição do Chromium. Examine as
-        permissões antes de instalar.
-      </p>
       {apps.map((a) => (
         <details key={a.id}>
           <summary>
@@ -743,14 +875,9 @@ export function Inventory() {
           </Row>
         </details>
       ))}
-      {archive.length > 0 && <h3>Do arquivo sincronizado</h3>}
-      {archive.map((x) => (
-        <Row
-          key={x.id}
-          action={() =>
-            launch("https://chromewebstore.google.com/detail/" + x.id)
-          }
-        >
+      {previous.length > 0 && <h3>Do arquivo sincronizado</h3>}
+      {previous.map((x) => (
+        <Row key={x.id} action={() => launch(storePage(x.id))}>
           {x.name}
         </Row>
       ))}

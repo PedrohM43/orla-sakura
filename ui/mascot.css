@@ -1,0 +1,665 @@
+/* Parts of the original Orla illustrations. Static by default in the picker. */
+.mascot-paints {
+  position: absolute;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.friend-face[data-round="true"] > .mascot-art {
+  border-radius: 50%;
+  background: var(--orla-layer);
+  overflow: hidden;
+}
+.friend-face:is(:hover, :focus-visible) > .mascot-art {
+  filter: drop-shadow(0 2px 8px #f4bbffa1);
+}
+.friend-scene[data-state="rest"] .mascot-art[data-animated="true"] .blink,
+.friend-scene[data-state="rest"] .mascot-art[data-animated="true"] .leds {
+  animation: none;
+  transform: scaleY(0.08);
+}
+.friend-scene[data-state="rest"] .mascot-art[data-animated="true"] .closed-eye {
+  animation: none;
+  opacity: 1;
+}
+.friend-scene[data-state="rest"] .mascot-art[data-animated="true"] .blink {
+  opacity: 0;
+}
+.friend-scene[data-state="rest"]
+  .mascot-art
+  :is(.page-flip, .wave-paw, .ear-left, .ear-right) {
+  animation-play-state: paused;
+}
+/* Feet and book settle on slightly different beats. The outer target follows
+   the same horizontal path, while only the artwork rises off the ledge. */
+.friend-scene[data-walking] .friend-face {
+  transform-origin: 50% 94%;
+  animation: mascot-hop var(--stride) ease-in-out infinite;
+}
+.friend-scene[data-walking="step"] .friend-face {
+  animation-name: mascot-step;
+}
+.friend-scene[data-walking="fly"] .friend-face {
+  animation-name: mascot-soar;
+}
+.friend-scene[data-walking]::before {
+  animation: mascot-ground var(--stride) ease-in-out infinite;
+}
+.friend-scene[data-walking="step"]::before {
+  animation-duration: calc(var(--stride) / 2);
+}
+.friend-scene[data-walking] .foot-near,
+.friend-scene[data-walking] .foot-far {
+  animation: mascot-foot var(--stride) ease-in-out infinite;
+}
+.friend-scene[data-walking] .foot-far {
+  animation-delay: calc(var(--stride) * -0.5);
+}
+.friend-scene[data-walking] .mascot-art .plume,
+.friend-face:is(:hover, :focus-visible)
+  .mascot-art[data-animated="true"]
+  .plume {
+  animation: mascot-wing var(--stride, 1.8s) ease-in-out infinite;
+}
+.friend-scene[data-walking] .book {
+  transform-origin: 50% 78%;
+  animation: mascot-book var(--stride) ease-in-out infinite;
+}
+.friend-scene[data-walking] .mascot-art .swing-wing {
+  animation: oo-wingbeat calc(var(--stride) * 0.5) ease-in-out infinite;
+}
+.friend-scene[data-walking]
+  .mascot-art
+  :is(.ear-left, .ear-right, .fan, .gill) {
+  animation-duration: calc(var(--stride) * 1.7);
+}
+.friend-scene[data-heading="left"] .mascot-art {
+  --gaze-x: -2px;
+  --tilt: -3deg;
+  --byte-x: -6px;
+}
+.friend-scene[data-heading="right"] .mascot-art {
+  --gaze-x: 2px;
+  --tilt: 3deg;
+  --byte-x: 6px;
+}
+@keyframes mascot-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  14% {
+    transform: scale(1.035, 0.94);
+  }
+  46% {
+    transform: translateY(-8%) rotate(-2deg);
+  }
+  80% {
+    transform: scale(1.04, 0.945);
+  }
+  92% {
+    transform: scale(0.995, 1.004);
+  }
+}
+@keyframes mascot-step {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateY(-3%) rotate(-2.6deg);
+  }
+  75% {
+    transform: translateY(-3%) rotate(2.6deg);
+  }
+}
+@keyframes mascot-soar {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-6.5%) rotate(2deg);
+  }
+}
+@keyframes mascot-ground {
+  0%,
+  90%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  46% {
+    transform: scale(0.6, 0.8);
+    opacity: 0.48;
+  }
+}
+@keyframes mascot-foot {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  23% {
+    transform: translate(-2.67%, -3%);
+  }
+  80% {
+    transform: translateX(1.67%);
+  }
+}
+@keyframes mascot-wing {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  42% {
+    transform: rotate(calc(var(--swing, 1) * 28deg));
+  }
+  74% {
+    transform: rotate(calc(var(--swing, 1) * -2deg));
+  }
+}
+@keyframes mascot-book {
+  0%,
+  100% {
+    transform: none;
+  }
+  46% {
+    transform: translateY(1.67%) rotate(3deg);
+  }
+  73% {
+    transform: translateY(-1.33%) rotate(-2deg);
+  }
+}
+.mascot-art {
+  position: relative;
+  flex: none;
+}
+.mascot-art .mascot-layer,
+.mascot-art .mascot-parts {
+  position: absolute;
+  inset: 0;
+}
+.mascot-art,
+.mascot-art .mascot-layer,
+.mascot-art .mascot-parts {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+  overflow: visible;
+  stroke-width: 1;
+}
+.mascot-art .far {
+  --swing: -1;
+}
+.mascot-art .closed-eye,
+.mascot-art .love {
+  display: none;
+}
+.mascot-art[data-animated="true"] .head {
+  transform-box: fill-box;
+  transform-origin: 50% 58%;
+  animation: oo-nod 4.9s ease-in-out infinite;
+  rotate: var(--tilt, 0deg);
+  transition: rotate 0.35s cubic-bezier(0.2, 0.74, 0.27, 1);
+}
+.mascot-art[data-animated="true"] .blink {
+  transform-origin: 0 0;
+  animation: oo-blink 5.2s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .closed-eye {
+  display: block;
+  opacity: 0;
+  animation: oo-closed 5.2s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .aim {
+  transform: translate(var(--gaze-x, 0%), var(--gaze-y, 0%));
+  transition: transform 0.145s cubic-bezier(0.2, 0.74, 0.27, 1);
+}
+.mascot-art[data-animated="true"] .aim.mirrored {
+  transform: translate(calc(-1 * var(--gaze-x, 0%)), var(--gaze-y, 0%));
+}
+.mascot-art[data-animated="true"] .leds {
+  filter: drop-shadow(0 0 4px #4cffffa0);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: oo-blink 6.3s infinite;
+}
+.mascot-art[data-animated="true"] .leds .aim {
+  transform: translate(var(--byte-x, 0%), var(--byte-y, 0%));
+}
+.mascot-art[data-animated="true"] .tail-cat {
+  animation: oo-swirl 4.2s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .ear-left,
+.mascot-art[data-animated="true"] .ear-right {
+  transform-origin: 0 0;
+  animation: oo-twitch 4.75s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .ear-right {
+  animation-delay: -1.4s;
+}
+.mascot-art[data-animated="true"] .wave-paw {
+  animation: oo-wave 5.7s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .fan {
+  transform-origin: 0 0;
+  animation: oo-fan 4.6s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .mid {
+  animation-delay: -0.62s;
+}
+.mascot-art[data-animated="true"] .low {
+  animation-delay: -1.15s;
+}
+.mascot-art[data-animated="true"] .bell {
+  animation: oo-swirl 3.9s ease-in-out -1.5s infinite;
+}
+.mascot-art[data-animated="true"] .float-soar {
+  animation: oo-float 4.2s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .float-tech {
+  animation: oo-bot 3.4s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .swing-wing {
+  transform-origin: 0 0;
+  animation: oo-flap 2.1s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .sea-tail {
+  animation: oo-swish 3.9s ease-in-out infinite;
+}
+.mascot-art .orb {
+  filter: drop-shadow(0 0 4px #56faf6);
+}
+.mascot-art[data-animated="true"] .gill {
+  transform-origin: 0 0;
+  animation: oo-fins 2.7s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .g2 {
+  animation-delay: -0.48s;
+}
+.mascot-art[data-animated="true"] .g3 {
+  animation-delay: -0.9s;
+}
+.mascot-art[data-animated="true"] .bubble {
+  animation: oo-rise 3.9s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .b2 {
+  animation-delay: -1.2s;
+  animation-duration: 4.2s;
+}
+.mascot-art[data-animated="true"] .b3 {
+  animation-delay: -2.1s;
+  animation-duration: 3s;
+}
+.mascot-art[data-animated="true"] .witch-hat {
+  animation: oo-hat 4.4s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .magic {
+  animation: oo-rise 4.3s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .page-flip {
+  animation: oo-page 5s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .hoverlight {
+  animation: oo-shadow 3.4s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .hand {
+  transform-origin: 0 0;
+  animation: oo-hand 3.4s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .h2 {
+  animation-delay: -0.6s;
+}
+.mascot-art[data-animated="true"] .bot-heart {
+  animation: oo-pulse 2.35s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .antenna {
+  animation: oo-hat 3.1s ease-in-out infinite;
+}
+.mascot-art[data-animated="true"] .landing {
+  transform-origin: 50% 92.67%;
+}
+.friend-face[data-tap] .mascot-art[data-animated="true"] .landing {
+  animation: oo-leap 0.69s ease-in-out;
+}
+.friend-face:is(:hover, :focus-visible, [data-tap])
+  .mascot-art[data-animated="true"]
+  .wave-paw {
+  animation: oo-welcome 1s ease-in-out infinite;
+}
+.friend-face:is(:hover, :focus-visible, [data-tap])
+  .mascot-art[data-animated="true"]
+  .swing-wing {
+  animation: oo-wingbeat 0.65s ease-in-out infinite;
+}
+.friend-face:is(:hover, :focus-visible, [data-tap])
+  .mascot-art[data-animated="true"]
+  .orb {
+  filter: drop-shadow(0 0 8px #aefff8);
+}
+.friend-face:is(:hover, :focus-visible, [data-tap])
+  .mascot-art[data-animated="true"]
+  .gill {
+  animation-duration: 1.25s;
+}
+.friend-face:is(:hover, :focus-visible, [data-tap])
+  .mascot-art[data-animated="true"]
+  .fan {
+  animation-duration: 1.85s;
+}
+.friend-face:is(:hover, :focus-visible, [data-tap])
+  .mascot-art[data-animated="true"]
+  .page-flip {
+  animation: oo-leaf 1.65s ease-in-out infinite;
+}
+.friend-face:is(:hover, :focus-visible, [data-tap])
+  .mascot-art[data-animated="true"]
+  .love {
+  display: inline;
+}
+.friend-face:is(:hover, :focus-visible, [data-tap])
+  .mascot-art[data-animated="true"]
+  .usual {
+  display: none;
+}
+.friend-face:is(:hover, :focus-visible, [data-tap])
+  .mascot-art[data-animated="true"]
+  .bot-heart {
+  filter: drop-shadow(0 0 4px #ed67ff);
+}
+@keyframes oo-nod {
+  0%,
+  100% {
+    transform: translateY(0.17%) rotate(-0.6deg);
+  }
+  45% {
+    transform: translateY(-1.1%) rotate(0.94deg);
+  }
+  72% {
+    transform: translateY(-0.25%) rotate(0.5deg);
+  }
+}
+@keyframes oo-blink {
+  0%,
+  34%,
+  37.7%,
+  77%,
+  80.5%,
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  35%,
+  36.2%,
+  78%,
+  79.2% {
+    transform: scaleY(0.06);
+    opacity: 0;
+  }
+}
+@keyframes oo-closed {
+  0%,
+  34%,
+  37.7%,
+  77%,
+  80.5%,
+  100% {
+    opacity: 0;
+  }
+  35%,
+  36.2%,
+  78%,
+  79.2% {
+    opacity: 1;
+  }
+}
+@keyframes oo-swirl {
+  0%,
+  100% {
+    transform: rotate(0.7deg);
+  }
+  48% {
+    transform: rotate(-5.8deg);
+  }
+  77% {
+    transform: rotate(-1.4deg);
+  }
+}
+@keyframes oo-twitch {
+  0%,
+  53%,
+  66%,
+  100% {
+    transform: rotate(0);
+  }
+  56%,
+  62% {
+    transform: rotate(-7deg);
+  }
+  59% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes oo-wave {
+  0%,
+  13%,
+  42%,
+  100% {
+    transform: rotate(1deg);
+  }
+  20%,
+  32% {
+    transform: rotate(17deg);
+  }
+  26%,
+  38% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes oo-welcome {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  49% {
+    transform: rotate(22deg);
+  }
+}
+@keyframes oo-fan {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  52% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes oo-float {
+  0%,
+  100% {
+    transform: translateY(0.67%);
+  }
+  50% {
+    transform: translateY(-3%);
+  }
+}
+@keyframes oo-bot {
+  0%,
+  100% {
+    transform: translateY(0.67%);
+  }
+  55% {
+    transform: translateY(-3.33%);
+  }
+}
+@keyframes oo-flap {
+  0%,
+  100% {
+    transform: rotate(calc(var(--swing, 1) * 1deg)) scaleY(0.99);
+  }
+  55% {
+    transform: rotate(calc(var(--swing, 1) * 15deg)) scaleY(0.94);
+  }
+}
+@keyframes oo-wingbeat {
+  0%,
+  100% {
+    transform: rotate(calc(var(--swing, 1) * -8deg)) scaleY(0.87);
+  }
+  47% {
+    transform: rotate(calc(var(--swing, 1) * 24deg));
+  }
+}
+@keyframes oo-swish {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  51% {
+    transform: rotate(-9deg);
+  }
+}
+@keyframes oo-fins {
+  0%,
+  100% {
+    transform: rotate(calc(var(--swing, 1) * -3deg));
+  }
+  55% {
+    transform: rotate(calc(var(--swing, 1) * 7deg));
+  }
+}
+@keyframes oo-rise {
+  0% {
+    transform: translate(-0.67%, 4.67%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.98;
+  }
+  55% {
+    transform: translate(2.33%, -1.67%);
+  }
+  80% {
+    opacity: 0.96;
+  }
+  100% {
+    transform: translate(0.33%, -9.67%);
+    opacity: 0;
+  }
+}
+@keyframes oo-hat {
+  0%,
+  100% {
+    transform: rotate(1deg);
+  }
+  45% {
+    transform: rotate(-3.8deg);
+  }
+}
+@keyframes oo-page {
+  0%,
+  51%,
+  96%,
+  100% {
+    transform: scaleX(1);
+  }
+  60% {
+    transform: scale(0.76, 1.21);
+  }
+  66% {
+    transform: scale(0.79, 1.18);
+  }
+  81% {
+    transform: scale(-0.96, 1);
+    opacity: 1;
+  }
+  86% {
+    transform: scale(-1, 0.92);
+    opacity: 0;
+  }
+  89% {
+    transform: scale(1, 0.82);
+    opacity: 0;
+  }
+}
+@keyframes oo-leaf {
+  0% {
+    transform: scale(1, 0.89);
+    opacity: 0;
+  }
+  15% {
+    transform: scale(0.98, 1);
+    opacity: 1;
+  }
+  52% {
+    transform: scale(0.23, 1.22);
+  }
+  76% {
+    transform: scale(-0.96, 0.93);
+    opacity: 1;
+  }
+  85%,
+  100% {
+    transform: scale(-1, 0.84);
+    opacity: 0;
+  }
+}
+@keyframes oo-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.72;
+  }
+  55% {
+    transform: scaleX(0.67);
+    opacity: 0.31;
+  }
+}
+@keyframes oo-hand {
+  0%,
+  100% {
+    transform: rotate(calc(var(--swing, 1) * -1deg));
+  }
+  52% {
+    transform: rotate(calc(var(--swing, 1) * -15deg));
+  }
+}
+@keyframes oo-pulse {
+  0%,
+  100% {
+    transform: scale(0.96);
+  }
+  18% {
+    transform: scale(1.14);
+  }
+  33% {
+    transform: scale(0.98);
+  }
+  47% {
+    transform: scale(1.07);
+  }
+  70% {
+    transform: scale(0.96);
+  }
+}
+@keyframes oo-leap {
+  0%,
+  100% {
+    transform: none;
+  }
+  14% {
+    transform: scale(1.04, 0.92);
+  }
+  42% {
+    transform: translate(-1.67%, -4.67%) rotate(-3deg) scale(0.98, 1.02);
+  }
+  63% {
+    transform: scale(1.04, 0.95);
+  }
+  83% {
+    transform: translateY(-0.67%);
+  }
+}

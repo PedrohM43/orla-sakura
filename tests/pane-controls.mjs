@@ -2,7 +2,16 @@
 // Input still travels through Chromium as trusted physical pointer events.
 import { setTimeout as wait } from "node:timers/promises";
 const clients = new WeakMap();
+let windowButton;
+// Only the Windows integration harness has an out-of-document menu.
+export function nativeButtons(driver) {
+  windowButton = driver;
+}
 export async function railButton(page, name, click = true, timeout = 9000) {
+  if (windowButton) {
+    const result = await windowButton(name, click);
+    if (result) return result;
+  }
   const session =
     clients.get(page) || (await page.context().newCDPSession(page));
   clients.set(page, session);

@@ -42,7 +42,7 @@ export async function exercisePlayer(ctx, home, hooks = {}) {
     });
   // Check actual playback on the receiver. The generated clip alternates
   // between two shades of violet at (3, 3). No user page is ever sampled.
-  async function movingPicture(page) {
+  async function movingPicture(page, settled = false) {
     const session = await ctx.newCDPSession(page);
     const end = performance.now() + 8500;
     const shades = [];
@@ -68,11 +68,12 @@ export async function exercisePlayer(ctx, home, hooks = {}) {
               const r = this.getBoundingClientRect();
               if (this.width <= 1 || !r.width || !r.height) return null;
               const red = this.getContext('2d').getImageData(3, 3, 1, 1).data[0];
-              return { red, x:r.x, y:r.y, w:r.width, h:r.height };
+              const dragging = this.getRootNode().host?.classList.contains("moving-player");
+              return { red, x:r.x, y:r.y, w:r.width, h:r.height, dragging };
             }`,
               returnByValue: true,
             });
-            if (result.value?.red > 50) {
+            if (result.value?.red > 50 && !(settled && result.value.dragging)) {
               shades.push(result.value.red);
               if (Math.max(...shades) - Math.min(...shades) > 35)
                 return result.value;
@@ -271,7 +272,14 @@ export async function exercisePlayer(ctx, home, hooks = {}) {
     await reader.mouse.up();
     const moved = await movingPicture(reader);
     assert.equal((await currentPlayer()).corner, "bl");
-    assert.ok(moved.x < 100 && moved.y > 450);
+    assert.ok(moved.x < 100 && moved.y > 450, JSON.stringify({ start, moved }));
+    // Verify that it actually snapped to the reserved edge. A temporary
+    // drag transform alone could also satisfy the position above.
+    const settled = await movingPicture(reader, true);
+    assert.ok(
+      Math.abs(settled.x - 60) < 2 && settled.y > 450,
+      JSON.stringify(settled),
+    );
     await hover(reader);
     await railButton(reader, "Encaixar");
     await until(

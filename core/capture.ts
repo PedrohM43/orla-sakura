@@ -1,3 +1,4 @@
+import { belongsHere } from "./context";
 async function viewport(tab: chrome.tabs.Tab) {
   const [active] = await chrome.tabs.query({
     windowId: tab.windowId,
@@ -31,7 +32,7 @@ export async function capture(tab: chrome.tabs.Tab, crop: boolean) {
   if (
     !tab.id ||
     !/^https?:\/\//.test(tab.url || "") ||
-    tab.incognito ||
+    !belongsHere(tab) ||
     !tab.active ||
     (tab.splitViewId ?? -1) >= 0
   )

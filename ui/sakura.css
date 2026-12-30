@@ -2,6 +2,19 @@
 body {
   background: #100b18;
 }
+.brand .private-badge {
+  padding: 5px 10px;
+  border: 1px solid #efd4ff68;
+  border-radius: 100px;
+  background: #190b2cc9;
+  color: #f4dfff;
+  font: 650 12px/1.25 Inter, system-ui, sans-serif;
+  letter-spacing: 0;
+}
+@media (max-width: 560px) {
+  .brand:has(.private-badge) .orla-wave { display: none; }
+  .brand .private-badge { padding: 4px 6px; font-size: 11px; }
+}
 .root {
   display: flex;
   height: 100svh;
@@ -537,7 +550,7 @@ body {
   }
   .sakura .glass.custom span,
   .sakura .caption span,
-  .sakura .glass.icon:last-child {
+  .sakura header .glass.icon:last-child {
     display: none;
   }
   .sakura .link span {

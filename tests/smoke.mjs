@@ -53,7 +53,17 @@ try {
   out.policy = stat;
   assert.equal(stat.cookies.value, false);
   assert.equal(stat.preload.value, false);
-  assert.deepEqual(stat.rules.sort(), ["ads", "base", "privacy", "threat"]);
+  assert.deepEqual(stat.rules.sort(), [
+    "ads",
+    "base",
+    "builtin",
+    "community",
+    "portuguese",
+    "privacy",
+    "regional",
+    "servers",
+    "threat",
+  ]);
   pass("Cookies de terceiros e pré-carregamento desativados");
   await click("Adicionar");
   await p.getByLabel("Nome", { exact: true }).fill("Exemplo local");

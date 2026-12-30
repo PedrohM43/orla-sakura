@@ -1,4 +1,7 @@
+import { sessionStore } from "./session";
+import { belongsHere, isPrivate } from "./context";
 import { getApps, socialApps, type AppLink } from "./apps";
+import { assistantSite, assistantSites } from "./companion";
 import {
   paneKey,
   type Action,
@@ -7,6 +10,9 @@ import {
   type Drawer,
 } from "./pane-api";
 import type { Edge } from "./pane-layout";
+import { menuTransition, windowMenuPlan, type Viewport } from "./window-menu";
+import { resolveScene, resolveTone } from "./atmosphere";
+import { readWeather, updateWeather, weatherKey } from "./weather";
 import { playerInfo, stopPlayer, trackPlayer } from "./player-host";
 import { change, settings, validLink, type Settings } from "./settings";
 import { panelKey } from "./side-panel";
@@ -14,6 +20,10 @@ import { surface, topSite, trackFrames, trustedUI } from "./frame";
 import {
   clearPanelSessions,
   hideView,
+  hasWindowMenu,
+  hideWindowMenu,
+  menuWidth,
+  placeWindowMenu,
   navigateView,
   onPanelEvent,
   placeView,
@@ -34,7 +44,7 @@ type Workspace = {
 };
 type Sender = chrome.runtime.MessageSender;
 type Tab = chrome.tabs.Tab;
-const session = chrome.storage.session;
+const session = sessionStore();
 const base = chrome.runtime.getURL("");
 const ignore = () => {};
 const load = async (owner: number): Promise<Workspace> =>
@@ -48,7 +58,8 @@ const locked = <T>(id: number, fn: () => Promise<T>) =>
 const revKey = (id: number) => "view-rev:" + id;
 const browser = (url?: string) => /^https?:\/\//.test(url || "");
 const homepage = (url?: string) =>
-  url?.startsWith(base + "index.html") || url?.startsWith("chrome://newtab");
+  url?.split(/[?#]/, 1)[0] === base + "index.html" ||
+  (!!url && url.startsWith("chrome://") && menuTransition(url));
 const item = (a: AppLink): RailItem => ({
   id: a.id,
   name: a.name,
@@ -81,10 +92,7 @@ async function pin(url: string, p: Settings): Promise<AppLink> {
 async function findApp(id: string | undefined, apps: AppLink[], p: Settings) {
   if (!id) return;
   if (!id.startsWith("pin-"))
-    return (
-      apps.find((app) => app.id === id) ||
-      (id === "muse" ? socialApps.find((a) => a.id === "muse") : undefined)
-    );
+    return assistantSite(id) ?? apps.find((app) => app.id === id);
   for (const entry of p.pins) {
     const candidate = await pin(entry.url, p).catch(() => undefined);
     if (candidate?.id === id) return candidate;
@@ -109,6 +117,28 @@ async function showMuse(owner: number, ws: Workspace, toggle = false) {
 }
 
 const signals = new Set<number>();
+let previousScene: number | undefined;
+// Share the existing maintenance tick. No extra background timer, city
+// lookup or remote update in an incognito-only or minimized session.
+export async function refreshAmbience() {
+  if (isPrivate) return;
+  const p = await settings();
+  if (p.sceneMode !== "time" && p.sceneMode !== "weather") {
+    previousScene = undefined;
+    return;
+  }
+  const visibleWindows = (
+    await chrome.windows.getAll({ windowTypes: ["normal"] })
+  ).filter((w) => belongsHere(w) && w.state !== "minimized");
+  if (!visibleWindows.length) return;
+  if (p.sceneMode === "weather") await updateWeather();
+  const f =
+    p.sceneMode === "weather" ? (await readWeather())?.forecast : undefined;
+  const current = resolveScene(p.sceneMode, p.scene, f);
+  if (current === previousScene) return;
+  previousScene = current;
+  for (const w of visibleWindows) if (w.id !== undefined) refresh(w.id);
+}
 function refresh(owner: number) {
   if (signals.has(owner)) return;
   signals.add(owner);
@@ -127,7 +157,7 @@ async function notify(owner: number) {
       .filter(
         (t) =>
           t.id &&
-          !t.incognito &&
+          belongsHere(t) &&
           !t.discarded &&
           visible(t, active) &&
           browser(t.url),
@@ -184,6 +214,13 @@ async function info(
     openSide === "right" &&
     !hidden;
   const app = ws.drawer === "app" ? await findApp(ws.app, apps, p) : undefined;
+  const forecast =
+    p.sceneMode === "weather" ? (await readWeather())?.forecast : undefined;
+  const tone = resolveTone(
+    p.sceneMode,
+    resolveScene(p.sceneMode, p.scene, forecast),
+    p.menuTone,
+  );
   // The Chromium side panel takes over the icons and apps. Keep the movie
   // on the visible page, without a duplicate rail or a second viewer.
   const player =
@@ -202,6 +239,13 @@ async function info(
     side,
     openSide,
     showRail: showRail && !externalIcons && (allowed || !player),
+    menuWidth:
+      !native && allowed && showRail && !externalIcons
+        ? menuWidth(owner)
+        : undefined,
+    tone,
+    autoTone: p.menuTone === "auto",
+    black: p.theme === "black",
     showPanel: showRail,
     apps: apps.map(item),
     drawer:
@@ -218,7 +262,12 @@ async function info(
   return { result, app, tab, native };
 }
 
-async function run(owner: number, sender: Sender, a: Action) {
+async function run(
+  owner: number,
+  sender: Sender,
+  a: Action,
+  viewport?: Viewport,
+) {
   const [ws, p, apps, tabs] = await Promise.all([
     load(owner),
     settings(),
@@ -233,7 +282,25 @@ async function run(owner: number, sender: Sender, a: Action) {
     apps,
     tabs,
   );
-  if (a.type === "state") return result;
+  if (a.type === "state") {
+    if (
+      viewport &&
+      !native &&
+      !surface(sender) &&
+      tab?.id &&
+      visible(
+        tab,
+        tabs.find((t) => t.active),
+      ) &&
+      (!result.pair || result.showPanel)
+    ) {
+      const zoom = await chrome.tabs.getZoom(tab.id).catch(() => 1);
+      const plan = windowMenuPlan(result, viewport, zoom);
+      result.menuWidth = await placeWindowMenu(owner, plan);
+      if (viewport.suspended) hideView(owner, tab.id);
+    }
+    return result;
+  }
   if (
     a.type === "place" &&
     !a.box &&
@@ -241,7 +308,7 @@ async function run(owner: number, sender: Sender, a: Action) {
     tab?.id &&
     app?.id === a.id
   ) {
-    hideView(owner, tab.id);
+    if (!hasWindowMenu(owner)) hideView(owner, tab.id);
     return result;
   }
   // Only the site containing the visible edge, or our own UI, can act.
@@ -296,6 +363,33 @@ async function run(owner: number, sender: Sender, a: Action) {
         await chrome.sidePanel.close({ windowId: owner }).catch(ignore);
       }
       break;
+    case "companion": {
+      // Only the top-level new tab can launch a catalog entry. Never accept
+      // an arbitrary address or a chat message from a website.
+      if (
+        sender.frameId !== 0 ||
+        !sender.tab ||
+        !homepage(sender.url) ||
+        !sender.url?.startsWith(base) ||
+        !tab?.active
+      )
+        return result;
+      const target = assistantSite(a.id);
+      if (!target) throw Error("Escolha uma IA disponível.");
+      if (!p.dock)
+        throw Error(
+          "Ative a barra lateral em Personalizar para abrir a conversa.",
+        );
+      if ((await chrome.runtime.getPlatformInfo()).os !== "win") {
+        if (target.id !== "muse")
+          throw Error("Este painel de IA precisa do Orla para Windows.");
+        await showMuse(owner, ws);
+      } else {
+        retryView(owner);
+        setDrawer(ws, "app", target.id);
+      }
+      break;
+    }
     case "app": {
       const next =
         apps.find((x) => x.id === a.id) ||
@@ -334,6 +428,16 @@ async function run(owner: number, sender: Sender, a: Action) {
       p.panelWidth = Math.max(300, Math.min(740, Math.round(a.width)));
       await change({ panelWidth: p.panelWidth });
       break;
+    case "extensions": {
+      const url = base + "index.html#extensions";
+      const existing = tabs.find((t) => t.url === url);
+      const active = tabs.find((t) => t.active);
+      if (existing?.id) await chrome.tabs.update(existing.id, { active: true });
+      else if (active?.id && homepage(active.url))
+        await chrome.tabs.update(active.id, { url });
+      else await chrome.tabs.create({ windowId: owner, url });
+      return result;
+    }
     case "home":
       if (!tab && !native) return result;
       // Return to an existing home if possible. Never spawn a new tab.
@@ -355,6 +459,7 @@ async function run(owner: number, sender: Sender, a: Action) {
     case "panel":
     case "divide":
     case "apps":
+    case "shield":
     case "options":
     case "history":
       setDrawer(ws, ws.drawer === a.type && !result.hidden ? null : a.type);
@@ -393,7 +498,7 @@ async function clearSessions(sender: Sender, wanted?: number) {
         const win = await chrome.windows.get(owner);
         if (
           !win.focused ||
-          win.incognito ||
+          !belongsHere(win) ||
           win.type !== "normal" ||
           (sender.tab &&
             !(await chrome.tabs.query({ windowId: owner, active: true })).some(
@@ -404,7 +509,7 @@ async function clearSessions(sender: Sender, wanted?: number) {
         await clearPanelSessions(owner, async () => {
           const wins = await chrome.windows.getAll({ windowTypes: ["normal"] });
           for (const w of wins) {
-            if (w.id === undefined || w.incognito) continue;
+            if (w.id === undefined || !belongsHere(w)) continue;
             const ws = await load(w.id);
             if (ws.drawer !== "app") continue;
             setDrawer(ws, null);
@@ -427,7 +532,12 @@ async function clearSessions(sender: Sender, wanted?: number) {
   }
 }
 
-async function handle(a: Action, sender: Sender, wanted?: number) {
+async function handle(
+  a: Action,
+  sender: Sender,
+  wanted?: number,
+  viewport?: Viewport,
+) {
   const site = topSite(sender);
   if (!site && !(await trustedUI(sender))) return;
   const owner = sender.tab?.windowId ?? wanted;
@@ -435,7 +545,7 @@ async function handle(a: Action, sender: Sender, wanted?: number) {
     owner === undefined ||
     !Number.isInteger(owner) ||
     owner < 0 ||
-    sender.tab?.incognito
+    (sender.tab && !belongsHere(sender.tab))
   )
     return;
   if (site && a.type === "fallback") {
@@ -443,8 +553,8 @@ async function handle(a: Action, sender: Sender, wanted?: number) {
     a = { type: "state" };
   }
   const win = await chrome.windows.get(owner);
-  if (win.incognito || win.type !== "normal") return;
-  return locked(owner, () => run(owner, sender, a));
+  if (!belongsHere(win) || win.type !== "normal") return;
+  return locked(owner, () => run(owner, sender, a, viewport));
 }
 
 export async function openTool(owner: number, kind: "muse" | "panel") {
@@ -466,6 +576,11 @@ async function changes(changes: Record<string, chrome.storage.StorageChange>) {
   const openSide = (prev?.openSide ?? "right") !== (next?.openSide ?? "right");
   const hidden = prev?.siteRailHidden !== next?.siteRailHidden;
   const video = JSON.stringify(prev?.player) !== JSON.stringify(next?.player);
+  const appearance =
+    !!changes[weatherKey] ||
+    (["theme", "sceneMode", "scene", "menuTone"] as const).some(
+      (key) => prev?.[key] !== next?.[key],
+    );
   const links =
     !!changes.apps || JSON.stringify(prev?.pins) !== JSON.stringify(next?.pins);
   if (
@@ -473,6 +588,7 @@ async function changes(changes: Record<string, chrome.storage.StorageChange>) {
     !openSide &&
     !hidden &&
     !video &&
+    !appearance &&
     !links &&
     !(["dock", "panelWidth", "panelPinned"] as const).some(
       (key) => prev?.[key] !== next?.[key],
@@ -482,7 +598,7 @@ async function changes(changes: Record<string, chrome.storage.StorageChange>) {
   const wins = await chrome.windows.getAll({ windowTypes: ["normal"] });
   const [p, apps] = await Promise.all([settings(), getApps()]);
   const ids = new Set(apps.map((x) => x.id));
-  ids.add("muse");
+  for (const assistant of assistantSites) ids.add(assistant.id);
   if (links)
     for (const entry of p.pins) {
       const link = await pin(entry.url, p).catch(() => undefined);
@@ -491,7 +607,7 @@ async function changes(changes: Record<string, chrome.storage.StorageChange>) {
   await Promise.allSettled(
     wins.map(async (win) => {
       const owner = win.id;
-      if (!owner || win.incognito) return;
+      if (!owner || !belongsHere(win)) return;
       await locked(owner, async () => {
         const ws = await load(owner);
         const before = JSON.stringify(ws);
@@ -526,7 +642,7 @@ async function reconnectSites() {
   });
   await Promise.allSettled(
     open.map(async (tab) => {
-      if (!tab.id || tab.incognito || tab.pendingUrl) return;
+      if (!tab.id || !belongsHere(tab) || tab.pendingUrl) return;
       const video = await chrome.tabs
         .sendMessage(tab.id, { cmd: "orla-video-injected" }, { frameId: 0 })
         .catch(() => undefined);
@@ -566,15 +682,43 @@ export function trackPanes() {
       refresh(owner);
     });
   });
-  onPanelEvent(refresh, (owner) => {
-    void locked(owner, async () => {
-      const ws = await load(owner);
-      setDrawer(ws, null);
-      hideView(owner);
-      await save(owner, ws);
-      refresh(owner);
-    }).catch(ignore);
-  });
+  onPanelEvent(
+    refresh,
+    (owner) => {
+      void locked(owner, async () => {
+        const ws = await load(owner);
+        setDrawer(ws, null);
+        hideView(owner);
+        await save(owner, ws);
+        refresh(owner);
+      }).catch(ignore);
+    },
+    (owner, command) => {
+      // Only a button index from the displayed revision of our own menu can
+      // invoke a command. No URL, script or target window comes from the host.
+      void (async () => {
+        const win = await chrome.windows.get(owner);
+        if (
+          !win.focused ||
+          win.type !== "normal" ||
+          !belongsHere(win) ||
+          !hasWindowMenu(owner)
+        )
+          return;
+        if (command.type === "closePlayer") {
+          await stopPlayer(owner, true);
+          return;
+        }
+        await locked(owner, () =>
+          run(
+            owner,
+            { id: chrome.runtime.id, url: base + "rail.html" },
+            command,
+          ),
+        );
+      })().catch(() => refresh(owner));
+    },
+  );
   chrome.runtime.onInstalled.addListener(() => {
     void reconnectSites().catch(ignore);
   });
@@ -601,7 +745,7 @@ export function trackPanes() {
       !msg.action
     )
       return;
-    handle(msg.action, sender, msg.owner)
+    handle(msg.action, sender, msg.owner, msg.viewport)
       .then((state) => reply(state ? { state } : { unsupported: true }))
       .catch((error: unknown) =>
         reply({
@@ -617,34 +761,55 @@ export function trackPanes() {
     stopViews(owner);
     void session.remove([paneKey(owner), revKey(owner), "nativeRail:" + owner]);
   });
-  chrome.storage.onChanged.addListener((records, area) => {
-    if (area === "local" && (records.prefs || records.apps))
+  chrome.storage.local.onChanged.addListener((records) => {
+    if (
+      (records.prefs || records.apps || records[weatherKey])
+    )
       void changes(records).catch(ignore);
-    if (area === "session")
+  });
+  session.onChanged.addListener((records) => {
       for (const key of Object.keys(records)) {
         if (key.startsWith("panelOpen:") || key.startsWith("nativeRail:")) {
           const owner = Number(key.split(":")[1]);
+          hideWindowMenu(owner);
           hideView(owner);
           refresh(owner);
         }
       }
   });
-  chrome.tabs.onActivated.addListener(({ windowId }) => {
-    hideView(windowId);
+  function suspendRestricted(tab: Tab) {
+    const url = tab.pendingUrl || tab.url;
+    if (!tab.active || !url || homepage(url) || menuTransition(url)) return;
+    // Internal browser UI and other extensions have no Orla
+    // viewport. Never cover a protected browser surface with a stale child.
+    if (!browser(url)) {
+      hideWindowMenu(tab.windowId);
+      hideView(tab.windowId);
+    }
+  }
+  chrome.tabs.onActivated.addListener(({ windowId, tabId }) => {
+    if (!hasWindowMenu(windowId)) hideView(windowId);
+    // Resolve the current active tab after rapid switches. A late response
+    // for an old internal page must never hide the next site's toolbar.
+    void chrome.tabs.get(tabId).then(suspendRestricted).catch(ignore);
     refresh(windowId);
   });
   chrome.tabs.onUpdated.addListener((id, detail, tab) => {
-    if (detail.status === "loading" || "splitViewId" in detail)
+    if (detail.status || detail.url) suspendRestricted(tab);
+    if (
+      (detail.status === "loading" && !hasWindowMenu(tab.windowId)) ||
+      "splitViewId" in detail
+    )
       hideView(tab.windowId, id);
     if (detail.status || "splitViewId" in detail) refresh(tab.windowId);
   });
   chrome.tabs.onMoved.addListener((_, info) => refresh(info.windowId));
   chrome.tabs.onRemoved.addListener((id, info) => {
-    hideView(info.windowId, id);
+    if (!hasWindowMenu(info.windowId)) hideView(info.windowId, id);
     if (!info.isWindowClosing) refresh(info.windowId);
   });
   chrome.tabs.onDetached.addListener((id, info) => {
-    hideView(info.oldWindowId, id);
+    if (!hasWindowMenu(info.oldWindowId)) hideView(info.oldWindowId, id);
     refresh(info.oldWindowId);
   });
   chrome.tabs.onAttached.addListener((_, info) => refresh(info.newWindowId));
@@ -652,7 +817,7 @@ export function trackPanes() {
     if (id >= 0) refresh(id);
   });
   chrome.commands.onCommand.addListener((cmd, activeTab) => {
-    if (cmd === "toggle-rail" && activeTab && !activeTab.incognito) {
+    if (cmd === "toggle-rail" && activeTab && belongsHere(activeTab)) {
       const owner = activeTab.windowId;
       void locked(owner, async () => {
         const ws = await load(owner);

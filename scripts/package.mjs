@@ -138,8 +138,16 @@ if (mac && fs.existsSync(path.join(engine, "Orla.app/Contents/MacOS/Orla")))
   runtime = "Orla.app/Contents/MacOS/Orla";
 if (!fs.existsSync(system ? systemExe : path.join(engine, runtime)))
   throw Error("Runtime missing " + runtime);
-if (!fs.existsSync("dist/manifest.json"))
+if (
+  !fs.existsSync("dist/manifest.json") ||
+  !fs.existsSync("dist/ublock/manifest.json")
+)
   throw Error("Run npm run build before packaging.");
+run(process.platform === "win32" ? "python" : "python3", [
+  "scripts/prepare-ublock.py",
+  "dist/ublock",
+  "--check",
+]);
 if (system) {
   fs.mkdirSync(dir + "/runtime");
   fs.symlinkSync(systemExe, dir + "/runtime/chrome");
@@ -180,9 +188,38 @@ for (const file of fs.readdirSync("docs").filter((x) => x.endsWith(".md"))) {
   copy("docs/" + file, dir + "/docs/" + file);
 }
 fs.mkdirSync(dir + "/licenses", { recursive: true });
-copy("shields/lists/threat.txt.gz", dir + "/licenses/threat.txt.gz");
+for (const list of [
+  "ads",
+  "privacy",
+  "threat",
+  "portuguese",
+  "community",
+  "regional",
+  "servers",
+])
+  copy(
+    "shields/lists/" + list + ".txt.gz",
+    dir + "/licenses/" + list + ".txt.gz",
+  );
 copy("shields/compiler.rs", dir + "/licenses/compiler.rs");
+copy("shields/cosmetic.rs", dir + "/licenses/cosmetic.rs");
 copy("extensions/model/en-pt.json", dir + "/licenses/en-pt.json");
+// Keep the exact upstream sources, license and adapter together. None of the
+// archives or build instructions are installed into the extension directory.
+copy("extensions/ublock", dir + "/licenses/ublock/extensions/ublock");
+copy(
+  "extensions/identity.json",
+  dir + "/licenses/ublock/extensions/identity.json",
+);
+copy(
+  "extensions/manifest.json",
+  dir + "/licenses/ublock/extensions/manifest.json",
+);
+fs.mkdirSync(dir + "/licenses/ublock/scripts", { recursive: true });
+copy(
+  "scripts/prepare-ublock.py",
+  dir + "/licenses/ublock/scripts/prepare-ublock.py",
+);
 if (win)
   for (const profile of ["trabalho", "estudo"])
     fs.writeFileSync(
@@ -250,10 +287,26 @@ for (const entry of [
   "inicio-orla.css",
   "sakura.png",
   "luar.png",
+  "solar.png",
+  "garoa.png",
+  "chuva-noturna.png",
+  "bruma.png",
+  "lume.png",
+  "menu-icons.json",
   "app.js",
   "content.js",
   "site-rail.js",
+  "picker.js",
+  "youtube-player.js",
+  "rules/visual.json",
+  "rules/portuguese.json",
+  "rules/community.json",
+  "rules/builtin.json",
   "player-source.js",
+  "video-feed.js",
+  "video-mux.js",
+  "video-background.js",
+  "video-background.html",
   "worker.js",
   JSON.parse(fs.readFileSync(dir + "/extension/manifest.json")).background
     .service_worker,

@@ -39,6 +39,7 @@ export function arrange(
     width: number;
     pinned: boolean;
     showRail: boolean;
+    menuWidth?: number;
     showPanel: boolean;
     hidden: boolean;
     drawer: string | null;
@@ -46,7 +47,7 @@ export function arrange(
   },
   rail = railWidth,
 ) {
-  const icons = s.showRail && !s.hidden ? rail : 0;
+  const icons = s.showRail && !s.hidden ? (s.menuWidth ?? rail) : 0;
   const open = s.showPanel && !s.hidden && !!s.drawer;
   const movie = s.showPanel && !s.hidden && !!s.player;
   // The player alone reserves its own space, even if the user normally

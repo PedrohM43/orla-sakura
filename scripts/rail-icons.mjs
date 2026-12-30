@@ -5,6 +5,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   House,
+  ShieldCheck,
+  Puzzle,
   PanelsTopLeft,
   ChevronsLeft,
   ChevronsRight,
@@ -33,12 +35,15 @@ import {
   ListVideo,
   ArrowUpLeft,
   MoveDiagonal,
+  Download,
 } from "lucide-react";
 
 export async function railIcons() {
   const { AppIcon, Wave } = await tsImport("../ui/glyphs.tsx", import.meta.url);
   const components = {
     home: House,
+    shield: ShieldCheck,
+    extensions: Puzzle,
     panel: PanelsTopLeft,
     video: PictureInPicture2,
     hideLeft: ChevronsLeft,
@@ -77,6 +82,7 @@ export async function railIcons() {
 
 export function playerIcons() {
   const icons = {
+    download: Download,
     video: PictureInPicture2,
     play: Play,
     pause: Pause,

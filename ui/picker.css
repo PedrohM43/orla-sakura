@@ -1,0 +1,110 @@
+:host {
+  all: initial !important;
+  position: fixed !important;
+  inset: 0 !important;
+  display: block !important;
+  pointer-events: none !important;
+  z-index: 2147483647 !important;
+  color-scheme: dark !important;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+.curtain {
+  position: fixed;
+  inset: 0;
+  background: #0e05152a;
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.mark {
+  position: fixed;
+  border: 2px solid #e5adff;
+  border-radius: 7px;
+  background: #c87aff35;
+  box-shadow:
+    0 0 0 2px #2a133889,
+    0 0 22px #b695ff51;
+}
+section {
+  pointer-events: auto;
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(372px, calc(100vw - 32px));
+  padding: 17px 18px;
+  border-radius: 18px;
+  border: 1px solid #8662a3;
+  box-shadow: 0 15px 54px #0b081397;
+  background: linear-gradient(135deg, #302041, #171122);
+  font:
+    14px/1.45 "Segoe UI",
+    sans-serif;
+  color: #f8f5ff;
+}
+strong {
+  font-size: 16px;
+}
+span {
+  display: block;
+  margin: 5px 0 14px;
+  font-size: 13px;
+  color: #dfd3ed;
+  word-break: break-word;
+  max-height: 20vh;
+  overflow: auto;
+}
+.actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+button {
+  cursor: pointer;
+  border: 1px solid #65537a;
+  border-radius: 9px;
+  padding: 7px 13px;
+  background: #ffffff0a;
+  color: inherit;
+  font:
+    600 13px/1.4 "Segoe UI",
+    sans-serif;
+}
+button.primary {
+  background: #d6acff;
+  color: #241334;
+  border-color: transparent;
+}
+button:hover {
+  filter: brightness(1.12);
+  border-color: #cfaffc;
+}
+button:focus-visible {
+  outline: 2px solid #e4bdff;
+  outline-offset: 2px;
+}
+section.top {
+  bottom: auto;
+  top: 22px;
+}
+button.move {
+  float: right;
+  width: 30px;
+  height: 30px;
+  font-size: 18px;
+  line-height: 1;
+  padding: 0;
+}
+@media (max-width: 360px) {
+  section {
+    padding: 12px;
+  }
+  .actions button {
+    padding: 6px 8px;
+  }
+}

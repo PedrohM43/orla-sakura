@@ -23,7 +23,7 @@ O navegador usa o modelo multiprocesso do Chromium. Há um iniciador local, uma 
                  └── APIs nativas · grupos, divisão, permissões, descarte
 
  Compilação local, antes da execução
- EasyList + EasyPrivacy + TIF ─► orla-filter (Rust) ─► JSON DNR e CSS
+ Seis listas + HaGeZi TIF ─► orla-filter (Rust) ─► JSON DNR e seletores por site
  TS/React + arte + fontes     ─► esbuild             ─► extension/
  Revisão + patches            ─► GN + Ninja          ─► runtime/ do fork
 ```
@@ -76,15 +76,32 @@ O vídeo segue na página original. O player solicita uma imagem por vez, limita
 | --- | --- |
 | 200 | Lista local de ameaças. Bloqueia documentos e alguns recursos, inclusive em sites com exceção para publicidade. |
 | 110 | Bloqueio manual de domínio. |
+| 105 | Enviar os sinais GPC e DNT em requisições HTTPS selecionadas, inclusive nas exceções de publicidade. |
 | 100 | Permitir requisições cujo site principal esteja nas exceções, incluindo subdomínios. |
+| 51 e 50 | Permitir e bloquear subrecursos pelas regras pessoais. |
 | 31 e 30 | Preservar campos comuns de assinatura ou autenticação, depois remover parâmetros de campanha conhecidos de GET no documento principal. |
-| 26 e 25 | Reduzir determinados Client Hints no modo rigoroso e enviar os sinais de preferência de privacidade em requisições HTTPS selecionadas. |
+| 26 | Reduzir determinados Client Hints no modo rigoroso. |
+| 22 | Bloqueio de lista marcado como importante. |
 | 20 | Exceções reconhecidas de listas. |
 | 16, 15 e 10 | Bloqueio agressivo, rigoroso e filtros básicos de anúncios e rastreamento. |
 
 A regra dinâmica de exceção usa [`topDomains`](https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest#property-RuleCondition-topDomains). O motor decide por requisição com base no endereço principal da aba. Um quadro de um site autorizado dentro de outra página não transfere a exceção ao site que o incorporou. A remoção da exceção vale para os próximos pedidos da aba aberta. Uma regra manual de bloqueio ou uma regra de ameaça aplicável tem prioridade.
 
-O modo **Padrão** liga EasyList, EasyPrivacy e regras básicas. A lista de ameaças tem interruptor independente. **Rigoroso** adiciona bloqueios e ocultação cosmética por seletores simples. **Agressivo** restringe ainda quadros, objetos, fontes e WebSockets de terceiros. Cada modo pode afetar a compatibilidade. A contagem no painel registra correspondências locais observáveis na edição descompactada, incluindo exceções. Não equivale a um total exato de anúncios evitados.
+Na prévia 0.4.3.11 o [uBlock Origin 1.78.2](../extensions/ublock/README.md) funciona num processo de extensão separado. Seu manifesto MV2 mantém o motor completo. A interface do Orla usa MV3. O iniciador inclui os dois após conferir o inventário. Cada componente aceita mensagens apenas do ID do outro. O [serviço](../shields/ublock.ts) sincroniza o botão e os domínios em pausa e pede contagens agregadas. O protocolo não envia o histórico nem o conteúdo dos sites.
+
+Enquanto o motor carrega ou se ficar indisponível, o Escudo usa as listas locais. Com o motor pronto, o Orla mantém seus filtros pessoais, a lista de ameaças, a proteção de parâmetros, o filtro complementar do player e as regras do nível selecionado. Se só o Orla puder atuar em modo anônimo, as listas locais de rede continuam disponíveis em ambos os contextos, pois o Chromium compartilha essa configuração. **Rigoroso** acrescenta bloqueios de telemetria e limites de identificação. **Agressivo** restringe quadros, objetos, fontes e WebSockets de terceiros.
+
+O modo `split` separa os processos das extensões. Como a área de sessão do Chromium é compartilhada, o [armazenamento do Orla](../core/session.ts) usa IndexedDB da origem privada para contagens, divisões e estado dos painéis anônimos. No uBlock, o armazenamento temporário herda os filtros comuns e mantém as alterações privadas em memória. Os apps da barra usam o perfil InPrivate do WebView2 no Windows, com identificador próprio para cada sessão. A abertura falha se o componente não confirmar o modo privado.
+
+O serviço registra o [filtro do YouTube](../shields/youtube-player.ts) em `document_start` apenas nos documentos principais HTTPS de `youtube.com`, `www.youtube.com` e `m.youtube.com` sem exceção. O código roda no contexto da página, sem acesso privilegiado. Verifica a atribuição inicial de `ytInitialPlayerResponse` e os leitores das respostas JSON locais de `/youtubei/v1/player` e `/youtubei/v1/get_watch`. Para o segundo caso, o [leitor incremental](../shields/youtube-stream.ts) libera o primeiro objeto assim que ele chega e repassa os bytes seguintes. O limite de retenção é de 2 MiB ou 1.024 blocos. Os pedidos, controles de acesso e arquivos de mídia permanecem intactos.
+
+O [filtro de dados](../shields/youtube-data.ts) remove apenas os vetores de publicidade `adPlacements`, `adSlots` e `playerAds` de respostas reconhecidas com conteúdo reproduzível. A filtragem não executa código das listas nem registra vídeos ou respostas. O botão do player, o bloqueador geral e as exceções por domínio determinam quais registros estarão ativos na próxima carga da página.
+
+O compilador trata `badfilter` por correspondência exata antes de agrupar domínios. Regras de outras listas canceladas pelo uAssets ficam em conjuntos `_standalone`, ativados quando o usuário desliga uAssets e mantém a fonte de origem. Essas correções não alteram as regras pessoais, o bloqueio explícito de domínios ou a lista de ameaças.
+
+O [módulo visual](../shields/visual.ts) combina seletores gerais com os do domínio de cada quadro e as exceções locais. O serviço aplica o resultado pelo identificador do documento com [scripting.insertCSS](https://developer.chrome.com/docs/extensions/reference/api/scripting#method-insertCSS). Seletores simples de classe e ID permitem indexação direta. O seletor manual usa um mundo isolado e só salva após confirmação.
+
+O [contador](../shields/stats.ts) agrega correspondências de bloqueio informadas pela edição descompactada. Ignora permissões, redirecionamentos, ajustes de cabeçalhos e atividade privada. Guarda apenas totais por categoria no perfil e totais por aba na sessão. Uma impressão de anúncio pode gerar vários pedidos. Consulte o [guia e a metodologia](ESCUDO.md).
 
 `shields/params.ts` conserva a codificação original e o fragmento ao filtrar links e usa uma lista de padrões para proteger URLs assinadas. Parâmetros `utm_*` arbitrários também são removidos ao clicar em um link elegível. O ajuste posterior do histórico visível não altera um pedido que já saiu pela rede. O módulo não promete reconhecer todos os esquemas de assinatura. Não reescreve corpos POST.
 

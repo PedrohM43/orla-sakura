@@ -1,3 +1,5 @@
+import { sessionStore } from "./session";
+import { belongsHere } from "./context";
 // surface.html contains Orla's own tools. It is the only resource that a
 // website can request. Loading it by URL alone must never render any data.
 type Sender = chrome.runtime.MessageSender;
@@ -5,13 +7,13 @@ const origin = chrome.runtime.getURL("");
 type Ticket = { parent: string; tabId: number; owner: number; expires: number };
 const tickets = new Map<string, Ticket>();
 const frameKey = (tabId: number) => "surface:" + tabId;
-const store = chrome.storage.session;
+const store = sessionStore();
 export function topSite(sender: Sender) {
   return (
     sender.id === chrome.runtime.id &&
     sender.frameId === 0 &&
     !!sender.tab?.id &&
-    !sender.tab.incognito &&
+    belongsHere(sender.tab) &&
     !!sender.documentId &&
     /^https?:\/\//.test(sender.url || "")
   );
@@ -26,7 +28,7 @@ export function surface(sender: Sender) {
 export async function trustedUI(sender: Sender): Promise<boolean> {
   if (
     sender.id !== chrome.runtime.id ||
-    sender.tab?.incognito ||
+    (sender.tab && !belongsHere(sender.tab)) ||
     !sender.url?.startsWith(origin)
   )
     return false;
@@ -46,7 +48,7 @@ async function verify(token: unknown, sender: Sender) {
     typeof token !== "string" ||
     !surface(sender) ||
     !sender.documentId ||
-    sender.tab?.incognito
+    (sender.tab && !belongsHere(sender.tab))
   )
     return false;
   const ticket = tickets.get(token);

@@ -1,5 +1,6 @@
 import { defaultKeys, defaultGestures } from "./customize";
 import { playerDefaults, playerPreferences } from "./player-api";
+import { palettes, type SceneMode, type Tone } from "./atmosphere";
 export type Mode = "standard" | "strict" | "aggressive";
 export type Link = { title: string; url: string; icon?: string };
 export const starters: Link[] = [
@@ -15,6 +16,10 @@ export const scenes = [
   { label: "Neblina", caption: "Neblina", style: "" },
   { label: "Sakura", caption: "Sakura", style: " sakura" },
   { label: "Luar", caption: "Luar", style: " sakura luar" },
+  { label: "Sol", caption: "Céu de verão", style: " sakura solar" },
+  { label: "Garoa", caption: "Chuva de dia", style: " sakura garoa" },
+  { label: "Neon", caption: "Chuva à noite", style: " sakura neon" },
+  { label: "Bruma", caption: "Céu encoberto", style: " sakura bruma" },
 ] as const;
 export const panelWidthMin = 300;
 export const panelWidthMax = 740;
@@ -22,6 +27,9 @@ export const defaults = {
   mode: "standard" as Mode,
   theme: "dark",
   scene: 3,
+  sceneMode: "fixed" as SceneMode,
+  manualPhoto: false,
+  menuTone: "auto" as Tone | "auto",
   dock: true,
   siteRailHidden: false,
   railSide: "left" as "left" | "right",
@@ -37,6 +45,14 @@ export const defaults = {
   sleep: 30,
   exclude: [] as string[],
   trusted: [] as string[],
+  adBlock: true,
+  youtubeAds: true,
+  hideAds: true,
+  portugueseFilters: true,
+  communityFilters: true,
+  regionalFilters: true,
+  serverFilters: true,
+  personalFilters: "",
   pins: [] as Link[],
   clear: { history: false, cache: false, cookies: false, site: false },
   preload: false,
@@ -65,6 +81,27 @@ export function clampPanelWidth(value: unknown): number {
 // Older profiles lack the integrated panel preferences. Keep the preferred
 // width even when a particular window needs a narrower layout.
 function normalizePanel(prefs: Settings) {
+  for (const k of [
+    "adBlock",
+    "youtubeAds",
+    "hideAds",
+    "portugueseFilters",
+    "communityFilters",
+    "regionalFilters",
+    "serverFilters",
+  ] as const)
+    if (typeof prefs[k] !== "boolean") prefs[k] = defaults[k];
+  if (
+    typeof prefs.personalFilters !== "string" ||
+    prefs.personalFilters.length > 49152
+  )
+    prefs.personalFilters = "";
+  if (!["fixed", "time", "weather", "photo"].includes(prefs.sceneMode))
+    prefs.sceneMode = "fixed";
+  if (prefs.sceneMode === "fixed" || prefs.sceneMode === "photo")
+    prefs.manualPhoto = prefs.sceneMode === "photo";
+  else prefs.manualPhoto = prefs.manualPhoto === true;
+  if (!Object.hasOwn(palettes, prefs.menuTone)) prefs.menuTone = "auto";
   prefs.player = playerPreferences(prefs.player);
   if (prefs.railSide !== "left" && prefs.railSide !== "right")
     prefs.railSide = defaults.railSide;
@@ -90,6 +127,14 @@ export function changesPolicy(
     "threatProtection",
     "fingerprint",
     "gestures",
+    "adBlock",
+    "youtubeAds",
+    "hideAds",
+    "portugueseFilters",
+    "communityFilters",
+    "regionalFilters",
+    "serverFilters",
+    "personalFilters",
   ] as const)
     if (before[key] !== after[key]) return true;
   for (const key of ["trusted", "blocked"] as const)

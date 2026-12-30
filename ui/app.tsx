@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, type CSSProperties } from "react";
+import { isPrivate } from "../core/context";
 import { createRoot } from "react-dom/client";
 import {
   Search,
@@ -17,6 +18,7 @@ import {
   Trash2,
   ArrowLeft,
   Image as Picture,
+  Palette,
   Check,
   Clock,
   KeyRound,
@@ -27,6 +29,7 @@ import {
   Sun,
   Layers,
   Globe,
+  PawPrint,
 } from "lucide-react";
 import {
   change,
@@ -46,10 +49,25 @@ import { Dock, AppsManager, Embedded } from "./dock";
 import { controlPane } from "../core/pane-api";
 import { Wave } from "./glyphs";
 import { Vault } from "./vault";
+import { useAmbience } from "./ambience";
+import { Appearance, WeatherButton } from "./appearance";
+import { CompanionView } from "./companion";
+import { CompanionEditor } from "./companion-editor";
 const sidebar = location.pathname === "/panel.html";
+if (isPrivate && location.pathname === "/index.html")
+  document.title = "Guia anônima · Orla";
 const rail = location.pathname === "/rail.html";
-const isPage = (s: string) => Object.hasOwn(localActions, s) || s === "apps";
+const editorPages = ["appearance", "weather", "wallpapers"];
+const isPage = (s: string) =>
+  Object.hasOwn(localActions, s) ||
+  s === "apps" ||
+  s === "companion" ||
+  editorPages.includes(s);
 const titles: Record<string, string> = {
+  companion: "Meu Muse",
+  appearance: "Editar tema",
+  weather: "Previsão do tempo",
+  wallpapers: "Papel de parede",
   controls: "Atalhos, gestos e CSS",
   apps: "Barra de aplicativos",
   options: "Personalizar",
@@ -64,6 +82,7 @@ const titles: Record<string, string> = {
   edit: "Atalho",
 };
 const pages: Record<string, (props: Props) => React.ReactElement> = {
+  companion: CompanionEditor,
   controls: Controls,
   apps: AppsManager,
   options: Options,
@@ -76,24 +95,8 @@ const pages: Record<string, (props: Props) => React.ReactElement> = {
   panel: Panel,
 };
 const isMac = navigator.platform.startsWith("Mac");
-function Time({ format }: { format: boolean }) {
-  const [now, time] = useState(new Date());
-  useEffect(() => {
-    let timer: number | undefined;
-    const tick = () => {
-      window.clearTimeout(timer);
-      if (document.hidden) return;
-      const date = new Date();
-      time(date);
-      timer = window.setTimeout(tick, 60_000 - (date.getTime() % 60_000) + 12);
-    };
-    tick();
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, []);
+function Time({ format, stamp }: { format: boolean; stamp: number }) {
+  const now = new Date(stamp);
   const value = now.toLocaleTimeString("pt-BR", {
     hour: "2-digit",
     minute: "2-digit",
@@ -167,6 +170,8 @@ function Tile({ link: l }: { link: Link }) {
 }
 function App() {
   const p = usePrefs();
+  const view = useAmbience(p, !rail && !sidebar);
+  const photo = p.sceneMode === "photo" && view.photo;
   const [page, go] = useState(
       sidebar
         ? "panel"
@@ -191,6 +196,8 @@ function App() {
     select(0);
   };
   const close = () => {
+    if (!sidebar && !rail && isPage(location.hash.slice(1)))
+      history.replaceState(null, "", location.pathname);
     go(sidebar ? "panel" : "");
     prev([]);
     query("");
@@ -214,7 +221,10 @@ function App() {
   const open = !!page && (!sidebar || page !== "panel");
   const props = { p, show, toast, dismiss: close };
   const scene = (n: number) =>
-    change({ scene: (p.scene + n + scenes.length) % scenes.length });
+    change({
+      scene: (view.scene + n + scenes.length) % scenes.length,
+      sceneMode: "fixed",
+    });
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || e.repeat) return;
@@ -236,7 +246,11 @@ function App() {
   useEffect(() => {
     if (open) {
       modal.current?.showModal();
-      modal.current?.querySelector("input")?.focus({ preventScroll: true });
+      modal.current
+        ?.querySelector<HTMLInputElement>(
+          "input:not([hidden]):not([type=file])",
+        )
+        ?.focus({ preventScroll: true });
     } else modal.current?.close();
   }, [open, page]);
   useEffect(() => {
@@ -269,6 +283,18 @@ function App() {
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
   const commands = [
+    { title: "Editar tema", icon: Palette, fn: () => show("appearance") },
+    {
+      title: "Trocar papel de parede",
+      icon: Picture,
+      fn: () => show("wallpapers"),
+    },
+    { title: "Previsão do tempo", icon: Sun, fn: () => show("weather") },
+    {
+      title: "Meu Muse · mascote e IA",
+      icon: PawPrint,
+      fn: () => show("companion"),
+    },
     { title: "Abrir painel de abas", icon: PanelLeft, fn: () => show("panel") },
     { title: "Barra de aplicativos", icon: Layers, fn: () => show("apps") },
     {
@@ -331,13 +357,13 @@ function App() {
         "root theme-" +
         p.theme +
         (sidebar ? " sidebar" : "") +
-        scenes[p.scene].style +
+        (photo ? " sakura custom-wall" : scenes[view.scene].style) +
         (rail ? " rail-only" : "")
       }
+      data-tone={view.tone}
       style={
         {
-          "--accent": p.accent,
-          "--radius": p.round + "px",
+          ...view.variables,
           ...safeRules(p.css),
         } as CSSProperties
       }
@@ -355,7 +381,12 @@ function App() {
         </div>
       ) : (
         <div className="home-canvas">
-          <div className={"scenery scene" + p.scene} />
+          <div
+            className={"scenery scene" + view.scene}
+            style={
+              photo ? { backgroundImage: "url(" + photo + ")" } : undefined
+            }
+          />
           <header>
             <button
               className="brand"
@@ -370,17 +401,31 @@ function App() {
             >
               <Wave />
               Orla
+                {isPrivate && <span className="private-badge" title="O histórico e os dados da sessão são descartados ao fechar todas as janelas anônimas. Os arquivos salvos e os favoritos permanecem.">Anônima</span>}
             </button>
             <nav>
               <span id="orla-home-tools" />
+              <WeatherButton view={view} open={() => show("weather")} />
               <button
                 className="glass protect"
-                aria-label={warning ? "Verificar proteção" : "Proteção ativa"}
+                aria-label={
+                  warning
+                    ? "Verificar proteção"
+                    : p.adBlock
+                      ? "Proteção ativa"
+                      : "Bloqueador pausado"
+                }
                 onClick={() => show("privacy")}
                 title={warning || "Privacidade"}
               >
-                {warning ? <ShieldAlert /> : <ShieldCheck />}
-                <span>{warning ? "Verificar proteção" : "Proteção ativa"}</span>
+                {warning || !p.adBlock ? <ShieldAlert /> : <ShieldCheck />}
+                <span>
+                  {warning
+                    ? "Verificar proteção"
+                    : p.adBlock
+                      ? "Proteção ativa"
+                      : "Bloqueador pausado"}
+                </span>
               </button>
               {!p.dock && (
                 <button
@@ -403,7 +448,7 @@ function App() {
             </nav>
           </header>
           <main>
-            {p.clock && <Time format={p.format24} />}
+            {p.clock && <Time format={p.format24} stamp={view.now} />}
             <form
               className="search"
               onSubmit={(e) => {
@@ -424,7 +469,7 @@ function App() {
                 aria-label="Pesquisar ou digitar endereço"
                 ref={input}
                 placeholder={
-                  scenes[p.scene].style
+                  photo || scenes[view.scene].style
                     ? "Pesquisar na web"
                     : "Pesquise ou digite um endereço"
                 }
@@ -484,10 +529,18 @@ function App() {
               </section>
             )}
           </main>
+          <CompanionView {...props} view={view} modal={open} />
           <footer>
             <div className="caption">
-              <Picture size={16} />
-              <span>{scenes[p.scene].caption}</span>
+              <button
+                className="wall-shortcut"
+                aria-label="Trocar papel de parede"
+                title="Trocar papel de parede"
+                onClick={() => show("wallpapers")}
+              >
+                <Picture size={16} />
+                <span>Trocar papel de parede</span>
+              </button>
               <button aria-label="Paisagem anterior" onClick={() => scene(-1)}>
                 <ChevronLeft />
               </button>
@@ -495,15 +548,26 @@ function App() {
                 <ChevronRight />
               </button>
             </div>
-            <button
-              className="glass custom"
-              aria-label="Personalizar"
-              title="Personalizar"
-              onClick={() => show("options")}
-            >
-              <SlidersHorizontal />
-              <span>Personalizar</span>
-            </button>
+            <div className="theme-tools">
+              <span id="orla-friend-slot" />
+              <button
+                className="glass theme-shortcut"
+                aria-label="Editar tema"
+                title="Editar tema"
+                onClick={() => show("appearance")}
+              >
+                <Palette />
+                <span>Editar tema</span>
+              </button>
+              <button
+                className="glass custom icon"
+                aria-label="Personalizar"
+                title="Personalizar"
+                onClick={() => show("options")}
+              >
+                <SlidersHorizontal />
+              </button>
+            </div>
           </footer>
         </div>
       )}
@@ -547,6 +611,9 @@ function App() {
         <div className="body" key={page}>
           {warning && page === "privacy" && <p role="alert">{warning}</p>}
           {open && Page && <Page {...props} />}
+          {open && editorPages.includes(page) && (
+            <Appearance {...props} view={view} page={page} />
+          )}
           {page === "commands" && (
             <>
               <input

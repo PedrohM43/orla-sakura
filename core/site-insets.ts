@@ -3,6 +3,7 @@
 // that actually cross a reserved edge, without moving any site DOM nodes,
 // reading page text, or rewriting the site's inline styles.
 export function pageInsets() {
+  const youtube = /(^|\.)youtube\.com$/.test(location.hostname);
   const key =
     "data-orla-inset-" +
     crypto.getRandomValues(new Uint32Array(1))[0].toString(16);
@@ -19,6 +20,7 @@ export function pageInsets() {
     marked = [];
     fixed.replaceSync("");
   }
+  let watchedBody: HTMLElement | null = null;
   function scan() {
     scheduled = 0;
     if (
@@ -28,11 +30,26 @@ export function pageInsets() {
       !document.body
     )
       return;
+    if (document.body !== watchedBody) {
+      shells.disconnect();
+      watchedBody = document.body;
+      shells.observe(watchedBody, { childList: true });
+    }
     clear();
     const width = document.documentElement.clientWidth || innerWidth;
     const height = document.documentElement.clientHeight || innerHeight;
     if (width - left - right < 60) return;
-    const candidates = new Set<Element>();
+    const candidates = new Set<Element>([document.body]);
+    // A full-page app may be mounted after DOMContentLoaded. Include its
+    // root even if an overlay, pointer-events or a scrolled list hides it.
+    for (let i = 0; i < Math.min(document.body.children.length, 32); i++) {
+      const child = document.body.children[i];
+      if (
+        child instanceof HTMLElement &&
+        child.offsetWidth >= width - left - right
+      )
+        candidates.add(child);
+    }
     const xs: number[] = [];
     if (left) xs.push(4, Math.round(left / 2), left - 2);
     if (right)
@@ -67,10 +84,18 @@ export function pageInsets() {
       )
         continue;
       const style = getComputedStyle(el);
+      // Absolute children of a static body can be anchored to the initial
+      // containing block, not to the margins of html. YouTube's ytd-app is
+      // one such shell. Leave locally positioned descendants alone.
+      const absolute = style.position === "absolute";
+      const fluidChild =
+        el.parentElement === document.body &&
+        (style.position === "static" || style.position === "relative");
       if (
-        style.position !== "fixed" ||
+        (style.position !== "fixed" && !absolute && !fluidChild) ||
         style.visibility !== "visible" ||
-        style.translate !== "none"
+        style.translate !== "none" ||
+        (absolute && el !== document.body && el.offsetParent !== document.body)
       )
         continue;
       const r = el.getBoundingClientRect();
@@ -81,7 +106,7 @@ export function pageInsets() {
         r.right < 1 ||
         r.left > width - 1 ||
         r.left < -3 ||
-        r.right > width + 3
+        r.right > innerWidth + (fluidChild ? left : 0) + 3
       )
         continue;
       if (
@@ -91,7 +116,18 @@ export function pageInsets() {
         continue;
       const gap = Math.max(0, r.left),
         end = Math.max(0, width - r.right);
+      const usable = width - left - right;
+      if (fluidChild) {
+        if (r.width > usable + 1 && r.width >= width - 1 && gap >= left - 1) {
+          rules.push(
+            `html:root:not(:fullscreen) body > [${key}="${marked.length}"]{box-sizing:border-box!important;max-width:100%!important;min-width:0!important}`,
+          );
+          marked.push(el);
+        }
+        continue;
+      }
       if (gap >= left - 1 && end >= right - 1) continue;
+      if (absolute && r.width < width - 12) continue;
       // A transformed ancestor already supplies its own containing block.
       let within = false;
       for (
@@ -103,6 +139,7 @@ export function pageInsets() {
         if (
           ancestor.transform !== "none" ||
           ancestor.filter !== "none" ||
+          (absolute && ancestor.position !== "static") ||
           ancestor.position === "fixed" ||
           /paint|layout|strict|content/.test(ancestor.contain)
         ) {
@@ -115,7 +152,6 @@ export function pageInsets() {
       const anchor = gap <= end ? "left" : "right";
       const reserve = anchor === "left" ? left : right;
       const shift = reserve + Math.round(anchor === "left" ? gap : end);
-      const usable = width - left - right;
       const size = wide
         ? "left:" +
           left +
@@ -152,6 +188,11 @@ export function pageInsets() {
       defer();
     }, 260);
   }
+  // Observe only direct mounts. Animating a player, scrolling an infinite
+  // feed and updating an app's children must not rescan the whole page.
+  const shells = new MutationObserver((records) => {
+    if (records.some((record) => record.addedNodes.length)) defer();
+  });
   function stop() {
     if (!watching) return;
     watching = false;
@@ -163,6 +204,9 @@ export function pageInsets() {
     document.removeEventListener("visibilitychange", defer);
     document.removeEventListener("scrollend", later);
     document.removeEventListener("click", later, true);
+    document.removeEventListener("DOMContentLoaded", defer);
+    shells.disconnect();
+    watchedBody = null;
     clear();
     for (const sheet of [base, fixed]) {
       const idx = document.adoptedStyleSheets.indexOf(sheet);
@@ -190,6 +234,7 @@ export function pageInsets() {
       document.addEventListener("visibilitychange", defer);
       document.addEventListener("scrollend", later);
       document.addEventListener("click", later, true);
+      document.addEventListener("DOMContentLoaded", defer);
     }
     for (const sheet of [base, fixed])
       if (!document.adoptedStyleSheets.includes(sheet))
@@ -205,9 +250,36 @@ export function pageInsets() {
         max-width:100%!important;
         box-sizing:border-box!important
       }
+      ${youtube ? watchLayout(left + right) : ""}
     }`);
     defer();
     later();
   }
   return { set, stop };
+}
+
+// The desktop watch page chooses columns from the window width even when
+// a pinned application has already used some of that space. Let the site's
+// own flex layout wrap related videos and keep its controls reachable.
+function watchLayout(inset: number) {
+  const watch = "html:root:not(:fullscreen) ytd-app ytd-watch-flexy";
+  return `@media (max-width:${1010 + inset}px) {
+    ${watch} #columns {min-width:0!important;flex-wrap:wrap!important}
+    ${watch} #columns > #primary {min-width:min(480px, 100% - 32px)!important}
+    ${watch} #primary #player-container-outer {min-width:0!important;max-width:100%!important}
+    ${watch} #columns > #secondary {
+      min-width:min(320px, 100% - 32px)!important;max-width:100%!important;
+      box-sizing:border-box!important
+    }
+  }
+  @media (max-width:${510 + inset}px) {
+    ${watch} #above-the-fold #top-row {flex-wrap:wrap!important}
+    ${watch} #above-the-fold :is(#owner,#actions,#description,#bottom-row),
+    ${watch} yt-lockup-view-model {min-width:0!important;max-width:100%!important}
+    ${watch} #above-the-fold :is(#owner,#actions),
+    ${watch} #related,
+    html:root:not(:fullscreen) ytd-app ytd-masthead > #container {
+      overflow-x:auto!important;scrollbar-width:thin
+    }
+  }`;
 }

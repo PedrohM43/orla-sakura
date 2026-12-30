@@ -1,5 +1,7 @@
 import { settings } from "./settings";
 import { topSite } from "./frame";
+import { belongsHere, contentScope, isPrivate } from "./context";
+import { profileOrPrivate, sessionStore } from "./session";
 
 const instagram = "https://www.instagram.com";
 const facebook = "https://www.facebook.com";
@@ -9,10 +11,12 @@ const handoff = /^https:\/\/www\.facebook\.com\/oidc\/?(?:[?#]|$)/;
 const provider =
   /^https:\/\/www\.facebook\.com\/(?:oidc|login(?:\.php)?|dialog\/oauth|checkpoint|two_step_verification)(?:[/?#]|$)/;
 const duration = 5 * 60_000;
-const alarm = "orla-instagram-expire";
+const alarm = isPrivate
+  ? "orla-instagram-expire-private"
+  : "orla-instagram-expire";
 const pending = "instagramLoginCleanup";
 const key = "instagramLogin";
-const scope = "regular" as const;
+const scope = contentScope;
 type Lease = { tabId: number; until: number };
 
 // Only tabs with their own click and handoff join the current time window.
@@ -20,7 +24,8 @@ type Lease = { tabId: number; until: number };
 // Do not keep navigation URLs, login parameters, or cookie data.
 export function trackInstagramLogin() {
   const rules = chrome.contentSettings.cookies;
-  const { session, local } = chrome.storage;
+  const session = sessionStore(),
+    local = profileOrPrivate();
   const intents = new Map<number, number>();
   const leases = new Map<number, number>();
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -71,7 +76,15 @@ export function trackInstagramLogin() {
   }
   async function restore() {
     const { [pending]: cleanup } = await local.get(pending);
-    if (!cleanup) return;
+    if (!cleanup) {
+      // The previous private worker could have been destroyed mid-login.
+      // Never let an old exception outlive its isolated session state.
+      if (isPrivate && !leases.size) {
+        await rules.clear({ scope });
+        await chrome.alarms.clear(alarm);
+      }
+      return;
+    }
     const saved = (await session.get(key))[key] as Lease[] | undefined;
     const now = Date.now();
     leases.clear();
@@ -88,7 +101,7 @@ export function trackInstagramLogin() {
       try {
         const tab = await chrome.tabs.get(current.tabId);
         const returning = tab.url?.startsWith(instagram + "/");
-        if (!tab.incognito && (returning || provider.test(tab.url || "")))
+        if (belongsHere(tab) && (returning || provider.test(tab.url || "")))
           leases.set(
             current.tabId,
             returning ? Math.min(current.until, now + 6000) : current.until,
@@ -102,6 +115,8 @@ export function trackInstagramLogin() {
   async function start(tabId: number) {
     if ((await settings()).mode !== "standard" || leases.has(tabId)) return;
     if (!leases.size && (await local.get(pending))[pending]) await revoke();
+    // In split mode the current context already owns the target profile.
+    // Requesting another profile explicitly is denied by Chromium.
     const policy = await chrome.privacy.websites.thirdPartyCookiesAllowed.get(
       {},
     );
@@ -158,7 +173,8 @@ export function trackInstagramLogin() {
     if (
       m?.cmd === "instagram-login-intent" &&
       topSite(sender) &&
-      sender.tab?.incognito === false &&
+      sender.tab &&
+      belongsHere(sender.tab) &&
       sender.tab.active &&
       sender.documentLifecycle === "active" &&
       loginPage.test(sender.url!)

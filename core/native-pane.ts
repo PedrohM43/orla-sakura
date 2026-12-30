@@ -1,6 +1,10 @@
 import type { AppLink } from "./apps";
+import { isPrivate, belongsHere } from "./context";
+import { profileOrPrivate } from "./session";
 import type { BrowserControl, PageStatus } from "./pane-api";
 import type { Box } from "./pane-layout";
+import type { MenuCommand, MenuPlan } from "./window-menu";
+declare const __ORLA_PANEL_NAME__: string;
 
 type Link = {
   port: chrome.runtime.Port;
@@ -12,17 +16,26 @@ type Link = {
   geometry?: string;
   seen: Set<string>;
   reports: Map<string, PageStatus>;
+  windowMenu?: boolean;
+  plan?: MenuPlan;
+  menuRevision?: number;
+  shown?: boolean;
+  menuFailed?: boolean;
 };
 const links = new Map<number, Link>();
+const unavailable = new Set<number>();
 const failure = new Map<number, string>();
 let refresh = (owner: number) => {};
 let closed = (owner: number) => {};
+let invoke = (owner: number, command: MenuCommand) => {};
 export function onPanelEvent(
   changed: (id: number) => void,
   dismiss: (id: number) => void,
+  command: (id: number, action: MenuCommand) => void,
 ) {
   refresh = changed;
   closed = dismiss;
+  invoke = command;
 }
 export function viewInfo(owner: number, id?: string) {
   const link = links.get(owner);
@@ -34,14 +47,14 @@ export function viewInfo(owner: number, id?: string) {
 }
 async function profile() {
   return navigator.locks.request("orla-view-profile", async () => {
-    const { viewProfile } = await chrome.storage.local.get("viewProfile");
+    const { viewProfile } = await profileOrPrivate().get("viewProfile");
     if (
       typeof viewProfile === "string" &&
       /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(viewProfile)
     )
       return viewProfile;
     const key = crypto.randomUUID();
-    await chrome.storage.local.set({ viewProfile: key });
+    await profileOrPrivate().set({ viewProfile: key });
     return key;
   });
 }
@@ -51,19 +64,29 @@ function fail(owner: number, reason: string) {
   transport?.finish(false);
   transport?.response?.finish(false);
   transport?.port.disconnect();
-  failure.set(owner, reason);
+  if (transport?.id) failure.set(owner, reason);
+  else unavailable.add(owner);
   refresh(owner);
 }
-async function start(owner: number) {
+async function start(owner: number, passive = false) {
   if ((await chrome.runtime.getPlatformInfo()).os !== "win") {
-    fail(owner, "platform");
+    unavailable.add(owner);
+    if (!passive) {
+      failure.set(owner, "platform");
+      refresh(owner);
+    }
     return;
   }
+  // Bind only to the focused Orla window. The host's lightweight menu is
+  // independent from WebView2, which starts only for a requested app.
+  const window = await chrome.windows.get(owner);
+  if (!window.focused || !belongsHere(window)) return;
   const key = await profile();
-  // The host is loaded only after a click. In MV3 a background worker
-  // has no HWND. Bind the first message to the focused Orla window.
-  if (!(await chrome.windows.get(owner)).focused) return;
-  const port = chrome.runtime.connectNative("org.orla.painel");
+  const port = chrome.runtime.connectNative(
+    typeof __ORLA_PANEL_NAME__ === "string"
+      ? __ORLA_PANEL_NAME__
+      : "org.orla.painel",
+  );
   let finish!: (ok: boolean) => void;
   const capable = new Promise<boolean>((resolve) => {
     finish = resolve;
@@ -90,7 +113,35 @@ async function start(owner: number) {
     if (links.get(owner) !== link) return;
     if (msg.type === "ready") {
       clearTimeout(timeout);
+      if (isPrivate && msg.inPrivate !== true) {
+        fail(owner, "private");
+        return;
+      }
       link.finish(msg.sessionControl === 1);
+      link.windowMenu = msg.windowMenu === 1;
+      if (link.windowMenu) refresh(owner);
+      return;
+    }
+    if (
+      msg.type === "menuShown" &&
+      msg.revision === link.menuRevision &&
+      link.plan
+    ) {
+      const changed = link.shown !== msg.ok;
+      link.shown = msg.ok === true;
+      if (!link.shown) link.menuFailed = true;
+      if (changed) refresh(owner);
+      return;
+    }
+    if (
+      msg.type === "menuAction" &&
+      link.shown &&
+      link.plan &&
+      link.menuRevision === msg.revision &&
+      Number.isInteger(msg.index)
+    ) {
+      const action = link.plan.actions[msg.index];
+      if (action) invoke(owner, msg.edit === true ? { type: "apps" } : action);
       return;
     }
     if (link.response && link.response.type === msg.type) {
@@ -126,8 +177,62 @@ async function start(owner: number) {
       refresh(owner);
     }
   });
-  port.postMessage({ op: "init", profile: key });
+  port.postMessage({
+    op: "init",
+    profile: key,
+    ...(isPrivate ? { inPrivate: true } : {}),
+  });
+  if (isPrivate && !(await capable)) return;
   return link;
+}
+
+export function hasWindowMenu(owner: number) {
+  return !!links.get(owner)?.shown;
+}
+export function menuWidth(owner: number) {
+  const link = links.get(owner);
+  if (link?.shown) return link.plan?.width;
+}
+export function hideWindowMenu(owner: number) {
+  const link = links.get(owner);
+  if (!link?.plan) return;
+  link.plan = undefined;
+  link.shown = false;
+  try {
+    link.port.postMessage({ op: "hideMenu" });
+  } catch {
+    fail(owner, "missing");
+  }
+}
+export async function placeWindowMenu(
+  owner: number,
+  plan: MenuPlan | undefined,
+) {
+  if (!plan) {
+    hideWindowMenu(owner);
+    return;
+  }
+  if (unavailable.has(owner) || failure.has(owner)) return;
+  try {
+    const link = links.get(owner) ?? (await start(owner, true));
+    if (!link?.windowMenu || link.menuFailed) return;
+    if (JSON.stringify(plan) !== JSON.stringify(link.plan)) {
+      link.plan = plan;
+      link.menuRevision = (link.menuRevision || 0) + 1;
+      const { box, buttons, base, accent } = plan;
+      link.port.postMessage({
+        op: "menu",
+        revision: link.menuRevision,
+        box,
+        buttons,
+        base,
+        accent,
+      });
+    }
+    return link.shown ? plan.width : undefined;
+  } catch {
+    fail(owner, "missing");
+  }
 }
 
 export async function placeView(
@@ -140,6 +245,8 @@ export async function placeView(
   try {
     const link = links.get(owner) ?? (await start(owner));
     if (!link) return;
+    if (isPrivate && (!(await link.capable) || links.get(owner) !== link))
+      return;
     const geometry = JSON.stringify(box);
     if (link.id !== app.id) {
       link.port.postMessage({ op: "show", id: app.id, url: app.url, box });
@@ -151,6 +258,7 @@ export async function placeView(
     link.tab = tab;
     link.geometry = geometry;
   } catch {
+    failure.set(owner, "missing");
     fail(owner, "missing");
   }
 }
@@ -167,6 +275,7 @@ export function hideView(owner: number, tab?: number) {
   }
 }
 export function retryView(owner: number) {
+  unavailable.delete(owner);
   failure.delete(owner);
 }
 export function navigateView(owner: number, id: string, op: BrowserControl) {
@@ -195,6 +304,7 @@ export function pruneViews(owner: number, ids: Set<string>) {
     }
 }
 export function stopViews(owner: number) {
+  unavailable.delete(owner);
   failure.delete(owner);
   const link = links.get(owner);
   links.delete(owner);

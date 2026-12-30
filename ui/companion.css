@@ -1,0 +1,846 @@
+/* The mascot lives inside the current home canvas. Reserve no space on
+   websites or in the panel. Only actual controls intercept pointer events. */
+.friend-anchor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: white;
+  z-index: 2;
+  --friend-accent: color-mix(in srgb, var(--orla-glow) 47%, #fff);
+  --friend-glass: color-mix(in srgb, var(--orla-menu) 88%, transparent);
+}
+.friend-anchor button,
+.friend-chat,
+.friend-enable {
+  pointer-events: auto;
+}
+#orla-friend-slot:empty {
+  display: none;
+}
+#orla-friend-slot {
+  width: 39px;
+  height: 39px;
+}
+.friend-scene {
+  position: absolute;
+  translate: -50% 0;
+  isolation: isolate;
+}
+.friend-scene:not([data-mini="true"])::before {
+  position: absolute;
+  content: "";
+  left: 10%;
+  right: 6%;
+  bottom: 3.4%;
+  height: 4%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    #1a0a32c9 6%,
+    #28113799 42%,
+    transparent 72%
+  );
+  filter: blur(2px);
+}
+.friend-face {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 32%;
+  outline-offset: 1px;
+}
+.friend-face img,
+.friend-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  object-fit: contain;
+  object-position: 50% 100%;
+  user-select: none;
+  filter: drop-shadow(0 4px 7px #1e092854);
+}
+.friend-face[data-round="true"],
+.friend-preview img[data-round="true"] {
+  background: linear-gradient(140deg, #f3c7ff, #8653d7 50%, #fdada6);
+  border-radius: 50%;
+  padding: 2px;
+  box-shadow: 0 4px 14px #10091a45;
+}
+.friend-face[data-round="true"] img,
+.friend-preview img[data-round="true"] {
+  object-fit: cover;
+  object-position: center;
+  border-radius: 50%;
+  background-color: var(--orla-layer);
+}
+.friend-face:hover img {
+  filter: drop-shadow(0 0 11px #f2bdff8c);
+}
+.friend-scene[data-motion="true"] .friend-face img {
+  transition:
+    translate 0.22s ease-out,
+    filter 0.24s ease;
+}
+.friend-scene[data-motion="true"] .friend-face:is(:hover, :focus-visible) img {
+  translate: 0 -3px;
+}
+.friend-scene[data-motion="true"] .friend-face:active img {
+  translate: 0 1px;
+}
+.friend-speech {
+  --edge: #e3a7f4;
+  position: absolute;
+  right: calc(100% + 19px);
+  top: 51%;
+  translate: 0 -50%;
+  width: var(--speech);
+  border-radius: clamp(15px, 1.75cqw, 24px);
+  border: 1.5px solid var(--edge);
+  box-shadow:
+    0 9px 28px #20073142,
+    inset 0 1px #fff2;
+  background:
+    linear-gradient(110deg, #55285795, #291432 94%), var(--friend-glass);
+  backdrop-filter: blur(15px);
+  transition: opacity 0.16s ease-out;
+}
+.friend-scene[data-walking] .friend-speech {
+  opacity: 0;
+  visibility: hidden;
+}
+.friend-tail {
+  position: absolute;
+  width: 25px;
+  height: 28px;
+  bottom: 12px;
+  left: calc(100% - 3.3px);
+  fill: #291432;
+  stroke: var(--edge);
+  stroke-width: 1.45;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.friend-scene[data-direction="left"] .friend-speech {
+  right: auto;
+  left: calc(100% + 19px);
+  background:
+    linear-gradient(250deg, #55285795, #291432 94%), var(--friend-glass);
+}
+.friend-scene[data-direction="left"] .friend-tail {
+  left: auto;
+  right: calc(100% - 3.3px);
+  scale: -1 1;
+}
+.friend-hello {
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: clamp(11px, 1vw, 16px) clamp(14px, 1.55cqw, 22px);
+  overflow: hidden;
+  text-align: left;
+  border-radius: inherit;
+}
+.friend-hello:hover {
+  background: #ffffff0b;
+}
+.friend-hello span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #ebb0ff;
+  padding-right: 23px;
+  font-size: clamp(13px, 1.26cqw, 18px);
+}
+.friend-hello :is(strong, b) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friend-hello strong {
+  font-weight: 500;
+  font-size: clamp(16px, 1.8cqw, 26px);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.friend-hello .friend-spark {
+  width: 1.1em;
+  height: 1.1em;
+}
+.friend-speech:has(.friend-pause) .friend-hello span {
+  padding-right: 48px;
+}
+.friend-pencil,
+.friend-pause {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #f7dcff;
+}
+.friend-pause {
+  right: 35px;
+}
+.friend-pencil svg,
+.friend-pause svg {
+  width: 15px;
+  height: 15px;
+}
+.friend-pencil:hover,
+.friend-pause:hover,
+.friend-chat-bar button:hover {
+  background: #fff2;
+}
+.friend-scene[data-mini="true"] .friend-pencil {
+  top: auto;
+  bottom: -3px;
+  right: -6px;
+  background: var(--orla-layer);
+  border: 1px solid #dfc0f08c;
+  width: 26px;
+  height: 26px;
+}
+.friend-scene[data-mini="true"] .friend-pencil svg {
+  width: 12px;
+  height: 12px;
+}
+.friend-light,
+.friend-atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.friend-light svg {
+  position: absolute;
+  width: 7.2%;
+  height: auto;
+  left: 5%;
+  bottom: 15%;
+  color: #ffefc7;
+  filter: drop-shadow(0 0 5px #ffc47f);
+}
+.friend-light svg:nth-child(2) {
+  left: -1%;
+  bottom: 11%;
+  width: 5%;
+  animation-delay: -1.6s;
+}
+.friend-light svg:nth-child(3) {
+  left: 87%;
+  bottom: 58%;
+  width: 5%;
+  color: #fff1fc;
+  animation-delay: -0.9s;
+}
+.friend-atmosphere i {
+  position: absolute;
+  left: 2%;
+  top: 8%;
+  height: 5px;
+  width: 5px;
+  background: #ffd482;
+  border-radius: 50%;
+  box-shadow: 0 0 10px 2px #ffe6ab99;
+}
+.friend-atmosphere i:nth-child(2) {
+  left: 76%;
+  top: 7%;
+  animation-delay: -1.3s;
+}
+.friend-atmosphere i:nth-child(3) {
+  left: 88%;
+  top: 21%;
+  animation-delay: -0.45s;
+}
+.friend-atmosphere i:nth-child(4) {
+  left: 13%;
+  top: 1%;
+  animation-delay: -2s;
+}
+.friend-atmosphere i:nth-child(5) {
+  left: 95%;
+  top: 42%;
+  animation-delay: -0.9s;
+}
+.friend-scene[data-effect="night"] .friend-atmosphere i {
+  background: #e9beff;
+  box-shadow: 0 0 10px 3px #d998ff94;
+}
+.friend-scene[data-effect="rain"] .friend-atmosphere i {
+  background: #cbf2ff;
+  height: 13px;
+  width: 2px;
+  rotate: 14deg;
+  box-shadow: 0 0 6px #a2dbff;
+}
+.friend-scene[data-motion="true"] :is(.friend-light svg, .friend-atmosphere i) {
+  animation-name: friend-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-duration: 3.7s;
+  animation-iteration-count: infinite;
+}
+.friend-scene[data-effect="rain"][data-motion="true"] .friend-atmosphere i {
+  animation-name: friend-drip;
+  animation-duration: 1.9s;
+}
+.friend-zzz {
+  position: absolute;
+  top: 4%;
+  left: 74%;
+  font: 700 23px Manrope;
+  color: #fff0ff;
+  text-shadow: 0 0 5px #3a1537;
+  animation: friend-night 3s infinite ease-in-out;
+}
+@keyframes friend-twinkle {
+  0%,
+  100% {
+    opacity: 0.38;
+    scale: 0.8;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.1;
+  }
+}
+@keyframes friend-drip {
+  0% {
+    opacity: 0;
+    translate: 4px -15px;
+  }
+  42% {
+    opacity: 0.9;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    translate: -7px 25px;
+  }
+}
+@keyframes friend-night {
+  0% {
+    opacity: 0;
+    translate: 0 5px;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 9px -16px;
+  }
+}
+.friend-chat,
+.friend-enable {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--friend-glass);
+  color: white;
+  border: 1px solid #ebc9ff56;
+  backdrop-filter: blur(22px);
+  box-shadow: 0 12px 45px #1205276b;
+  border-radius: 22px;
+  overflow: hidden;
+  font-size: 14px;
+}
+.friend-chat-bar,
+.friend-compose,
+.friend-enable {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 14px;
+}
+.friend-chat-bar {
+  border-bottom: 1px solid #ffffff1c;
+}
+.friend-chat-bar > div {
+  min-width: 0;
+  flex: 1;
+}
+.friend-chat-bar b,
+.friend-chat-bar small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.friend-chat-bar small {
+  font-size: 11px;
+  color: #decfec;
+  margin-top: 3px;
+}
+.friend-chat-bar img,
+.friend-chat-bar .mascot-art {
+  width: 39px;
+  height: 39px;
+  object-fit: cover;
+  border-radius: 50%;
+  background: var(--orla-layer);
+}
+.friend-chat-bar button {
+  height: 28px;
+  width: 28px;
+  border-radius: 9px;
+}
+.friend-chat-bar button svg {
+  width: 16px;
+  height: 16px;
+}
+.friend-chat-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  min-height: 0;
+  padding: 12px 16px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.friend-chat-body p {
+  margin: 5px 0;
+  color: #ece0f5;
+  font-size: 13px;
+}
+.friend-message {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  margin: 0 0 10px;
+}
+.friend-message.user {
+  color: white;
+  background: color-mix(in srgb, var(--orla-glow) 49%, #30154e);
+  margin-left: auto;
+  max-width: 90%;
+  width: fit-content;
+  padding: 8px 13px;
+  border-radius: 16px 16px 4px 16px;
+}
+.friend-copy,
+.friend-wait {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--friend-accent);
+  font-size: 12px;
+}
+.friend-copy svg,
+.friend-wait svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.friend-chat .friend-compose {
+  margin: 0 12px 12px;
+  background: #faf0ff0f;
+  border: 1px solid #e9ccff6b;
+  padding: 6px 7px 6px 12px;
+  border-radius: 21px;
+}
+.friend-compose:focus-within {
+  border-color: #e7a6ff;
+}
+.friend-compose textarea {
+  flex: 1;
+  resize: none;
+  padding: 0;
+  background: transparent;
+  min-width: 0;
+  width: 100%;
+  color: #fff;
+  outline: 0;
+  font:
+    14px/1.4 Inter,
+    sans-serif;
+  field-sizing: content;
+  max-height: 85px;
+  border: 0;
+}
+.friend-compose textarea::placeholder {
+  color: #d5c6e1;
+}
+.friend-compose button {
+  width: 33px;
+  height: 33px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--friend-accent);
+  color: #26112f;
+}
+.friend-enable p {
+  line-height: 1.45;
+  margin: 4px 0;
+}
+.friend-enable button {
+  padding: 9px 12px;
+}
+.friend-chat [role="alert"],
+.friend-editor [role="alert"] {
+  color: #ffa8be;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.friend-spinner {
+  animation: friend-spin 1.5s linear infinite;
+}
+@keyframes friend-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .friend-scene *,
+  .friend-spinner {
+    animation: none !important;
+    transition: none !important;
+    translate: none !important;
+  }
+  .friend-scene .friend-speech {
+    translate: 0 -50% !important;
+  }
+}
+.friend-editor {
+  font-size: 13px;
+  container-type: inline-size;
+}
+.friend-editor > .row:first-child {
+  margin: 0 0 10px;
+  padding-top: 0;
+  font-weight: 600;
+}
+.friend-banner {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 16px 14px;
+  min-height: 132px;
+  color: white;
+  background:
+    radial-gradient(ellipse at 18% 100%, #a866b479, transparent 68%),
+    linear-gradient(120deg, #38224b, #1d122c 86%);
+  border-radius: 18px;
+  border: 1px solid #e6beff37;
+}
+.friend-preview {
+  width: 31%;
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: 15px;
+}
+.friend-preview:hover {
+  background: #ffffff10;
+}
+.friend-banner > div {
+  flex: 1;
+  min-width: 0;
+}
+.friend-sample {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  color: #efc1ff;
+  font-size: 18px;
+}
+.friend-sample strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friend-sample svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.friend-import,
+.friend-save {
+  color: #26122f;
+  background: linear-gradient(124deg, #f3d1ff, #d0a5fd);
+  border-radius: 12px;
+  font-weight: 650;
+  gap: 7px;
+  padding: 11px 13px;
+}
+.friend-import:hover,
+.friend-save:hover {
+  filter: brightness(1.07);
+}
+.friend-kind {
+  display: block;
+  color: #ecdaf5;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+.friend-editor button svg {
+  width: 16px;
+  height: 16px;
+}
+.mascot-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.mascot-picker button,
+.friend-photo button:first-child {
+  position: relative;
+  flex-direction: column;
+  margin: 0;
+  padding: 8px 4px;
+  border-radius: 14px;
+  gap: 3px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+}
+.mascot-picker button:hover,
+.friend-photo button:first-child:hover {
+  background: var(--line);
+}
+.mascot-picker button[aria-pressed="true"],
+.friend-photo button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--orla-glow) 66%, var(--ink));
+  background: color-mix(in srgb, var(--orla-glow) 26%, var(--paper));
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--orla-glow) 66%, var(--ink));
+}
+.friend-editor .mascot-picker button .mascot-art {
+  width: min(100%, 72px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.mascot-picker button > svg:last-child:not(.mascot-art) {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 16px;
+  height: 16px;
+  padding: 2px;
+  color: #270935;
+  background: #e7c2ff;
+  border-radius: 50%;
+  stroke-width: 3;
+}
+.friend-photo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.friend-photo button:first-child {
+  flex-direction: row;
+  flex: 1;
+  gap: 8px;
+  padding: 6px 9px;
+}
+.friend-photo img {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+.friend-editor > .row + .friend-pair {
+  margin-top: 14px;
+}
+.friend-editor .friend-small {
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.55;
+  margin: 8px 2px 15px;
+}
+.friend-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.friend-editor label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  font-weight: 600;
+  min-width: 0;
+}
+.friend-editor label input:not(.search input),
+.friend-editor select {
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 11px;
+  line-height: 1.4;
+  font-weight: 450;
+  min-height: 39px;
+}
+.friend-select {
+  position: relative;
+  display: block;
+}
+.friend-select select {
+  appearance: none;
+  padding-right: 34px;
+}
+.friend-select svg {
+  position: absolute;
+  right: 11px;
+  top: 10px;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.friend-local > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.friend-local select {
+  flex: 1;
+}
+.friend-editor h3 {
+  margin: 17px 0 9px;
+  font-size: 14px;
+}
+.friend-segments {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--soft);
+}
+.friend-segments button {
+  flex: 1;
+  padding: 9px 6px;
+  border-radius: 10px;
+  font-size: 12px;
+  min-width: fit-content;
+}
+.friend-segments button:hover {
+  background: var(--line);
+}
+.friend-segments button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--orla-glow) 42%, var(--paper));
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--orla-glow) 65%, var(--ink));
+}
+.friend-editor .friend-range {
+  flex-direction: row;
+  gap: 12px;
+  align-items: center;
+  margin: 11px 4px 0;
+  font-weight: 500;
+}
+.friend-editor .friend-range input[type="range"]:not(.search input) {
+  padding: 0;
+  width: 100%;
+  height: 30px;
+  min-height: 27px;
+  flex: 1;
+}
+.friend-range output {
+  min-width: 39px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.friend-editor .row {
+  width: 100%;
+  min-height: 43px;
+}
+.friend-editor details {
+  margin: 0 3px 7px;
+}
+.friend-editor summary {
+  cursor: pointer;
+  padding: 14px 1px;
+  color: var(--ink);
+  font-weight: 560;
+}
+.friend-expression,
+.friend-expression > button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+}
+.friend-expression {
+  border-top: 1px solid var(--line);
+}
+.friend-expression > button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+}
+.friend-expression > button:first-child svg:last-child {
+  margin-left: auto;
+}
+.friend-expression img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.friend-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 6px 0 -15px;
+  position: sticky;
+  bottom: -28px;
+  z-index: 1;
+  background: var(--paper);
+  padding: 13px 0 16px;
+  border-top: 1px solid var(--line);
+}
+.friend-actions [role="alert"] {
+  flex: 1 0 100%;
+  margin: 0;
+}
+.friend-actions button:first-of-type {
+  color: var(--dim);
+  padding: 8px 0;
+  font-weight: 500;
+}
+.friend-actions .friend-save {
+  padding-inline: 21px;
+}
+@container (max-width:335px) {
+  .friend-banner {
+    padding: 12px 9px;
+    gap: 10px;
+  }
+  .friend-segments {
+    flex-wrap: wrap;
+  }
+  .friend-segments[aria-label="Visual do mascote"] button {
+    flex-basis: 45%;
+  }
+  .friend-import {
+    padding: 10px;
+    font-size: 12px;
+  }
+  .friend-actions .friend-save {
+    padding-inline: 11px;
+  }
+}
+@container (max-width:260px) {
+  .mascot-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .friend-pair {
+    grid-template-columns: 1fr;
+  }
+  .friend-banner {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .friend-sample {
+    justify-content: center;
+  }
+}

@@ -16,8 +16,10 @@
     "@fontsource-variable/inter": "6.0.0",
     "@fontsource-variable/manrope": "6.0.0",
     "@mozilla/readability": "0.6.0",
+    "googlevideo": "5.2.0",
     "hash-wasm": "4.13.0",
     "lucide-react": "1.96.0",
+    "mediabunny": "1.66.8",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

@@ -1,4 +1,5 @@
 import { pageInsets } from "./site-insets";
+import { menuBase } from "./atmosphere";
 import { arrange, floatingMovie, measure, headerHeight } from "./pane-layout";
 import { createPlayer } from "./player-view";
 import { chooseVideo, commandPlayer } from "./player-api";
@@ -22,7 +23,6 @@ const scope = globalThis as typeof globalThis & {
 // inspect the closed shadow root, supply links, or synthesize button clicks.
 if (
   window === top &&
-  !chrome.extension.inIncognitoContext &&
   document instanceof HTMLDocument
 ) {
   if (scope.__orlaSiteRail?.alive()) scope.__orlaSiteRail.refresh();
@@ -326,6 +326,10 @@ function install() {
       s.side,
       s.openSide,
       s.showRail,
+      s.menuWidth,
+      s.tone,
+      s.autoTone,
+      s.black,
       s.showPanel,
       s.drawer,
       s.hidden,
@@ -346,7 +350,7 @@ function install() {
     const previous = shadow!.activeElement?.getAttribute("aria-label");
     const scroll = shadow!.querySelector(".items")?.scrollTop || 0;
     if (s.current?.id !== readyApp) readyApp = undefined;
-    if (!s.showRail) {
+    if (!s.showRail || s.menuWidth) {
       shadow!.querySelector("nav")?.remove();
       reserve();
       void showSurface();
@@ -354,6 +358,11 @@ function install() {
     }
     const right = s.side === "right";
     const bar = el("nav", (s.hidden ? "handle " : "rail ") + s.side);
+    bar.style.backgroundColor = menuBase(
+      s.tone || "sakura",
+      !!s.autoTone,
+      s.black,
+    );
     bar.setAttribute("aria-label", "Barra do Orla");
     function button(
       title: string,
@@ -442,6 +451,15 @@ function install() {
           { type: "move", side: right ? "left" : "right" },
         ),
         button(
+          "Bloqueador de anúncios",
+          "shield",
+          { type: "shield" },
+          s.drawer === "shield",
+        ),
+        button("Extensões e Chrome Web Store", "extensions", {
+          type: "extensions",
+        }),
+        button(
           "Histórico",
           "history",
           { type: "history" },
@@ -498,8 +516,9 @@ function install() {
   }
 
   async function refresh() {
-    if (document.hidden || document.readyState === "loading") return;
+    if (document.hidden || !document.documentElement) return;
     if (document.fullscreenElement) {
+      void requestPane({ type: "state" }).catch(() => {});
       conceal();
       detach();
       return;
@@ -572,8 +591,25 @@ function install() {
     detach();
   });
   window.addEventListener("pageshow", update);
-  window.addEventListener("resize", reserve);
+  let resizing = 0;
+  window.addEventListener("resize", () => {
+    reserve();
+    if (!state?.menuWidth) return;
+    cancelAnimationFrame(resizing);
+    resizing = requestAnimationFrame(update);
+  });
+  // Reserve the edge as soon as the document exists. A remote blocking
+  // script or a delayed body should never hold the menu behind DOM ready.
+  if (document.documentElement) update();
+  else {
+    const observer = new MutationObserver(() => {
+      if (document.documentElement) {
+        observer.disconnect();
+        update();
+      }
+    });
+    observer.observe(document, { childList: true });
+  }
   if (document.readyState === "loading")
     document.addEventListener("DOMContentLoaded", update, { once: true });
-  else update();
 }

@@ -1,0 +1,467 @@
+.orla-shield {
+  --sh-fg: #fcf7ff;
+  --sh-sub: #cabfd7;
+  --sh-line: #ddc0ff24;
+  --sh-accent: #e2baff;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  color: var(--sh-fg);
+  font:
+    500 13px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  min-width: 0;
+  text-align: left;
+  margin: 2px 0 14px;
+  container-type: inline-size;
+}
+.orla-shield * {
+  min-width: 0;
+}
+.orla-shield button,
+.orla-shield summary {
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+}
+.orla-shield small,
+.orla-shield p {
+  font-size: 11.5px;
+  line-height: 1.5;
+  font-weight: 450;
+  color: var(--sh-sub);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.orla-shield p[role="alert"] {
+  color: #ffbbcf;
+}
+.orla-shield p[role="status"] {
+  color: #d8c2ff;
+}
+.shield-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 16px 17px 11px;
+  background:
+    radial-gradient(ellipse at 87% 0%, #8857b55c, transparent 64%),
+    linear-gradient(145deg, #382249, #241730 72%);
+  border: 1px solid #c595ff4a;
+  box-shadow: inset 0 1px 0 #ffecff0b;
+}
+.shield-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  top: -90px;
+  right: -155px;
+  width: 352px;
+  height: 217px;
+  transform: rotate(-32deg);
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    ellipse,
+    transparent 0 10px,
+    #e3baff11 10px 11px
+  );
+  mask-image: linear-gradient(transparent, #000);
+}
+.shield-hero.shield-paused {
+  background: linear-gradient(135deg, #2b2333, #231e2d);
+  border-color: #ae99c43d;
+}
+.shield-status,
+.shield-tools,
+.shield-numbers,
+.shield-group > summary,
+.shield-stats > summary,
+.shield-stats > div,
+.filter-toggle,
+.shield-fixed,
+.shield-rule,
+.filter-edit > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.shield-status strong {
+  font:
+    720 18px/1.35 Manrope,
+    Inter,
+    sans-serif;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: -0.45px;
+  margin-top: 3px;
+}
+.shield-status small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #acedd8;
+  font-weight: 570;
+}
+.shield-status small svg,
+.shield-group > summary > svg:last-child,
+.shield-stats svg {
+  width: 15px;
+  height: 15px;
+}
+.shield-status > button {
+  border: 1px solid #edd2ff8f;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  justify-content: center;
+  border-radius: 50%;
+  color: #36154d;
+  background: #e7c9ff;
+  box-shadow:
+    0 0 0 5px #cb8eff13,
+    0 0 17px #d7a4ff36;
+}
+.shield-status > button svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 2.4;
+}
+.shield-paused .shield-status small {
+  color: #e6c7f3;
+}
+.shield-paused .shield-status > button {
+  color: #ecdeff;
+  background: #dfc2ff16;
+  box-shadow: none;
+}
+.shield-status > button:hover:not(:disabled) {
+  transform: scale(1.04);
+  filter: brightness(1.1);
+}
+.shield-numbers {
+  margin: 19px 0 13px;
+  gap: 0;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.shield-numbers > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.shield-numbers > div + div {
+  padding-left: 17px;
+  border-left: 1px solid var(--sh-line);
+}
+.shield-numbers b {
+  font:
+    700 clamp(20px, 8.6cqw, 29px)/1.23 Manrope,
+    Inter,
+    sans-serif;
+  letter-spacing: -0.6px;
+  overflow-wrap: anywhere;
+}
+.shield-numbers span {
+  color: #dbc9e9;
+  font-size: 11.5px;
+}
+.orla-shield .shield-group,
+.orla-shield .shield-stats {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.orla-shield summary {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 550;
+}
+.orla-shield summary::-webkit-details-marker {
+  display: none;
+}
+.orla-shield summary svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  stroke-width: 1.9;
+  color: var(--sh-accent);
+}
+.orla-shield summary svg:last-child {
+  margin-left: 0;
+  color: #c7b1d9;
+}
+.orla-shield details[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.orla-shield .shield-stats > summary {
+  padding: 10px 0 1px;
+  font-size: 11.5px;
+  color: #e4c9f9;
+  border-top: 1px solid var(--sh-line);
+}
+.shield-stats > div {
+  font-size: 12px;
+  margin: 7px 0;
+}
+.shield-stats > div b {
+  font-variant-numeric: tabular-nums;
+}
+.shield-tools > button,
+.filter-edit button {
+  justify-content: center;
+  min-height: 39px;
+  padding: 0 12px;
+  border: 1px solid var(--sh-line);
+  border-radius: 10px;
+  gap: 7px;
+  background: #ffdfff08;
+  font-weight: 600;
+}
+.shield-tools > button:last-child {
+  width: 41px;
+  flex: none;
+  color: var(--sh-accent);
+}
+.shield-tools > button:first-child {
+  flex: 1;
+}
+.orla-shield .filter-accent {
+  background: #dbb1ff;
+  color: #281335;
+  font-weight: 650;
+}
+.orla-shield button.filter-accent:hover:not(:disabled) {
+  background: #ebcfff;
+}
+.orla-shield .shield-choices,
+.orla-shield > .shield-group {
+  padding: 0 13px;
+  background: #1c1427;
+  border: 1px solid var(--sh-line);
+  border-radius: 15px;
+}
+.shield-choices > * + * {
+  border-top: 1px solid var(--sh-line) !important;
+}
+.orla-shield .filter-toggle,
+.orla-shield .shield-fixed {
+  padding: 13px 0;
+  gap: 8px;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.35;
+  align-items: center;
+  border-radius: 0;
+}
+.filter-toggle span,
+.shield-fixed span {
+  flex: 1;
+}
+.filter-toggle small,
+.shield-fixed small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+}
+.filter-toggle .switch {
+  flex: none;
+}
+.orla-shield .filter-toggle .switch.on {
+  background: #c494ee;
+}
+.shield-group > summary {
+  justify-content: flex-start;
+  min-height: 48px;
+  padding: 9px 0;
+}
+.shield-group > summary small {
+  border-radius: 6px;
+  margin-left: auto;
+  padding: 1px 7px;
+  background: #e3c1ff14;
+  color: var(--sh-accent);
+  font-weight: 650;
+}
+.shield-sources {
+  padding: 0 0 12px;
+}
+.shield-sources .shield-fixed,
+.shield-sources .filter-toggle {
+  border-top: 1px solid var(--sh-line);
+  padding: 10px 0;
+  font-size: 12px;
+}
+.shield-fixed svg {
+  color: #aedecf;
+  width: 16px;
+  height: 16px;
+  margin-right: 7px;
+}
+.orla-shield summary:hover,
+.orla-shield .filter-toggle:hover,
+.orla-shield .shield-rule:hover {
+  color: var(--sh-accent);
+}
+.shield-rule {
+  width: 100%;
+  color: #decfee;
+  padding: 8px 0 11px;
+  overflow-wrap: anywhere;
+}
+.shield-rule code,
+.orla-shield textarea {
+  font:
+    12px/1.6 Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.filter-edit {
+  padding: 0 0 12px;
+}
+.orla-shield textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 104px;
+  margin: 9px 0;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid #735881;
+  color: #faf5ff;
+  background: #100c17;
+  display: block;
+}
+.orla-shield textarea::placeholder {
+  color: #b5a4c2;
+}
+.filter-edit > div {
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+}
+.filter-edit button {
+  font-size: 12px !important;
+  min-height: 34px;
+  padding: 0 10px;
+}
+.orla-shield .origin-tools {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--sh-line);
+  background: linear-gradient(130deg, #281c37, #191222);
+  border-radius: 15px;
+  padding: 14px;
+}
+.origin-heading,
+.origin-private,
+.orla-shield .origin-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.origin-heading {
+  justify-content: space-between;
+}
+.origin-heading strong {
+  font-size: 15px;
+  letter-spacing: -0.3px;
+}
+.origin-heading small {
+  display: block;
+}
+.origin-heading > span {
+  color: #a0f0d4;
+  background: #46ce9b14;
+  border: 1px solid #46ce9b35;
+  border-radius: 16px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  flex: none;
+}
+.origin-heading > span.paused {
+  color: var(--sh-sub);
+  border-color: var(--sh-line);
+  background: transparent;
+}
+.origin-actions {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 6px;
+}
+.orla-shield .origin-actions button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--sh-line);
+  border-radius: 9px;
+  font-size: 12px;
+  padding: 8px 9px;
+  min-height: 35px;
+  line-height: 1.3;
+  background: #e6c7ff08;
+}
+.origin-actions svg,
+.origin-private svg,
+.origin-permissions svg {
+  color: var(--sh-accent);
+  flex: none;
+}
+.orla-shield .origin-actions button:hover {
+  background: #cd9cff1c;
+  border-color: #cd9cff66;
+}
+.orla-shield .origin-link {
+  color: var(--sh-accent);
+  font-size: 12px;
+  padding: 2px 0;
+}
+.orla-shield .origin-link:hover {
+  color: var(--sh-fg);
+}
+.orla-shield .origin-permissions p {
+  margin: 6px 0;
+}
+@container (max-width:270px) {
+  .origin-actions {
+    grid-template-columns: 1fr;
+  }
+}
+@container (max-width:260px) {
+  .shield-hero {
+    padding: 12px;
+  }
+  .shield-status strong {
+    font-size: 16px;
+  }
+  .orla-shield .filter-toggle,
+  .orla-shield summary,
+  .shield-tools > button {
+    font-size: 12px;
+  }
+  .shield-numbers > div + div {
+    padding-left: 9px;
+  }
+  .shield-status > button {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orla-shield button {
+    transition: none;
+  }
+}

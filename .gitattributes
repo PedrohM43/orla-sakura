@@ -5,6 +5,7 @@
 *.png binary
 *.ico binary
 *.gz binary
+/extensions/ublock/*.zip binary linguist-vendored
 
 # Separate supporting files from the code in the GitHub language overview.
 /.github/** linguist-documentation

@@ -1,3 +1,5 @@
+import { sessionStore } from "./session";
+import { belongsHere } from "./context";
 import { trustedUI } from "./frame";
 
 type Tab = chrome.tabs.Tab;
@@ -31,7 +33,7 @@ export const compatible = (anchor: Tab, tab: Tab) =>
 // more than one pair per window. Never persist URLs, page titles or history.
 async function fixedTabs(windowId: number): Promise<Record<string, number>> {
   const name = key(windowId);
-  return ((await chrome.storage.session.get(name))[name] ?? {}) as Record<
+  return ((await sessionStore().get(name))[name] ?? {}) as Record<
     string,
     number
   >;
@@ -49,8 +51,8 @@ async function remember(windowId: number, pair?: Division) {
       next[id] = tab.id;
   }
   if (Object.keys(next).length)
-    await chrome.storage.session.set({ [key(windowId)]: next });
-  else await chrome.storage.session.remove(key(windowId));
+    await sessionStore().set({ [key(windowId)]: next });
+  else await sessionStore().remove(key(windowId));
 }
 
 export async function division(tabs: Tab[]): Promise<Division | undefined> {
@@ -192,7 +194,7 @@ async function combine(
 async function handle(windowId: number, action: Command) {
   const tabs = await ordered(windowId);
   const active = tabs.find((t) => t.active);
-  if (!active || active.incognito || active.id === undefined)
+  if (!active || !belongsHere(active) || active.id === undefined)
     throw Error(stale);
   if (action.kind === "start") {
     if (active.id !== action.active || inSplit(active)) throw Error(stale);
@@ -238,7 +240,7 @@ async function handle(windowId: number, action: Command) {
 
 export function trackSplits() {
   chrome.windows.onRemoved.addListener((windowId) => {
-    void chrome.storage.session.remove(key(windowId));
+    void sessionStore().remove(key(windowId));
   });
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message?.cmd !== "orla-split" || sender.id !== chrome.runtime.id)
@@ -249,7 +251,7 @@ export function trackSplits() {
         !Number.isInteger(windowId) ||
         windowId < 0 ||
         !action ||
-        sender.tab?.incognito ||
+        (sender.tab && !belongsHere(sender.tab)) ||
         (sender.tab && sender.tab.windowId !== windowId) ||
         !(await trustedUI(sender))
       )
@@ -257,7 +259,7 @@ export function trackSplits() {
       if (!chrome.tabs.createSplit || !chrome.tabs.unsplit)
         throw Error("Este navegador não oferece divisão de páginas.");
       const win = await chrome.windows.get(windowId);
-      if (win.incognito || win.type !== "normal") throw Error(stale);
+      if (!belongsHere(win) || win.type !== "normal") throw Error(stale);
       await navigator.locks.request(
         key(windowId),
         { ifAvailable: true },
