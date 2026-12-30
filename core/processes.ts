@@ -20,7 +20,9 @@ type Processes = {
   };
 };
 const api = () => (chrome as unknown as { processes?: Processes }).processes;
-const permission: chrome.permissions.Permissions = { permissions: ["processes"] };
+const permission: chrome.permissions.Permissions = {
+  permissions: ["processes"],
+};
 export async function monitor(on: boolean) {
   if (!on) {
     await change({ monitor: false, ramLimit: 0, processLimit: 0 });
@@ -69,6 +71,74 @@ export function summarize(data: Sample, tabId: number) {
   };
 }
 export type Usage = NonNullable<ReturnType<typeof summarize>>;
+
+export type Measures = { cpu?: number; ram?: number; network?: number };
+export type ProcessRow = Measures & { tabId?: number };
+
+// Count each renderer once. Ignore renderers shared with other windows or
+// profiles, and keep those shared within this window on a separate line.
+// A renderer shared by several tabs is never charged in full to each tab.
+export function windowUsage(sample: Sample, ids: ReadonlySet<number>) {
+  const groups = new Map<number | undefined, Reading[]>();
+  const seen = new Set<number>();
+  for (const proc of Object.values(sample)) {
+    if (proc.type !== "renderer" || !proc.tasks.length || seen.has(proc.id))
+      continue;
+    const owners = new Set(proc.tasks.map((t) => t.tabId));
+    if ([...owners].some((id) => id === undefined || !ids.has(id))) continue;
+    seen.add(proc.id);
+    const key = owners.size === 1 ? proc.tasks[0].tabId : undefined;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(proc);
+  }
+  return [...groups].map(([tabId, procs]): ProcessRow => ({
+    tabId,
+    cpu: sum(procs, "cpu"),
+    ram: sum(procs, "privateMemory"),
+    network: sum(procs, "network"),
+  }));
+}
+export function measureTotal(values: Measures[], key: keyof Measures) {
+  if (!values.length) return;
+  let total = 0;
+  for (const row of values) {
+    const v = row[key];
+    if (v === undefined || !Number.isFinite(v) || v < 0) return;
+    total += v;
+  }
+  return total;
+}
+export type TileRow = Measures & { id: string };
+export function tileUsage(raw: unknown): TileRow[] {
+  if (!Array.isArray(raw)) return [];
+  const groups = new Map<string, Measures[]>();
+  for (const row of raw.slice(0, 256)) {
+    if (
+      typeof row?.id !== "string" ||
+      !/^space-[a-z0-9_-]{1,64}-[0-3]$/i.test(row.id) ||
+      !Number.isSafeInteger(row.ram) ||
+      row.ram < 0
+    )
+      continue;
+    if (!groups.has(row.id)) groups.set(row.id, []);
+    groups.get(row.id)!.push({ ram: row.ram, cpu: row.cpu ?? undefined });
+  }
+  return [...groups].map(([id, rows]) => ({
+    id,
+    ram: measureTotal(rows, "ram"),
+    cpu: measureTotal(rows, "cpu"),
+  }));
+}
+export function observeWindow(
+  ids: () => ReadonlySet<number>,
+  consume: (rows: ProcessRow[]) => void,
+) {
+  const event = api()?.onUpdatedWithMemory;
+  if (!event) return;
+  const listener: Listener = (sample) => consume(windowUsage(sample, ids()));
+  event.addListener(listener);
+  return () => event.removeListener(listener);
+}
 export function overProcessBudget(usage: Usage | undefined, p: Settings) {
   return !!(
     p.monitor &&

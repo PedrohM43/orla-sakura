@@ -59,6 +59,7 @@ try {
           [...links, ignored],
         );
         await loaded();
+        await click("Gerenciar espaços");
         await click("Abas do espaço");
         for (const url of links) await click("Guardar " + url.slice(8));
         const modal = page.locator("dialog.os-modal");
@@ -74,7 +75,7 @@ try {
         await page.waitForSelector('.os-modal [aria-checked="true"]');
         await click("Concluir");
         await click("Gaming");
-        await page.waitForSelector(".os-stage-4");
+        await page.waitForSelector(".os-stage-3 .os-live");
         assert.equal(await count(), 4);
         for (const other of ctx.pages())
           if (other !== page) await other.close();
@@ -94,6 +95,7 @@ try {
       );
       assert.equal(pair.length, 2);
       assert(pair[0] >= 0 && pair[0] === pair[1]);
+      await click("Gerenciar espaços");
       await click("Abas do espaço");
       await click("Retomar abas");
       await page.getByText("As abas já estão abertas nesta janela.").waitFor();

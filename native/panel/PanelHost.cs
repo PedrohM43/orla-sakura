@@ -10,10 +10,56 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
     // They share the same profile, lifecycle and clearing protocol as the app panel.
     readonly PanelHost?[] tiles = new PanelHost?[4];
     Guid profileId;
+    readonly TileMeter meter = new();
+    bool measuring;
+    async Task MeasureTiles() {
+        measuring=true;
+        try {
+            Dictionary<string,CoreWebView2Controller> active=new();
+            foreach(var part in tiles) {
+                if(part?.selected is not { } id || part.stopped ||
+                    !part.pages.TryGetValue(id,out var page) || page.Control is not { } view) continue;
+                active[id]=view;
+            }
+            var rows=await meter.Read(active);
+            if(!stopped && !clearing && !inPrivate) output(new {type="gridUsage",rows});
+        } catch (Exception) {
+            // Older runtimes may lack frame mapping. Monitoring is optional.
+            meter.Clear();
+        } finally { measuring=false; }
+    }
     void CloseTiles() {
+        meter.Clear();
         for (var i=0;i<tiles.Length;i++) {
             tiles[i]?.Dispose();
             tiles[i]=null;
+        }
+    }
+    // The extension only supplies the ids of slots that are still sites.
+    // A change of space is not a request to dispose a live document.
+    void TrimTiles(JsonElement m) {
+        var keep=m.GetProperty("keep");
+        if (keep.GetArrayLength()>48) throw new InvalidDataException();
+        var keys=keep.EnumerateArray().Select(k=>k.GetString()).ToHashSet();
+        foreach(var part in tiles) {
+            if(part==null) continue;
+            foreach(var key in part.pages.Keys.Where(id=>!keys.Contains(id)).ToArray()) part.Forget(key);
+        }
+    }
+    // Lower only the background memory target. Never mute or discard a
+    // playing page, and return the view to normal before presenting it.
+    void Economy(bool active) {
+        foreach(var part in tiles) {
+            if(part==null) continue;
+            foreach(var (id,page) in part.pages) {
+                if(page.Control is not { } view) continue;
+                try {
+                    var web=view.CoreWebView2;
+                    var target=active && id!=part.selected && !web.IsDocumentPlayingAudio
+                        ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal;
+                    if(web.MemoryUsageTargetLevel!=target) web.MemoryUsageTargetLevel=target;
+                } catch { /* Optional on older WebView2 runtimes. */ }
+            }
         }
     }
     void RouteTile(JsonElement m) {
@@ -47,6 +93,7 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         public bool Loading = true;
         public string? Error;
         public string Host = new Uri(home).Authority;
+        public long LastShown;
     }
     readonly Dictionary<string,Page> pages = new();
     readonly System.Windows.Forms.Timer timer = new() { Interval = 360 };
@@ -90,7 +137,7 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         inPrivate=anonymous;
         privateSession=anonymous ? id : null;
 #if ORLA_SPACES
-        const string product = "Orla-Espacos-050";
+        const string product = "Orla-Espacos-060";
 #else
         const string product = "Orla";
 #endif
@@ -112,7 +159,7 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         child.WatchLayout(LayoutViews);
         timer.Tick+=(_,_) => LayoutViews();
         timer.Start();
-        if(!tile) output(new {type="ready", sessionControl=1, windowMenu=1, grid=1, inPrivate});
+        if(!tile) output(new {type="ready", sessionControl=1, windowMenu=1, grid=1, gridCache=1, gridMonitor=1, inPrivate});
     }
 
     public void Receive(JsonElement m) {
@@ -134,6 +181,12 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
             if (child==null || !child.Alive) { Error("window"); return; }
             if (!tile && op=="closeGrid") { CloseTiles(); return; }
             if (!tile && op=="hideGrid") { foreach(var part in tiles) part?.Hide(); return; }
+            if (!tile && op=="trimGrid") { TrimTiles(m); return; }
+            if (!tile && op=="economyGrid") { Economy(m.GetProperty("active").GetBoolean()); return; }
+            if (!tile && op=="measureGrid") {
+                if (!inPrivate && !clearing && !measuring) _=MeasureTiles();
+                return;
+            }
             if (!tile && op=="tile") { RouteTile(m); return; }
             if (op=="hideMenu") { menu?.SuspendMenu(); return; }
             if (op=="menu") {
@@ -182,12 +235,20 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
                         // A small bounded set keeps switching instant. Cookies and
                         // local sessions survive even when an idle view is evicted.
                         if (pages.Count>=(tile?2:8)) {
-                            string retired=pages.Keys.First();
+                            string retired=pages.MinBy(pair=>pair.Value.LastShown).Key;
                             Forget(retired);
                             output(new {type="evicted",id=retired});
                         }
                         pages[id]=page=new Page(url);
                         _=Load(id,page);
+                    }
+                    page.LastShown=Environment.TickCount64;
+                    if(tile && page.Control is { } loaded) {
+                        try {
+                            var web=loaded.CoreWebView2;
+                            if(web.MemoryUsageTargetLevel!=CoreWebView2MemoryUsageTargetLevel.Normal)
+                                web.MemoryUsageTargetLevel=CoreWebView2MemoryUsageTargetLevel.Normal;
+                        } catch { /* optional */ }
                     }
                     Fit();
                     Report(id,page);

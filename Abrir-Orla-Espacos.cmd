@@ -3,7 +3,7 @@ setlocal
 set "ORLA=%~dp0release\Orla"
 set "PAINEL=%ORLA%\painel\Orla.Painel.exe"
 if not exist "%ORLA%\Orla.exe" goto incompleto
-if not exist "%ORLA%\painel\org.orla.painel.espacos.json" goto incompleto
+if not exist "%ORLA%\painel\org.orla.painel.espacos060.json" goto incompleto
 if not exist "%PAINEL%" goto incompleto
 if /i "%~1"=="--remover-registro" goto remover
 start "" /wait "%PAINEL%" --register

@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../native/panel/PanelData.cs" Link="PanelData.cs" />
+    <Compile Include="../../native/panel/TileMeter.cs" Link="TileMeter.cs" />
     <Reference Include="Microsoft.Web.WebView2.Core">
       <HintPath>../../target/panel-win/Microsoft.Web.WebView2.Core.dll</HintPath>
     </Reference>

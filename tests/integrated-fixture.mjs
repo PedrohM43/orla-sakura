@@ -19,7 +19,7 @@ function simulatedPanel() {
     const name = chrome.runtime.getManifest().version_name;
     const expected =
       name === "Orla · Prévia de Espaços"
-        ? "org.orla.painel.espacos"
+        ? "org.orla.painel.espacos060"
         : name === "Orla · Prévia de interface"
           ? "org.orla.painel.previa"
           : "org.orla.painel";

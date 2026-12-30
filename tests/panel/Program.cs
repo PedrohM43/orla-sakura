@@ -89,9 +89,45 @@ internal static class Program {
             Console.WriteLine(JsonSerializer.Serialize(new {host,rendered=false,error="timeout"}));
         } finally { control.Close(); }
     }
+    static async Task CheckMeters(CoreWebView2Environment env,nint parent) {
+        var views=new Dictionary<string,CoreWebView2Controller>();
+        var meter=new TileMeter();
+        try {
+            foreach(var name in new[]{"reading","work","hidden","private"}) {
+                var c=await View(env,parent,name=="private"?Guid.NewGuid():null);
+                views[name]=c;
+                c.IsVisible=true;
+                var web=c.CoreWebView2;
+                web.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
+                web.WebResourceRequested+=(_,e)=>{
+                    var body=new MemoryStream("<!doctype html><title>Teste</title><p>Interface local</p>"u8.ToArray());
+                    e.Response=env.CreateWebResourceResponse(body,200,"OK","Content-Type: text/html");
+                };
+                if(!(await Visit(web,"https://"+name+".test/")).IsSuccess) throw new Exception("local navigation");
+                if(name=="hidden") c.IsVisible=false;
+            }
+            var first=await meter.Read(views);
+            if(first.Any(s=>s.cpu!=null)) throw new Exception("invalid first reading");
+            await Task.Delay(800);
+            var rows=await meter.Read(views);
+            var measured=rows.Select(r=>r.id).ToHashSet();
+            if(!measured.SetEquals(new[]{"reading","work"}) || rows.Any(r=>r.ram<=0 || !r.cpu.HasValue || r.cpu<0)){
+                Console.Error.WriteLine("Medições obtidas: "+String.Join(",",measured));
+                throw new InvalidOperationException("process attribution");
+            }
+            views["reading"].IsVisible=false;
+            await Task.Delay(400);
+            rows=await meter.Read(views);
+            if(!rows.Any() || rows.Any(r=>r.id!="work")) throw new Exception("hidden slot");
+            Console.WriteLine("OK WebView2: CPU e memória em duas páginas locais, sem páginas ocultas ou privadas.");
+        } finally {
+            foreach(var view in views.Values) view.Close();
+        }
+    }
     static async Task Test(nint parent,bool online) {
         var first=await Temporary();
         var second=await Temporary();
+        await CheckMeters(first,parent);
         await Local(first,parent,true,true);
         var session=Guid.NewGuid();
         var keep=await View(first,parent,session);

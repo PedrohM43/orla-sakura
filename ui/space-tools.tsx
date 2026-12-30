@@ -235,8 +235,27 @@ export function SpaceNotes({
     writing.set(key, next);
   }
   return (
-    <div className="os-tile-body os-journal">
-      <h2>{tasks ? "Minhas tarefas" : "Minhas notas"}</h2>
+    <div
+      className={
+        "os-tile-body os-journal" + (tasks ? " os-tasks" : " os-notes")
+      }
+    >
+      {tasks && (
+        <div className="os-date">
+          Hoje ·{" "}
+          {new Date().toLocaleDateString("pt-BR", {
+            day: "numeric",
+            month: "long",
+          })}
+        </div>
+      )}
+      <h2>{tasks ? "Minhas tarefas" : "Minhas anotações"}</h2>
+      {tasks && items.length > 0 && (
+        <small>
+          {items.filter((t) => t.done).length} de {items.length}{" "}
+          {items.length === 1 ? "tarefa concluída" : "tarefas concluídas"}
+        </small>
+      )}
       {tasks ? (
         <>
           <form

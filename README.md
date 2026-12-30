@@ -10,6 +10,7 @@ O Orla Sakura é um navegador experimental para Windows e Linux, baseado no Chro
 
 ## Qual versão estou vendo?
 
+- **[0.6.0 em desenvolvimento para Windows x64](docs/ESPACOS.md)**. Experimente os Espaços inteligentes com até quatro páginas, a grade assimétrica, o arraste de abas e o Orla Control 2.0. A prévia local usa perfil próprio. Os downloads públicos abaixo continuam na 0.5.0.
 - **[0.5.0 para Windows x64](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0)**. Organize uma, duas ou quatro páginas em **Espaços**, acompanhe lives compatíveis da Twitch no player e consulte o **Orla Control**. A lista de sugestões de endereço fica acima da grade do Gaming.
 - **[0.4.2 para Linux](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2)**. Os pacotes Linux continuam disponíveis na edição anterior. A 0.5.0 inclui somente os dois pacotes para Windows.
 

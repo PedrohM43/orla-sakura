@@ -3,15 +3,13 @@ import { belongsHere, isPrivate } from "./context";
 import { trackSplits } from "./split";
 import { trackStore } from "./web-store";
 import { trackPanes, openTool, refreshAmbience } from "./panes";
-import { underPressure } from "./processes";
+import { releaseIdle } from "./resource-control";
 import { openMusePanel, trackPanel } from "./side-panel";
 import {
   change,
-  canSleep,
   changesPolicy,
   matches as matchesHost,
   settings,
-  overBudget,
   type Settings,
 } from "./settings";
 import { refreshRules, timer } from "./permissions";
@@ -441,54 +439,7 @@ chrome.webNavigation.onCommitted.addListener((d) => {
   if (d.frameId === 0) void clearTab(d.tabId);
 });
 async function suspend() {
-  const p = await settings(),
-    now = Date.now();
-  if (!p.sleep) return 0;
-  const all = (await chrome.tabs.query({})).filter(belongsHere);
-  const games = await sessionStore().get([
-    ...new Set(all.map((t) => "orla.game:" + t.windowId)),
-  ]);
-  const live = all.filter((t) => !t.discarded);
-  const candidates = live.filter((t) => canSleep(t, p, now, true));
-  const pressure = candidates.length
-    ? await underPressure(candidates, p)
-    : new Set<number>();
-  let count = 0;
-  for (const tab of live.sort(
-    (a, b) => (a.lastAccessed || 0) - (b.lastAccessed || 0),
-  )) {
-    const aboveTarget =
-      games["orla.game:" + tab.windowId] === true ||
-      (p.maxTabs > 0 && live.length - count > p.maxTabs) ||
-      pressure.has(tab.id || 0);
-    if (!tab.id || !canSleep(tab, p, now, aboveTarget || p.heapLimit > 0))
-      continue;
-    try {
-      const state = await sessionStore().get(null);
-      if (
-        state["player-owner:" + tab.id] !== undefined ||
-        Object.entries(state).some(
-          ([k, v]) => k.startsWith("busy:" + tab.id + ":") && v,
-        )
-      )
-        continue;
-      const info = await chrome.tabs.sendMessage(
-        tab.id,
-        { cmd: "metrics" },
-        { frameId: 0 },
-      );
-      if (!info || info.changed || info.playing) continue;
-      const early = aboveTarget || overBudget(info.heap, p.heapLimit);
-      if (!canSleep(tab, p, now, early)) continue;
-      const fresh = await chrome.tabs.get(tab.id);
-      if (fresh.url !== tab.url || !canSleep(fresh, p, Date.now(), early))
-        continue;
-      if ((await chrome.tabs.discard(tab.id))?.discarded) count++;
-    } catch {
-      /* Closed, changed, protected or unavailable. */
-    }
-  }
-  return count;
+  return (await releaseIdle()).length;
 }
 chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === "orla-sleep") {

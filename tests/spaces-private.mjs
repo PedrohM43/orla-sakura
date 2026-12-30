@@ -23,7 +23,7 @@ const select = async (p, name) => {
   );
 };
 const journal = (p) => p.getByLabel("Minhas notas");
-const newName = "Privado 0.5";
+const newName = "Privado 0.6";
 const marker = "Rascunho da janela privada";
 const ownText = "Notas normais";
 const outside = () =>
@@ -50,15 +50,18 @@ try {
   assert.equal(await journal(secret).inputValue(), "");
   await journal(secret).fill(marker);
   await select(secret, "Gaming");
-  assert.equal(await secret.locator(".os-control .os-meters").count(), 0);
+  if(!(await secret.locator(".os-control").count())) await click(secret,"Abrir Orla Control");
+  assert.equal(await secret.locator(".os-control .oc-readings,.os-control .oc-chart,.oc-consent").count(), 0);
   await secret
-    .getByText("Dados de processos ocultos na janela anônima.")
+    .getByText("Medições ocultas na sessão anônima.")
     .waitFor();
+  await click(secret,"Recolher Orla Control");
+  await click(secret,"Gerenciar espaços");
   await click(secret, "Novo espaço");
   await secret.getByLabel("Nome do espaço").fill(newName);
   await click(secret, "Criar espaço");
   await secret.waitForSelector(
-    '.os-select [aria-pressed="true"]:has-text("Privado 0.5")',
+    '.os-select [aria-pressed="true"]:has-text("Privado 0.6")',
   );
   await select(secret, "Estudos");
   await secret.waitForSelector(".os-journal textarea:enabled");

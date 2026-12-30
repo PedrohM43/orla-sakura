@@ -12,7 +12,6 @@ const find = (label) =>
 const click = (label) => find(label).click();
 const spaces = () => page.locator(".os-select:visible");
 const choose = async (label) => {
-  if (!(await spaces().count())) await click("Mostrar espaços");
   await spaces().getByRole("button", { name: label, exact: true }).click();
   await page.waitForFunction((n) => document.title === n + " · Orla", label);
 };
@@ -29,7 +28,7 @@ try {
   await page.goto(origin + "index.html");
   await page.setViewportSize({ width: 1260, height: 790 });
   await click("Espaços de trabalho");
-  await page.locator(".os-list").waitFor();
+  await page.locator(".os-topbar").waitFor();
   await shot("pessoal");
   await layout(1);
   await choose("Trabalho");
@@ -40,6 +39,9 @@ try {
   await click("Adicionar tarefa");
   await page.getByRole("checkbox").first().click();
   await shot("trabalho");
+  await layout(3);
+  await click("Duas páginas");
+  await page.waitForSelector(".os-stage-2");
   await layout(2);
   const bar = await page.locator(".os-x").boundingBox();
   assert.ok(bar);
@@ -92,12 +94,26 @@ try {
   await shot("estudos");
   await choose("Gaming");
   await shot("gaming");
-  await layout(4);
+  await layout(3);
   assert.equal(await page.locator(".os-play").count(), 3);
+  await page.waitForSelector(
+    '.oc-modes button:first-child[aria-checked="true"]',
+  );
   await page.getByRole("switch", { name: /Modo Gaming/ }).click();
-  await page.waitForSelector('.os-control [aria-checked="true"]');
+  await page.waitForSelector(
+    '.oc-modes button:first-child[aria-checked="false"]',
+  );
   await page.getByRole("switch", { name: /Modo Gaming/ }).click();
+  await page.waitForSelector(
+    '.oc-modes button:first-child[aria-checked="true"]',
+  );
+  await click("Quatro páginas");
+  await page.waitForSelector(".os-stage-4");
+  await layout(4);
   await click("Trocar de posição");
+  await page.locator('[data-cell="1"] .os-dropzone').click();
+  await page.waitForSelector('.os-cell:first-child[data-cell="1"]');
+  await click("Gerenciar espaços");
   await click("Aplicativos");
   await page
     .locator(".os-picks")
@@ -108,6 +124,7 @@ try {
   );
   await click("Concluir");
   await page.waitForSelector('.app-rail [aria-label="WhatsApp"]');
+  await click("Gerenciar espaços");
   await click("Papel de parede");
   await click("Bruma");
   await click("Duas páginas");
@@ -124,7 +141,8 @@ try {
     "Luz e cor\n\n• Sombras azuladas durante o dia.\n• Reflexos quentes no entardecer.\n\nExercício\nPintar a mesma paisagem em dois horários.",
   );
   await choose("Gaming");
-  await page.waitForSelector('.os-list button.os-theme:has-text("Bruma")');
+  await click("Gerenciar espaços");
+  await page.waitForSelector('.os-modal button.os-theme:has-text("Bruma")');
   await layout(2);
   await click("Novo espaço");
   await page.getByLabel("Nome do espaço").fill("Equipe");
@@ -132,6 +150,7 @@ try {
   await page.waitForSelector(
     '.os-select button[aria-pressed=true]:has-text("Equipe")',
   );
+  await click("Gerenciar espaços");
   await click("Editar espaço");
   await click("Remover espaço");
   await click("Confirmar remoção");

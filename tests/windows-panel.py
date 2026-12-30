@@ -37,9 +37,9 @@ if integrated:
 if spaces:
     if not integrated:
         raise RuntimeError("Use --integrated with --spaces")
-    views = ("pessoal", "grade", "unica", "restaurada", "modal", "ajuste",
+    views = ("pessoal", "tres", "grade", "unica", "restaurada", "modal", "ajuste",
              "controle", "sem-controle", "direita", "esquerda",
-             "outra-aba", "retorno", "duas", "remover", "trocar", "inicio")
+             "outra-aba", "retorno", "leitura", "retomar", "assimetrica", "duas", "remover", "trocar", "inicio")
 ui.EnumChildWindows.argtypes = [w.HWND, callback, w.LPARAM]
 ui.GetWindowRect.argtypes = [w.HWND, c.POINTER(w.RECT)]
 ui.ClientToScreen.argtypes = [w.HWND, c.POINTER(w.POINT)]
@@ -427,7 +427,7 @@ def session(temp, name, desktop):
                     assert len(handles) == expected, (view, len(handles), expected)
                     if integrated and (target or view == "recolhido"):
                         layouts[view] = assert_panel(handles[0], target)
-                        if spaces and view in ("grade", "unica", "direita", "duas"):
+                        if spaces and view in ("grade", "unica", "direita", "duas","assimetrica"):
                             omnibox[view] = assert_omnibox(
                                 handles[0], pi.pid, desktop, len(target["boxes"]), resize=view == "grade")
                             print("OK sugestões de endereço", view, omnibox[view], flush=True)
@@ -478,7 +478,7 @@ def session(temp, name, desktop):
                     report["layouts"] = layouts
                 report["images"] = hashes
                 if spaces:
-                    assert set(omnibox) == {"grade", "unica", "direita", "duas"}
+                    assert set(omnibox) == {"grade", "unica", "direita", "duas","assimetrica"}
                     report["omnibox"] = omnibox
                 report["captureMode"] = ("isolated-software-compositing"
                                          if "--disable-gpu-compositing" in switches else "isolated")

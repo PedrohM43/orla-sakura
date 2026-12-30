@@ -144,7 +144,7 @@ export async function bundleInterface(
       ),
       __ORLA_PANEL_NAME__: JSON.stringify(
         spacesPreview
-          ? "org.orla.painel.espacos"
+          ? "org.orla.painel.espacos060"
           : preview
             ? "org.orla.painel.previa"
             : "org.orla.painel",
@@ -226,6 +226,7 @@ export async function bundleInterface(
       "muse",
       "workspace",
       "spaces",
+      "control",
       "drawer",
       "appearance",
       "companion",

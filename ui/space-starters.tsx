@@ -3,22 +3,30 @@ import {
   BookOpen,
   MessageCircle,
   Music2,
+  Mail,
   Play,
   Radio,
   Settings2,
 } from "lucide-react";
 import { images, wallpapers } from "./space-tools";
 import { AppIcon } from "./glyphs";
+import { Tile } from "./shortcut-icon";
 
 export const starters = {
-  reading: ["Luz e cor", BookOpen],
-  live: ["Ao vivo", Radio],
+  reading: ["Leitura", BookOpen],
+  mail: ["Gmail", Mail],
+  live: ["Twitch", Radio],
   chat: ["Discord", MessageCircle],
   music: ["Spotify", Music2],
 } as const;
 
 type Choice = keyof typeof starters;
 const suggestions = {
+  mail: {
+    url: "https://mail.google.com/",
+    service: "Gmail",
+    line: "Caixa de entrada",
+  },
   live: {
     url: "https://www.twitch.tv/",
     service: "Twitch",
@@ -36,26 +44,66 @@ const suggestions = {
   },
 };
 
+export function ServiceIcon({ kind }: { kind: string }) {
+  if (kind === "mail")
+    return (
+      <Tile
+        link={{ icon: "gmail", title: "Gmail", url: suggestions.mail.url }}
+      />
+    );
+  if (kind === "chat") return <AppIcon id="discord" name="Discord" />;
+  if (kind === "music")
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="11" fill="#37e983" />
+        <path
+          d="M5 9q7-2.7 14 1m-13 3q6-2 12 1M7 16.5q5-1.5 10 1"
+          fill="none"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          stroke="#151422"
+        />
+      </svg>
+    );
+  if (kind === "live")
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path fill="#b18aff" d="M5 2h17v12l-6 6h-5l-3 3H6v-3H2V6z" />
+        <path fill="#1a1528" d="M6 4h14v9l-4 4h-5l-3 3v-3H6z" />
+        <path stroke="#bc9aff" strokeWidth="2" d="M12 7v5m4-5v5" />
+      </svg>
+    );
+  return null;
+}
+
+// Never show a trusted service name in place of the real origin after a redirect.
+export function serviceFor(host?: string) {
+  return Object.entries(suggestions).find(
+    ([, v]) => new URL(v.url).host === host,
+  )?.[0];
+}
+
 function Study() {
-  const [view, scene] = useState(5);
+  const [view, scene] = useState(4);
   return (
     <article className="os-article">
       <small>
-        Caderno de arte <span>/</span> Orla
+        Estudo de cor <span>·</span> 03
       </small>
-      <h2>Entre luz e cor</h2>
-      <p>
-        A luz muda a cidade ao longo do dia. Repare no reflexo das janelas e nas
-        sombras dos prédios.
-      </p>
+      <h2>A luz do horizonte</h2>
       <img
         src={images[view] + ".png"}
         alt={"Vista da cidade no tema " + wallpapers[view]}
       />
+      <p>
+        O sol já tinha sumido no mar, mas a cidade ainda brilhava em tons de
+        violeta.
+      </p>
+      <p>Sobre a água, cada luz se alongava com o movimento das ondas.</p>
       <div className="os-flex">
-        {[5, 3, 7].map((v, i) => (
+        {[5, 3, 4, 7].map((v, i) => (
           <button key={v} aria-pressed={view === v} onClick={() => scene(v)}>
-            {["Dia", "Entardecer", "Noite"][i]}
+            {["Dia", "Entardecer", "Luar", "Noite"][i]}
           </button>
         ))}
       </div>
@@ -103,7 +151,11 @@ export function SpaceStarter({
           <i style={{ backgroundImage: cover }} />
         ) : type === "chat" ? (
           <i>
-            <AppIcon id="discord" name="Discord" />
+            <ServiceIcon kind="chat" />
+          </i>
+        ) : type === "mail" ? (
+          <i>
+            <ServiceIcon kind="mail" />
           </i>
         ) : null}
         <div>
@@ -121,7 +173,8 @@ export function SpaceStarter({
           title={"Fixar e abrir " + new URL(item.url).host + " no painel"}
           onClick={() => save(item.url)}
         >
-          <Play /> Fixar e abrir
+          {type === "live" || type === "music" ? <Play /> : <Icon />} Fixar e
+          abrir
         </button>
         <button title="Escolher outro site ou ferramenta" onClick={edit}>
           <Settings2 />

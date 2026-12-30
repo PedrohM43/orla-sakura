@@ -2,6 +2,7 @@ import type { AppLink } from "./apps";
 import { isPrivate, belongsHere } from "./context";
 import { profileOrPrivate } from "./session";
 import { readSpaces } from "./spaces";
+import { settings } from "./settings";
 import type { BrowserControl, PageStatus } from "./pane-api";
 import type { Box } from "./pane-layout";
 import type { MenuCommand, MenuPlan } from "./window-menu";
@@ -23,7 +24,14 @@ type Link = {
   shown?: boolean;
   menuFailed?: boolean;
   tiles?: boolean;
-  board?: { client: chrome.runtime.Port; tab: number };
+  gridMonitor?: boolean;
+  gridCache?: boolean;
+  board?: {
+    client: chrome.runtime.Port;
+    tab: number;
+    loaded: Map<string, string>;
+    lastSample?: number;
+  };
 };
 const links = new Map<number, Link>();
 const unavailable = new Set<number>();
@@ -123,6 +131,8 @@ async function start(owner: number, passive = false) {
       link.finish(msg.sessionControl === 1);
       link.windowMenu = msg.windowMenu === 1;
       link.tiles = msg.grid === 1;
+      link.gridMonitor = msg.gridMonitor === 1;
+      link.gridCache = msg.gridCache === 1;
       if (link.windowMenu) refresh(owner);
       return;
     }
@@ -150,6 +160,11 @@ async function start(owner: number, passive = false) {
     }
     if (link.response && link.response.type === msg.type) {
       link.response.finish(msg.type === "prepared" || msg.ok === true);
+      return;
+    }
+    if (msg.type === "gridUsage" && !isPrivate && link.gridMonitor) {
+      if (Array.isArray(msg.rows))
+        link.board?.client.postMessage({ usage: msg.rows });
       return;
     }
     if (msg.type === "tile") {
@@ -401,6 +416,22 @@ export function hideGrid(owner: number, tab?: number, dispose = false) {
   if (dispose) delete link.board;
 }
 
+// A new-tab override can have a chrome://newtab address in tabs.query.
+// Route to the authenticated document, never infer its UI from that address.
+const boards = new Map<
+  number,
+  { owner: number; client: chrome.runtime.Port }
+>();
+export function toggleGridControl(owner: number, id?: number) {
+  const board = id !== undefined ? boards.get(id) : undefined;
+  if (!board || board.owner !== owner) return false;
+  try {
+    board.client.postMessage({ toggleControl: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
 export function trackGrid() {
   chrome.runtime.onConnect.addListener((client) => {
     if (client.name !== "orla-space-grid") return;
@@ -418,13 +449,48 @@ export function trackGrid() {
     }
     const owner = tab.windowId,
       id = tab.id;
+    boards.set(id, { owner, client });
     let alive = true,
       revision = 0;
     client.onDisconnect.addListener(() => {
+      if (boards.get(id)?.client === client) boards.delete(id);
       alive = false;
       if (links.get(owner)?.board?.client === client) hideGrid(owner, id, true);
     });
     client.onMessage.addListener((request) => {
+      // A sample must not supersede an in-flight layout or navigation.
+      if (request?.sample === true) {
+        const link = links.get(owner),
+          board = link?.board;
+        if (
+          isPrivate ||
+          !link?.gridMonitor ||
+          !board ||
+          board.client !== client ||
+          Date.now() - (board.lastSample ?? 0) < 800
+        )
+          return;
+        board.lastSample = Date.now();
+        void Promise.all([
+          chrome.tabs.get(id),
+          settings(),
+          chrome.permissions.contains({ permissions: ["processes"] }),
+        ])
+          .then(([tab, p, permitted]) => {
+            if (
+              alive &&
+              tab.active &&
+              belongsHere(tab) &&
+              tab.windowId === owner &&
+              link.board === board &&
+              p.monitor &&
+              permitted
+            )
+              link.port.postMessage({ op: "measureGrid" });
+          })
+          .catch(() => {});
+        return;
+      }
       const seq = ++revision;
       const send = (data: unknown) => {
         if (alive) client.postMessage(data);
@@ -444,6 +510,8 @@ export function trackGrid() {
           request.boxes.length !== 4
         )
           return;
+        const needed = space.slots.some((s) => s.type === "site");
+        if (!needed && links.get(owner)?.board?.client !== client) return;
         const link = links.get(owner) ?? (await start(owner));
         if (!link || !(await link.capable) || !link.tiles) {
           send({
@@ -471,14 +539,36 @@ export function trackGrid() {
         }
         if (link.board && link.board.client !== client)
           hideGrid(owner, undefined, true);
-        link.board = { client, tab: id };
+        const board = (link.board ??= {
+          client,
+          tab: id,
+          loaded: new Map<string, string>(),
+        });
+        // Only retain controllers whose original address is still saved in
+        // this profile. Never start a hidden page just to keep a layout.
+        const valid = new Map<string, string>();
+        for (const entry of data.list)
+          entry.slots.forEach((s, i) => {
+            if (s.url) valid.set("space-" + entry.id + "-" + i, s.url);
+          });
+        let trim = false;
+        for (const [key, url] of board.loaded)
+          if (valid.get(key) !== url) {
+            board.loaded.delete(key);
+            trim = true;
+          }
+        if (trim && link.gridCache)
+          link.port.postMessage({
+            op: "trimGrid",
+            keep: [...board.loaded.keys()],
+          });
         const post = (slot: number, body: object) =>
           link.port.postMessage({ op: "tile", slot, body });
         for (let i = 0; i < 4; i++) {
           const url = space.slots[i].url;
           const box = request.boxes[i] as Box | undefined;
           if (!url) {
-            post(i, { op: "release" });
+            post(i, { op: link.gridCache ? "hide" : "release" });
             continue;
           }
           if (!box || !space.order.slice(0, space.layout).includes(i)) {
@@ -504,6 +594,7 @@ export function trackGrid() {
             continue;
           }
           const key = "space-" + space.id + "-" + i;
+          board.loaded.set(key, url);
           post(i, {
             op: "show",
             id: key,
@@ -516,6 +607,11 @@ export function trackGrid() {
           )
             post(i, { op: request.op, id: key });
         }
+        if (link.gridCache)
+          link.port.postMessage({
+            op: "economyGrid",
+            active: space.mode === "saving",
+          });
         send({ ok: true });
       };
       void navigator.locks

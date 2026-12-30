@@ -1,21 +1,39 @@
-# Espaços de trabalho · Prévia 0.5.0
+# Espaços inteligentes e Orla Control 2.0 · Prévia local 0.6.0
 
-O instalador e o ZIP da 0.5.0 para Windows x64 usam os perfis do Orla em `%LOCALAPPDATA%\Orla`. Feche uma cópia antes de abrir outra. Para usar sites na grade, ative o painel pelo instalador ou siga o [registro do painel no portátil](PAINEL.md#ativar-e-remover-no-windows).
+A variante de desenvolvimento para Windows x64 tem perfil e registro de painel próprios. O instalador e o ZIP publicados da [versão 0.5.0](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0) continuam disponíveis com a interface anterior.
 
 ## Como experimentar
 
-1. Abra o Orla pelo atalho instalado ou execute **Orla.exe**. Clique no ícone de camadas na barra para abrir **Espaços**.
-2. Selecione um espaço. Há quatro modelos iniciais e espaço para criar mais oito. **Editar espaço** permite renomear qualquer um e remover os personalizados.
-3. Escolha uma, duas ou quatro páginas. Use **Alterar página** para colocar um site HTTPS ou uma ferramenta. Arraste os divisores, ajuste com as setas ou dê dois cliques para centralizar. **Trocar de posição** muda a ordem. **Maximizar página** e **Restaurar divisão** preservam a grade.
-4. Em **Aplicativos**, escolha os ícones da barra. **Papel de parede** muda a cena da nova aba do espaço. Uma grade cheia de sites mostra a cena apenas na miniatura.
-5. Em **Abas do espaço**, escolha endereços públicos que queira guardar. **Retomar abas** abre os que faltam na janela atual e agrupa as novas abas quando há pelo menos duas. A opção de reabrir ao entrar no espaço vem desligada.
+1. Com a prévia compilada, abra **Abrir-Orla-Espacos.cmd**. Use o ícone de camadas da barra para voltar aos Espaços. Na faixa superior, clique no nome do espaço ou use **Alt + Shift + 1** a **9** quando a grade estiver em foco. Esses atalhos ficam inativos durante a edição de texto.
+2. Escolha de uma a quatro páginas. A terceira opção reserva a altura inteira para a primeira página e empilha as outras duas à direita. Em uma janela estreita, as páginas ficam em coluna. Arraste os divisores, ajuste com as setas ou dê dois cliques para centralizar.
+3. Clique no título para trocar o conteúdo. A alça de pontos permite arrastar uma página para outra posição. Também é possível clicar na alça e no destino. O botão de ampliar preserva a divisão. Use **Esc** para voltar.
+4. Em **Abas abertas**, arraste um endereço para uma página ou clique nos dois em sequência. O Orla abre uma cópia do endereço na grade e mantém a aba comum. O painel tem sessão própria. Informações preenchidas, o ponto de reprodução e a rolagem da aba não são transferidos.
+5. A grade lembra as alterações. **Salvar layout** guarda uma referência por espaço. Depois de editar, use **Restaurar layout** ao lado do botão Salvar. Em **Gerenciar espaços → Usar layout inicial**, volte ao modelo de fábrica. As duas operações preservam notas, tarefas, modo e abas comuns. Para recuperar uma nota que saiu da grade, volte a escolher **Caderno** no mesmo lugar lógico.
+6. Em **Gerenciar espaços**, mude os aplicativos da barra, o papel de parede e o nome. Há quatro modelos e espaço para criar mais oito. Somente espaços personalizados podem ser removidos.
+7. Em **Gerenciar espaços → Abas do espaço**, marque os endereços públicos que quer guardar. **Retomar abas** abre os que faltam na janela atual e agrupa as novas abas quando há pelo menos duas. A retomada automática ao entrar no espaço vem desligada.
 
-| Espaço | Conteúdo inicial |
-| --- | --- |
-| Pessoal | Relógio, pesquisa, atalhos e tema Sakura |
-| Trabalho | Tarefas e calendário local |
-| Estudos | Leitura com três iluminações e caderno de notas |
-| Gaming | Acesso opcional a Twitch, Discord e Spotify, além do Orla Control |
+| Espaço | Grade inicial | Modo inicial |
+| --- | --- | --- |
+| Pessoal | Relógio, pesquisa, atalhos e tema Sakura | Padrão |
+| Trabalho | Tarefas, atalho do Gmail e caderno | Padrão |
+| Estudos | Leitura com quatro iluminações e caderno | Economia |
+| Gaming | Twitch, Discord e Spotify | Gaming |
+
+Os serviços sugeridos aguardam o primeiro clique em **Fixar e abrir**. Depois disso, o espaço guarda o endereço e carrega o site ao mostrar aquela página. A disponibilidade e o login dependem de cada serviço.
+
+## Orla Control 2.0
+
+Clique no velocímetro para mostrar ou recolher o painel. A grade reserva a largura necessária. Em telas muito estreitas, alterne entre o painel e as páginas. A janela lembra a escolha durante a sessão.
+
+**Ativar medições** solicita a permissão opcional de processos do Chromium para o perfil. Os gráficos mostram apenas amostras reais e param quando a grade fica oculta. Na janela anônima, os contadores ficam desativados. Use o olho riscado para desligar as medições.
+
+- **CPU e RAM** somam os processos de renderização que podem ser atribuídos às abas da janela e aos sites visíveis da grade. A memória exibida corresponde aos bytes privados. Cada núcleo pode contribuir até 100% de CPU. Os valores não representam todo o computador.
+- **Rede** inclui somente as abas do Chromium. O WebView2 não fornece a mesma leitura por página. Um traço indica ausência de medição. Ferramentas locais que compartilham o documento do Orla, como tarefas e notas, não têm valores individuais.
+- **Uso por página** ordena por RAM, CPU ou rede. Um processo compartilhado entre abas desta janela aparece uma vez. Processos compartilhados com páginas de fora da janela ou sem atribuição confiável são omitidos.
+
+Os modos são exclusivos e ficam salvos por espaço. Com os dois desligados, vale o intervalo de **Desempenho**. O modo **Gaming** antecipa a suspensão de abas elegíveis para dois minutos e **Economia** para cinco. Economia também solicita ao WebView2 um alvo de memória menor para sites ocultos da grade sem áudio, quando há suporte. Ambos respeitam a suspensão desativada. A verificação é periódica.
+
+**Liberar memória** verifica somente a janela atual. Uma aba precisa estar inativa há pelo menos dois minutos. Abas ativas, selecionadas, fixadas, em divisão, com reprodução ou edição detectada e sites protegidos permanecem abertos. **Reativar abas** recarrega somente as que o botão suspendeu e que continuam suspensas nessa janela. O resultado mostra a quantidade confirmada pelo navegador.
 
 Para acompanhar uma live enquanto navega, abra o canal da Twitch em uma aba, clique com o botão direito sobre o vídeo em reprodução e escolha [**Enviar para o Orla Player**](PLAYER.md#transmissões-ao-vivo-da-twitch). Mantenha a aba do canal aberta.
 
@@ -26,13 +44,12 @@ Ao digitar na barra de endereço, a lista de sugestões aparece à frente dos si
 - As abas comuns continuam no Chromium. É possível guardar até 12 endereços HTTPS por espaço. A seleção ignora credenciais explícitas, parâmetros e fragmentos. Confira o caminho antes de guardar. Ele pode conter informações privadas.
 - A retomada compara o endereço exato da aba. Se o site redirecionar para outro endereço, o link original pode ser aberto novamente. O Orla preserva os outros grupos, as abas fixadas e as divisões existentes.
 - Os sites da grade usam WebView2 dentro da janela do Orla. Eles compartilham a sessão dos aplicativos do painel. Podem pedir outro login. As extensões do Chromium, inclusive o uBlock Origin, atuam nas abas do navegador e não se estendem a essas páginas WebView2.
-- Ao retornar ao espaço, o Orla restaura a disposição e os endereços salvos. Salve formulários nos próprios sites antes de trocar de espaço. O estado interno do site pode ser reiniciado.
+- Ao alternar espaços no mesmo documento, o painel mantém até duas páginas por posição lógica, com limite de oito por grade. Endereços removidos ou substituídos saem da memória. Recarregar ou fechar a grade, trocar de janela, ultrapassar o limite ou reiniciar o navegador pode reiniciar o site. Salve formulários no próprio serviço.
 - As configurações do espaço, as notas e as tarefas ficam no perfil. Na navegação anônima, ficam no armazenamento separado da sessão privada. A extensão deve estar habilitada em janelas anônimas.
-- As métricas de CPU, RAM e rede exigem permissão e suporte do navegador. Referem-se aos processos da aba ativa e excluem os apps do painel. O modo Gaming antecipa para dois minutos o limite de inatividade das abas elegíveis da janela atual quando a suspensão está habilitada. A verificação é periódica. Abas com áudio, edição ou reprodução detectada são preservadas.
 
 ## Compilar e conferir a variante de desenvolvimento
 
-Somente a compilação com `--spaces-preview` usa a pasta `%LOCALAPPDATA%\Orla-Espacos-050` e o registro `org.orla.painel.espacos`. Nesse caso, abra **Abrir-Orla-Espacos.cmd** na raiz das fontes para registrar o painel e entrar diretamente em Espaços. Depois de fechar a prévia, `.\Abrir-Orla-Espacos.cmd --remover-registro` remove esse registro e preserva os perfis e as notas.
+Somente a compilação com `--spaces-preview` usa a pasta `%LOCALAPPDATA%\Orla-Espacos-060` e o registro `org.orla.painel.espacos060`. Nesse caso, abra **Abrir-Orla-Espacos.cmd** na raiz das fontes para registrar o painel e entrar diretamente em Espaços. Depois de fechar a prévia, `.\Abrir-Orla-Espacos.cmd --remover-registro` remove esse registro e preserva os perfis e as notas.
 
 Com os [pré-requisitos do Orla](BUILD.md) já instalados, execute em uma cópia separada do projeto. Os comandos criam a pasta local `release\Orla`.
 
@@ -51,8 +68,11 @@ Para conferir a interface com o navegador compilado, defina o executável e a ex
 ```powershell
 $env:ORLA_ENGINE = (Resolve-Path release/Orla/runtime/chrome.exe).Path
 $env:ORLA_EXTENSION = (Resolve-Path release/Orla/extension).Path
+$env:ORLA_FFMPEG = (Get-Command ffmpeg.exe).Source
+$env:ORLA_FFPROBE = (Get-Command ffprobe.exe).Source
 npm.cmd run integration
 node tests/spaces-private.mjs
+dotnet run --project tests/panel/Orla.Check.csproj -c Release
 ```
 
 Os dois testes abaixo usam uma área de trabalho descartável do Windows. Execute com a prévia fechada. O primeiro pode registrar o componente local por meio do iniciador. O segundo mede os controles nativos com quatro destinos locais, sem acessar contas externas. Para remover o registro exclusivo da prévia após a conferência, use o comando de remoção descrito acima.

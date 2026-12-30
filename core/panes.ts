@@ -1,5 +1,13 @@
 import { sessionStore, profileOrPrivate } from "./session";
-import { activeSpace, visibleApps, activeKey, spacesKey } from "./spaces";
+import {
+  activeSpace,
+  visibleApps,
+  activeKey,
+  spacesKey,
+  modeKey,
+  controlKey,
+  suspendedKey,
+} from "./spaces";
 import { belongsHere, isPrivate } from "./context";
 import { getApps, socialApps, type AppLink } from "./apps";
 import { assistantSite, assistantSites } from "./companion";
@@ -21,6 +29,7 @@ import { surface, topSite, trackFrames, trustedUI } from "./frame";
 import {
   clearPanelSessions,
   trackGrid,
+  toggleGridControl,
   hideGrid,
   hideView,
   hasWindowMenu,
@@ -477,6 +486,15 @@ async function run(
       setDrawer(ws, "muse");
       break;
     case "control":
+      if (toggleGridControl(owner, tabs.find((t) => t.active)?.id)) {
+        setDrawer(ws, null);
+        break;
+      }
+      setDrawer(
+        ws,
+        ws.drawer === "control" && !result.hidden ? null : "control",
+      );
+      break;
     case "panel":
     case "divide":
     case "apps":
@@ -786,7 +804,9 @@ export function trackPanes() {
       revKey(owner),
       "nativeRail:" + owner,
       activeKey(owner),
-      "orla.game:" + owner,
+      modeKey(owner),
+      controlKey(owner),
+      suspendedKey(owner),
     ]);
   });
   chrome.storage.local.onChanged.addListener((records) => {

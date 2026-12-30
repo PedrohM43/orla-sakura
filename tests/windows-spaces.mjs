@@ -9,7 +9,7 @@ import { origin, ext } from "./browser.mjs";
 import { websiteInventory } from "./inventory.mjs";
 import path from "node:path";
 assert.equal(process.platform, "win32");
-const timer = setTimeout(() => process.exit(124), 90000);
+const timer = setTimeout(() => process.exit(124), 135000);
 const channel = createInterface({ input: process.stdin }),
   lines = channel[Symbol.asyncIterator]();
 const address = (await lines.next()).value;
@@ -90,10 +90,17 @@ try {
     addresses.push("https://127.0.0.1:" + server.address().port + "/");
   }
   await click("Gaming");
-  await page.waitForSelector(".os-stage-4");
+  await page.waitForSelector(".os-stage-3");
+  if (await page.locator(".os-control-side").count())
+    await click("Recolher Orla Control");
   for (const [i, url] of addresses.entries()) {
+    if (i === 3) {
+      await check("tres", 3);
+      await click("Quatro páginas");
+      await page.waitForSelector(".os-stage-4");
+    }
     await page
-      .locator('[data-cell="' + i + '"] [title="Alterar página"]')
+      .locator('[data-cell="' + i + '"] [title="Escolher página"]')
       .click();
     await page.getByLabel("Endereço HTTPS").fill(url);
     await click("Adicionar site");
@@ -122,28 +129,41 @@ try {
   await check("unica", 1);
   await click("Restaurar divisão");
   await check("restaurada", 4);
+  await click("Gerenciar espaços");
   await click("Papel de parede");
   await check("modal", 0);
   await page.keyboard.press("Escape");
   await page.locator(".os-x").press("ArrowRight");
-  await page.waitForSelector('.os-stage[style*="54%"]');
+  await page.waitForSelector('.os-stage[style*="64%"]');
   await check("ajuste", 4);
   await toolbar("Orla Control");
-  await page.waitForSelector(".orla-drawer .os-control");
+  await page.waitForSelector(".os-control-side .os-control");
+  assert(
+    await page.evaluate(() => {
+      const ctrl = document
+        .querySelector(".os-control-side")
+        .getBoundingClientRect();
+      return [...document.querySelectorAll("[data-web]")].every(
+        (v) => v.getBoundingClientRect().right <= ctrl.left,
+      );
+    }),
+  );
   await wait(300);
   await check("controle", 4);
   await toolbar("Orla Control");
-  await page.waitForSelector(".orla-drawer", { state: "hidden" });
+  await page.waitForSelector(".os-control-side", { state: "hidden" });
   await wait(240);
   await check("sem-controle", 4);
   for (const side of ["direita", "esquerda"]) {
     await toolbar("Mover barra para a " + side);
-    await page.waitForFunction(
-      (side) =>
-        getComputedStyle(document.querySelector(".os-shell")).flexDirection ===
-        (side === "direita" ? "row-reverse" : "row"),
-      side,
-    );
+    await page.waitForFunction((side) => {
+      const bounds = document
+        .querySelector(".os-shell")
+        .getBoundingClientRect();
+      return side === "direita"
+        ? bounds.left < 3 && innerWidth - bounds.right >= 30
+        : bounds.left >= 30 && innerWidth - bounds.right < 3;
+    }, side);
     await wait(200);
     await check(side, 4);
   }
@@ -168,18 +188,28 @@ try {
   await wait(200);
   await check("retorno", 4);
   await other.close();
+  await click("Estudos");
+  await page.waitForSelector(".os-article");
+  await check("leitura", 0);
+  await click("Gaming");
+  await page.waitForSelector(".os-stage-4");
+  await check("retomar", 4);
+  await click("Três páginas");
+  await page.waitForSelector(".os-stage-3");
+  await check("assimetrica", 3);
   await click("Duas páginas");
   await page.waitForSelector(".os-stage-2");
   await check("duas", 2);
-  await page.locator('[data-cell="0"] [title="Alterar página"]').click();
+  await page.locator('[data-cell="0"] [title="Opções da página"]').click();
+  await click("Alterar página");
   await page
     .locator("dialog")
-    .getByRole("button", { name: "Anotações", exact: true })
+    .getByRole("button", { name: "Caderno", exact: true })
     .click();
   await page.waitForSelector(".os-journal");
   await check("remover", 1);
   await click("Trabalho");
-  await page.waitForSelector(".os-calendar");
+  await page.waitForSelector(".os-tasks");
   await check("trocar", 0);
   await click("Início");
   await page.waitForSelector(".home-canvas");

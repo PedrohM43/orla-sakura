@@ -22,8 +22,11 @@ import {
   Settings2,
   Maximize2,
   Minimize2,
-  PanelLeftClose,
-  PanelLeftOpen,
+  MoreHorizontal,
+  GripVertical,
+  CloudCheck,
+  Save,
+  History,
   Columns2,
   Grid2x2,
   Square,
@@ -33,7 +36,6 @@ import {
   ListChecks,
   Globe,
   Trash2,
-  Image,
   ArrowUpRight,
   Pencil,
   SlidersHorizontal,
@@ -47,6 +49,12 @@ import {
   ratio,
   spacesKey,
   activeKey,
+  modeKey,
+  controlKey,
+  defaultsForSpaces,
+  arrangement,
+  hasSavedLayout,
+  swapPlaces,
   notesKey,
   assignSlot,
   newSpace,
@@ -68,12 +76,17 @@ import {
   images,
   wallpapers,
 } from "./space-tools";
-import { SpaceStarter, starters } from "./space-starters";
+import {
+  SpaceStarter,
+  starters,
+  ServiceIcon,
+  serviceFor,
+} from "./space-starters";
 import { useGrid } from "./space-grid";
 import { OrlaControl } from "./orla-control";
 import { AppIcon } from "./glyphs";
 import { SpaceTabs } from "./space-tabs";
-import { restoreSpaceTabs } from "../core/space-tabs";
+import { restoreSpaceTabs, windowAddresses } from "../core/space-tabs";
 import { PanelsTopLeft } from "lucide-react";
 import { controlPane } from "../core/pane-api";
 
@@ -89,15 +102,47 @@ const tools: Record<Tool, readonly [string, typeof House]> = {
   home: ["Nova aba", House],
   site: ["Site", Globe],
   tasks: ["Tarefas", ListChecks],
-  notes: ["Anotações", NotebookPen],
+  notes: ["Caderno", NotebookPen],
   agenda: ["Calendário", CalendarDays],
   control: ["Orla Control", Gauge],
   empty: ["Escolher página", Plus],
 };
-const layouts = [1, 2, 4] as const;
+const layouts = [1, 2, 3, 4] as const;
+const layoutLabels = [
+  "Uma página",
+  "Duas páginas",
+  "Três páginas",
+  "Quatro páginas",
+];
+function Three() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      stroke="currentColor"
+      fill="none"
+      strokeWidth="1.75"
+    >
+      <rect x="3" y="3" width="18" height="18" rx="2.5" />
+      <path d="M13 3v18m0-9h8" />
+    </svg>
+  );
+}
+type Transfer =
+  { kind: "page"; index: number } | { kind: "tab"; id: number; url: string };
 const scene = (s: Space) => "url(" + images[s.scene] + ".png)";
 type Modal =
-  "new" | "rename" | "remove" | "apps" | "wall" | "edit" | "spaces" | "tabs";
+  | "new"
+  | "rename"
+  | "remove"
+  | "apps"
+  | "wall"
+  | "edit"
+  | "spaces"
+  | "tabs"
+  | "restore"
+  | "reset"
+  | "actions";
 type Edit = (fn: (s: Space) => void) => Promise<void>;
 
 function useSpaces(toast: Props["toast"]) {
@@ -158,13 +203,13 @@ function useSpaces(toast: Props["toast"]) {
     const sync = () => {
       if (!document.hidden)
         void sessionStore()
-          .set({ [key]: current.id })
+          .set({ [key]: current.id, [modeKey(owner)]: current.mode })
           .catch(() => {});
     };
     sync();
     document.addEventListener("visibilitychange", sync);
     return () => document.removeEventListener("visibilitychange", sync);
-  }, [current?.id, owner]);
+  }, [current?.id, current?.mode, owner]);
   const modify = async (fn: (d: Spaces) => void, activate?: string) => {
     try {
       const latest = await editSpaces((d) => {
@@ -176,7 +221,11 @@ function useSpaces(toast: Props["toast"]) {
         }
       });
       if (activate && owner) {
-        await sessionStore().set({ [activeKey(owner)]: activate });
+        const selected = latest.list.find((v) => v.id === activate)!;
+        await sessionStore().set({
+          [activeKey(owner)]: activate,
+          [modeKey(owner)]: selected.mode,
+        });
         select(activate);
       }
       set(latest);
@@ -293,6 +342,7 @@ function TilePicker({
             "tasks",
             "agenda",
             "control",
+            "mail",
             "reading",
             "live",
             "chat",
@@ -388,13 +438,133 @@ function Board({
   const [modal, open] = useState<Modal>(),
     [target, pick] = useState(0),
     [name, setName] = useState(""),
-    [compact, collapse] = useState(false),
+    [control, setControl] = useState(() => window.innerWidth >= 960),
+    [shelf, showShelf] = useState(false),
+    [tabs, setTabs] = useState(new Map<string, number>()),
+    [transfer, send] = useState<Transfer>(),
+    [hover, over] = useState<number>(),
     [focus, max] = useState<number>(),
     [drag, dragging] = useState<{ axis: "x" | "y"; value: number }>(),
     [notice, tell] = useState("");
   const tiles = focus === undefined ? s.order.slice(0, s.layout) : [focus];
-  const grid = useGrid(stage, s, !!modal || suspended || !!drag, focus);
+  const selecting = transfer !== undefined;
+  const pref = controlKey(state.owner!);
+  const touched = useRef(false);
+  useEffect(() => {
+    let live = true;
+    void sessionStore()
+      .get(pref)
+      .then((values) => {
+        const visible = values[pref];
+        if (
+          live &&
+          !touched.current &&
+          typeof visible === "boolean" &&
+          (!visible || window.innerWidth >= 640)
+        )
+          setControl(visible);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [pref]);
+  function showControl(value: boolean) {
+    touched.current = true;
+    setControl(value);
+    void sessionStore()
+      .set({ [pref]: value })
+      .catch(() => {});
+  }
+  const grid = useGrid(
+    stage,
+    s,
+    !!modal || suspended || !!drag || selecting,
+    focus,
+    control && p.monitor,
+    () => showControl(!control),
+  );
+  const saved = hasSavedLayout(s);
+  const labels = new Map<string, string>();
+  for (const i of tiles) {
+    const url = s.slots[i].url;
+    if (url)
+      labels.set(
+        "space-" + s.id + "-" + i,
+        grid.report(i)?.host || new URL(url).host,
+      );
+  }
+  const stop = () => {
+    send(undefined);
+    over(undefined);
+  };
   const resumed = useRef(false);
+  useLayoutEffect(() => {
+    stop();
+    open(undefined);
+    max(undefined);
+    dragging(undefined);
+    showShelf(false);
+    resumed.current = false;
+    root.current
+      ?.querySelector<HTMLElement>(".os-topbar [data-space][aria-pressed=true]")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [s.id]);
+  useEffect(() => {
+    if (!shelf || !state.owner) return;
+    const owner = state.owner;
+    let live = true;
+    const refresh = () =>
+      void chrome.tabs
+        .query({ windowId: owner })
+        .then((all) => {
+          if (live) setTabs(windowAddresses(all, owner));
+        })
+        .catch(() => {});
+    refresh();
+    chrome.tabs.onCreated.addListener(refresh);
+    chrome.tabs.onUpdated.addListener(refresh);
+    chrome.tabs.onRemoved.addListener(refresh);
+    return () => {
+      live = false;
+      chrome.tabs.onCreated.removeListener(refresh);
+      chrome.tabs.onUpdated.removeListener(refresh);
+      chrome.tabs.onRemoved.removeListener(refresh);
+    };
+  }, [shelf, state.owner]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (
+        modal ||
+        suspended ||
+        e.defaultPrevented ||
+        e.repeat ||
+        e.isComposing ||
+        (e.target instanceof Element &&
+          e.target.closest("input,textarea,select,[contenteditable=true]"))
+      )
+        return;
+      if (e.key === "Escape") {
+        if (selecting) stop();
+        else if (shelf) showShelf(false);
+        else if (focus !== undefined) max(undefined);
+        else return;
+      } else if (
+        e.altKey &&
+        e.shiftKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        /^Digit[1-9]$/.test(e.code)
+      ) {
+        const next = data!.list[Number(e.code.slice(5)) - 1];
+        if (!next) return;
+        activate(next.id);
+      } else return;
+      e.preventDefault();
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  });
   useEffect(() => {
     if (!state.owner || resumed.current) return;
     const enter = () => {
@@ -445,6 +615,7 @@ function Board({
     });
   }
   function layout(count: Layout) {
+    stop();
     max(undefined);
     apply(() => edit((v) => arrangeSpace(v, count)));
   }
@@ -492,15 +663,46 @@ function Board({
       );
     });
   }
-  function switchPlaces(i: number) {
-    apply(() =>
-      edit((v) => {
-        const j = v.order.indexOf(i),
-          next = (j + 1) % v.layout;
-        [v.order[j], v.order[next]] = [v.order[next], v.order[j]];
-      }),
-    );
+  function place(i: number) {
+    if (!transfer) return;
+    const item = transfer;
+    stop();
+    if (item.kind === "page") {
+      if (item.index !== i)
+        apply(() => edit((v) => swapPlaces(v, item.index, i)));
+      return;
+    }
+    apply(async () => {
+      const tab = await chrome.tabs.get(item.id);
+      if (windowAddresses([tab], state.owner!).get(item.url) !== item.id)
+        throw Error("A aba mudou. Escolha o endereço novamente.");
+      await edit((v) => assignSlot(v, i, { type: "site", url: item.url }));
+      showShelf(false);
+    });
   }
+  function swap(i: number) {
+    open(undefined);
+    if (tiles.length === 2)
+      apply(() =>
+        edit((v) =>
+          swapPlaces(
+            v,
+            i,
+            tiles.find((n) => n !== i)!,
+          ),
+        ),
+      );
+    else send({ kind: "page", index: i });
+  }
+  const draggable = (item: Transfer) => ({
+    draggable: true,
+    onDragStart: (e: React.DragEvent) => {
+      e.dataTransfer.effectAllowed = item.kind === "page" ? "move" : "copy";
+      e.dataTransfer.setData("application/x-orla-position", "1");
+      send(item);
+    },
+    onDragEnd: stop,
+  });
   const rail = visibleApps(apps, s.apps);
   const titles = {
     new: "Novo espaço",
@@ -509,29 +711,17 @@ function Board({
     apps: "Aplicativos deste espaço",
     wall: "Papel de parede",
     edit: "Escolher página",
-    spaces: "Espaços",
+    spaces: "Gerenciar espaços",
     tabs: "Abas do espaço",
+    actions: "Opções da página",
+    restore: "Restaurar layout",
+    reset: "Usar layout inicial",
   };
   const selector = (
     <>
-      <div className="os-select">
-        {data!.list.map((v) => {
-          const Icon = spaceIcons[v.style];
-          return (
-            <button
-              key={v.id}
-              data-space={v.style}
-              aria-pressed={s.id === v.id}
-              onClick={() => activate(v.id)}
-            >
-              <i>
-                <Icon />
-              </i>
-              <span>{v.name}</span>
-              {v.id === s.id && <Check />}
-            </button>
-          );
-        })}
+      <div className="os-flex os-current">
+        <Layers />
+        <strong>{s.name}</strong>
       </div>
       <button
         className="os-new"
@@ -543,28 +733,11 @@ function Board({
       >
         <Plus /> Novo espaço
       </button>
-      <div className="os-layout">
-        <div className="os-flex">
-          <strong>Layout</strong>
-          <small>{s.layout === 1 ? "1 página" : s.layout + " páginas"}</small>
-        </div>
-        <div className="os-flex">
-          {layouts.map((n, j) => {
-            const Icon = [Square, Columns2, Grid2x2][j];
-            return (
-              <button
-                key={n}
-                aria-label={["Uma página", "Duas páginas", "Quatro páginas"][j]}
-                title={["Uma página", "Duas páginas", "Quatro páginas"][j]}
-                aria-pressed={s.layout === n}
-                onClick={() => layout(n)}
-              >
-                <Icon />
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <small>
+        Troque de espaço com Alt + Shift + 1 a 9. Suas alterações são salvas
+        automaticamente. “Salvar layout” guarda uma divisão para restaurar
+        depois.
+      </small>
       <button
         className="os-menu-item"
         aria-label="Abas do espaço"
@@ -577,6 +750,11 @@ function Board({
       <button className="os-menu-item" onClick={() => open("apps")}>
         <SlidersHorizontal />
         Aplicativos
+        <ChevronRight />
+      </button>
+      <button className="os-menu-item" onClick={() => open("reset")}>
+        <History />
+        Usar layout inicial
         <ChevronRight />
       </button>
       <button
@@ -624,52 +802,124 @@ function Board({
   );
   return (
     <div
-      className={"os-shell" + (compact ? " os-compact" : "")}
+      className={
+        "os-shell" +
+        (control ? " os-watching" : "") +
+        (selecting ? " os-sending" : "")
+      }
       ref={root}
       data-space={s.style}
     >
-      <aside className="os-list" aria-label="Espaços de trabalho">
-        <div className="os-flex os-heading">
-          <strong>Espaços</strong>
-          <button title="Recolher espaços" onClick={() => collapse(true)}>
-            <PanelLeftClose />
-          </button>
-        </div>
-        {isPrivate && <small>Sessão anônima · Temporário</small>}
-        {selector}
-      </aside>
       <div className="os-desk">
         <div className="os-flex os-topbar">
+          <nav aria-label="Espaços inteligentes" className="os-select">
+            {data!.list.map((v, i) => {
+              const Icon = spaceIcons[v.style];
+              return (
+                <button
+                  key={v.id}
+                  data-space={v.style}
+                  aria-label={v.name}
+                  title={v.name + (i < 9 ? " · Alt+Shift+" + (i + 1) : "")}
+                  aria-pressed={v.id === s.id}
+                  onClick={() => activate(v.id)}
+                >
+                  <Icon />
+                  <span dir="auto">{v.name}</span>
+                </button>
+              );
+            })}
+          </nav>
           <button
-            className="os-open"
-            aria-label="Mostrar espaços"
-            onClick={() => {
-              if (root.current!.clientWidth < 800) open("spaces");
-              else collapse(false);
-            }}
+            className="os-manage"
+            title="Gerenciar espaços"
+            aria-label="Gerenciar espaços"
+            onClick={() => open("spaces")}
           >
-            <PanelLeftOpen />
-            <span>{s.name}</span>
-          </button>
-          <button title="Voltar à nova aba" onClick={close}>
-            <ArrowLeft /> Início
+            <SlidersHorizontal />
           </button>
           <div className="os-fill" />
-          <button title="Papel de parede" onClick={() => open("wall")}>
-            <Image />
-            <span>{wallpapers[s.scene]}</span>
-          </button>
-          <button
-            title="Abrir Orla Control"
-            onClick={() =>
-              void controlPane({ type: "control" }).catch(() =>
-                toast("Ative a barra no Orla."),
-              )
-            }
-          >
-            <Gauge /> Orla Control
-          </button>
+          <div className="os-layout" role="group" aria-label="Layout">
+            {layouts.map((n, j) => {
+              const Icon = [Square, Columns2, Three, Grid2x2][j];
+              return (
+                <button
+                  key={n}
+                  aria-label={layoutLabels[j]}
+                  title={layoutLabels[j]}
+                  aria-pressed={s.layout === n}
+                  onClick={() => layout(n)}
+                >
+                  <Icon />
+                </button>
+              );
+            })}
+          </div>
+          {!control && (
+            <button
+              className="os-gauge"
+              title="Abrir Orla Control"
+              aria-label="Abrir Orla Control"
+              onClick={() => showControl(true)}
+            >
+              <Gauge />
+              <span>Orla Control</span>
+            </button>
+          )}
         </div>
+        {shelf && (
+          <div className="os-shelf">
+            <div className="os-flex">
+              <strong>Abas abertas</strong>
+              <small>
+                Arraste ou escolha uma aba e depois o destino. A aba original
+                fica aberta.
+              </small>
+              <div className="os-fill" />
+              <button
+                title="Fechar lista"
+                onClick={() => {
+                  showShelf(false);
+                  stop();
+                }}
+              >
+                <X />
+              </button>
+            </div>
+            {tabs.size > 0 ? (
+              <div className="os-tabline">
+                {[...tabs].map(([url, id]) => {
+                  const item = { kind: "tab" as const, url, id };
+                  return (
+                    <button
+                      key={id}
+                      {...draggable(item)}
+                      aria-pressed={
+                        transfer?.kind === "tab" && transfer.id === id
+                      }
+                      title={url}
+                      onClick={() => send(item)}
+                    >
+                      <GripVertical />
+                      <span>{url.slice(8)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <small>
+                Nenhuma aba compatível. Use um endereço HTTPS sem parâmetros ou
+                fragmentos.
+              </small>
+            )}
+            {tabs.size > 0 && (
+              <small>
+                O link fica salvo no Espaço. O painel usa uma sessão separada
+                das abas.
+              </small>
+            )}
+          </div>
+        )}
         <div
           className={"os-stage os-stage-" + tiles.length}
           ref={stage}
@@ -686,20 +936,60 @@ function Board({
               report = grid.report(i);
             const address = slot.url && new URL(slot.url).host;
             const label = report?.host || address || title;
+            const kind = address ? serviceFor(label) : slot.type;
             return (
               <section
-                className="os-cell"
-                key={i}
+                className={"os-cell" + (hover === i ? " os-drop" : "")}
+                key={s.id + ":" + i}
                 aria-label={label}
                 data-cell={i}
+                onDragOver={(e) => {
+                  if (
+                    !transfer ||
+                    !e.dataTransfer.types.includes(
+                      "application/x-orla-position",
+                    )
+                  )
+                    return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect =
+                    transfer.kind === "tab" ? "copy" : "move";
+                  over(i);
+                }}
+                onDrop={(e) => {
+                  if (
+                    !transfer ||
+                    !e.dataTransfer.types.includes(
+                      "application/x-orla-position",
+                    )
+                  )
+                    return;
+                  e.preventDefault();
+                  place(i);
+                }}
               >
                 <div className="os-flex os-cellbar">
+                  {tiles.length > 1 && (
+                    <button
+                      className="os-grip"
+                      title="Trocar de posição"
+                      {...draggable({ kind: "page", index: i })}
+                      onClick={() => swap(i)}
+                    >
+                      <GripVertical />
+                    </button>
+                  )}
                   <button
                     className="os-page-label"
                     title="Escolher página"
                     onClick={() => start(i)}
                   >
-                    <Icon />
+                    {kind &&
+                    ["live", "music", "mail", "chat"].includes(kind) ? (
+                      <ServiceIcon kind={kind} />
+                    ) : (
+                      <Icon />
+                    )}
                     <span dir="auto">{label}</span>
                   </button>
                   {slot.url && (
@@ -719,17 +1009,6 @@ function Board({
                       </button>
                     </>
                   )}
-                  <button title="Alterar página" onClick={() => start(i)}>
-                    <Settings2 />
-                  </button>
-                  {tiles.length > 1 && (
-                    <button
-                      title="Trocar de posição"
-                      onClick={() => switchPlaces(i)}
-                    >
-                      <ArrowRightLeft />
-                    </button>
-                  )}
                   {s.layout > 1 && (
                     <button
                       title={
@@ -742,7 +1021,26 @@ function Board({
                       {focus === undefined ? <Maximize2 /> : <Minimize2 />}
                     </button>
                   )}
+                  <button
+                    title="Opções da página"
+                    onClick={() => {
+                      pick(i);
+                      open("actions");
+                    }}
+                  >
+                    <MoreHorizontal />
+                  </button>
                 </div>
+                {selecting && (
+                  <button className="os-dropzone" onClick={() => place(i)}>
+                    <ArrowRightLeft />
+                    {transfer.kind === "page" && transfer.index === i
+                      ? "Cancelar"
+                      : (transfer.kind === "page"
+                          ? "Trocar com "
+                          : "Colocar em ") + label}
+                  </button>
+                )}
                 <div className="os-slot" data-web={slot.url ? i : undefined}>
                   {slot.type === "home" ? (
                     <SpaceHome p={p} space={s} toast={toast} />
@@ -813,7 +1111,100 @@ function Board({
           {tiles.length > 1 && resize("x")}
           {tiles.length > 1 && resize("y")}
         </div>
+        <div
+          className="os-footer"
+          role="group"
+          aria-label="Ferramentas do espaço"
+        >
+          <button title="Início" aria-label="Início" onClick={close}>
+            <House />
+          </button>
+          <button
+            className="os-state"
+            title="Configurar espaço"
+            onClick={() => open("spaces")}
+          >
+            <Layers />
+            {tiles.length === 1 ? "1 página" : tiles.length + " páginas"}
+            <span>
+              {" "}
+              · {isPrivate ? "Sessão anônima" : "Espaços inteligentes"}
+            </span>
+          </button>
+          <div className="os-fill" />
+          {selecting ? (
+            <button onClick={stop}>
+              <X />
+              Cancelar
+            </button>
+          ) : (
+            <>
+              <button
+                aria-label="Abas abertas"
+                title="Trazer uma aba para a grade"
+                aria-pressed={shelf}
+                onClick={() => showShelf(!shelf)}
+              >
+                <PanelsTopLeft />
+                <span>Abas abertas</span>
+              </button>
+              {tiles.length > 1 && (
+                <button
+                  aria-label="Trocar"
+                  title="Trocar duas páginas"
+                  onClick={() => swap(tiles[0])}
+                >
+                  <ArrowRightLeft />
+                  <span>Trocar</span>
+                </button>
+              )}
+              {s.saved && !saved && (
+                <button
+                  title="Restaurar layout"
+                  aria-label="Restaurar layout"
+                  onClick={() => open("restore")}
+                >
+                  <History />
+                </button>
+              )}
+              <button
+                disabled={saved}
+                className="os-save"
+                title={saved ? "Layout salvo" : "Salvar layout"}
+                aria-label={saved ? "Layout salvo" : "Salvar layout"}
+                onClick={() =>
+                  apply(() =>
+                    edit((v) => {
+                      v.saved = arrangement(v);
+                    }),
+                  )
+                }
+              >
+                {saved ? <CloudCheck /> : <Save />}
+                <span>{saved ? "Layout salvo" : "Salvar layout"}</span>
+              </button>
+            </>
+          )}
+        </div>
       </div>
+      {control && (
+        <aside className="os-control-side" aria-label="Desempenho">
+          <OrlaControl
+            p={p}
+            close={() => showControl(false)}
+            board={{
+              spaceId: s.id,
+              mode: s.mode,
+              usage: grid.usage,
+              labels,
+              set: (next) =>
+                edit((v) => {
+                  v.mode = next;
+                }),
+            }}
+          />
+        </aside>
+      )}
       <dialog
         className="os-modal"
         ref={dialog}
@@ -835,6 +1226,84 @@ function Board({
               selector
             ) : modal === "edit" ? (
               <TilePicker apps={rail} slot={s.slots[target]} choose={change} />
+            ) : modal === "actions" ? (
+              <div className="os-action-list">
+                <button onClick={() => start(target)}>
+                  <Settings2 />
+                  Alterar página
+                </button>
+                {tiles.length > 1 && (
+                  <button onClick={() => swap(target)}>
+                    <ArrowRightLeft />
+                    Trocar de posição
+                  </button>
+                )}
+                {s.slots[target]?.url && (
+                  <button
+                    onClick={() => {
+                      open(undefined);
+                      requestAnimationFrame(() => grid.control(target, "home"));
+                    }}
+                  >
+                    <House />
+                    Início do site
+                  </button>
+                )}
+                <button onClick={() => change({ type: "empty" })}>
+                  <X />
+                  Remover da grade
+                </button>
+              </div>
+            ) : modal === "reset" ? (
+              <>
+                <p>
+                  Usar a divisão inicial em {s.name}? As páginas atuais sairão
+                  da grade. O layout salvo, as notas, as tarefas e as abas
+                  comuns serão preservados.
+                </p>
+                <button
+                  className="os-strong"
+                  onClick={() => {
+                    max(undefined);
+                    apply(() =>
+                      edit((v) => {
+                        const defaults = defaultsForSpaces().list;
+                        Object.assign(
+                          v,
+                          arrangement(
+                            defaults.find((d) => d.id === v.id) ?? defaults[0],
+                          ),
+                        );
+                      }),
+                    );
+                  }}
+                >
+                  Usar layout inicial
+                </button>
+              </>
+            ) : modal === "restore" ? (
+              <>
+                <p>
+                  Voltar à última divisão salva em {s.name}? Os sites e posições
+                  atuais serão substituídos. Suas tarefas, anotações e abas
+                  comuns serão preservadas.
+                </p>
+                <button
+                  className="os-strong"
+                  onClick={() => {
+                    max(undefined);
+                    apply(() =>
+                      edit((v) => {
+                        if (!v.saved)
+                          throw Error("O layout salvo não está disponível.");
+                        Object.assign(v, arrangement(v.saved));
+                      }),
+                    );
+                  }}
+                >
+                  Restaurar
+                </button>
+              </>
             ) : modal === "wall" ? (
               <div className="os-walls">
                 {Object.entries(wallpapers).map(([k, label]) => (
@@ -962,11 +1431,7 @@ export function SpacesBoard(
 ) {
   const state = useSpaces(props.toast);
   return state.current ? (
-    <Board
-      key={state.owner + ":" + state.current.id}
-      state={state}
-      {...props}
-    />
+    <Board key={state.owner} state={state} {...props} />
   ) : (
     <div className="os-placeholder">
       Abrindo espaços…<button onClick={props.close}>Voltar ao início</button>

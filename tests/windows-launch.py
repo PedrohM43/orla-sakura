@@ -91,7 +91,7 @@ def create_test_desktop(name):
 
 def check(home,profile,desk,name,output=Path("artifacts")):
     spaces = '--spaces' in sys.argv
-    folder=home/('Orla-Espacos-050' if spaces else 'Orla')/profile
+    folder=home/('Orla-Espacos-060' if spaces else 'Orla')/profile
     title_prefix = 'Pessoal · Orla' if spaces else 'Nova aba · Orla'
     pref=folder/'Default'/'Preferences'
     audit='--audit' in sys.argv

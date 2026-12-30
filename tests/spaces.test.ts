@@ -15,7 +15,7 @@ test("os espaços começam sem consultas externas nem estados compartilhados", (
     b = defaultsForSpaces();
   assert.deepEqual(
     a.list.map((s) => s.layout),
-    [1, 2, 2, 4],
+    [1, 3, 2, 3],
   );
   assert(a.list.every((s) => s.slots.every((v) => !v.url)));
   assignSlot(a.list[3], 0, { type: "site", url: "www.example.org" });
