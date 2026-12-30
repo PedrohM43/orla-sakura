@@ -79,6 +79,13 @@ def unpack(archive, expected, folder):
         actual = {name[len(prefix):]: value for name, value in hashes.items() if name.startswith(prefix)}
         if actual != build[key]:
             raise ValueError(f"Inventário de {prefix} diferente de BUILD.json.")
+    extension = json.loads((app / "extension/manifest.json").read_bytes())
+    count = len(extension["declarative_net_request"]["rule_resources"])
+    installer = (ROOT / "native/setup/Orla.iss").read_text("utf-8")
+    entries = re.findall(r'^Type: files; Name: "\{#IndexRoot\}\\_ruleset(\d+)"$',
+                         installer, re.MULTILINE)
+    if entries != [str(i) for i in range(1, count + 1)]:
+        raise ValueError("Os índices de desinstalação não correspondem ao manifesto.")
     manifest = "painel/org.orla.painel.json"
     if hashes[manifest] != sha256(ROOT / "native/panel/org.orla.painel.json"):
         raise ValueError("O manifesto do painel não corresponde ao do projeto.")

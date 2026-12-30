@@ -97,6 +97,14 @@ def check(home,profile,desk,name,output=Path("artifacts")):
     network=[]
     duration=seconds() if audit else 0
     command=[str(exe),profile]
+    # PrintWindow may return a white GPU surface on a hidden Windows desktop.
+    # Only seed disposable test profiles, never change the packaged defaults.
+    if not audit and os.environ.get("ORLA_QA_SOFTWARE_PAINT") == "1":
+        state=json.loads((Path(__file__).resolve().parents[1]/"core/local-state.json").read_bytes())
+        state["hardware_acceleration_mode"]={"enabled":False}
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder/"Local State").write_text(json.dumps(state),encoding="utf8")
+        print("QA: software rendering on disposable desktop",flush=True)
     if audit:
         before = inventory(root)
         pref.parent.mkdir(parents=True)
