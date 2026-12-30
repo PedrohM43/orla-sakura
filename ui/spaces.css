@@ -1193,6 +1193,27 @@
 .os-article p {
   margin: 11px 0 14px;
 }
+.os-article button.os-replace-reading {
+  border: 1px solid #c6b9ab;
+  background: #f7f0e6;
+  font: 550 13px Inter;
+  color: #433740;
+  white-space: normal;
+  padding: 10px 12px;
+}
+.os-article button.os-replace-reading:enabled:hover {
+  background: #ede6dc;
+}
+.os-article button:focus-visible {
+  outline: 2px solid #774193;
+  outline-offset: 1px;
+}
+@container slot (width < 305px) {
+  .os-article .os-flex {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
 @container desk (width < 820px) {
   .os-topbar {
     padding: 10px 10px 0;

@@ -1087,6 +1087,7 @@ function Board({
                   ) : slot.type !== "empty" ? (
                     <SpaceStarter
                       type={slot.type}
+                      position={s.id + ":" + i}
                       scene={s.scene}
                       edit={() => start(i)}
                       save={(url) =>

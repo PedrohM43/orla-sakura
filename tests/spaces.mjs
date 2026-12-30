@@ -80,18 +80,38 @@ try {
               (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
             )
             .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+        let surface = p;
+        while (
+          surface.parentElement &&
+          getComputedStyle(surface).backgroundColor === "rgba(0, 0, 0, 0)"
+        )
+          surface = surface.parentElement;
         return (
-          (luminance(getComputedStyle(p.parentElement).backgroundColor) +
-            0.05) /
+          (luminance(getComputedStyle(surface).backgroundColor) + 0.05) /
             (luminance(getComputedStyle(p).color) + 0.05) >=
           4.5
         );
       }),
   );
-  await click("Noite");
-  await page.waitForSelector('.os-article img[src="chuva-noturna.png"]');
-  await click("Dia");
+  const captions = new Set();
+  for (const [label, file] of [
+    ["Entardecer", "sakura"],
+    ["Luar", "luar"],
+    ["Noite", "chuva-noturna"],
+    ["Dia", "solar"],
+  ]) {
+    await click(label);
+    await page.waitForSelector('.os-article img[src="' + file + '.png"]');
+    await page.locator(".os-article img").evaluate((img) => img.decode());
+    assert.equal(await find(label).getAttribute("aria-pressed"), "true");
+    captions.add(await page.locator(".os-article [aria-live]").innerText());
+  }
+  assert.equal(captions.size, 4);
   await shot("estudos");
+  await click("Escolher outro material");
+  await page.getByLabel("Endereço HTTPS").waitFor();
+  await page.keyboard.press("Escape");
+  await page.waitForSelector(".os-modal[open]", { state: "hidden" });
   await choose("Gaming");
   await shot("gaming");
   await layout(3);
@@ -134,7 +154,9 @@ try {
   await page.waitForSelector("[role=checkbox][aria-checked=true]");
   assert.ok((await ratio()) > 53);
   await choose("Estudos");
+  await page.waitForSelector('.os-article img[src="solar.png"]');
   await page.reload();
+  await page.waitForSelector('.os-article img[src="solar.png"]');
   await page.waitForSelector(".os-journal textarea:enabled");
   assert.equal(
     await page.locator(".os-journal textarea").inputValue(),

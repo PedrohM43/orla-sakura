@@ -83,54 +83,106 @@ export function serviceFor(host?: string) {
   )?.[0];
 }
 
-function Study() {
-  const [view, scene] = useState(4);
+const lessons = [
+  {
+    scene: 5,
+    label: "Dia",
+    text: "A luz do sol deixa as nuvens quase brancas. Entre os prédios, as sombras ganham tons de azul.",
+    prompt:
+      "Escolha uma fachada. Que cor você usaria para pintar o lado que ficou na sombra?",
+  },
+  {
+    scene: 3,
+    label: "Entardecer",
+    text: "O rosa do céu chega às janelas. Nos prédios mais distantes, o violeta já ocupa quase toda a fachada.",
+    prompt:
+      "Compare o contorno dos prédios com o céu. Onde as duas cores quase se misturam?",
+  },
+  {
+    scene: 4,
+    label: "Luar",
+    text: "O céu e o mar têm tons próximos de azul. Um ponto de luz na costa desenha um caminho sobre a água.",
+    prompt:
+      "Observe os reflexos. Que cor você escolheria para a parte mais clara de cada onda?",
+  },
+  {
+    scene: 7,
+    label: "Noite",
+    text: "Na chuva, as luzes dos prédios se espalham. As gotas atravessam o céu violeta em linhas finas.",
+    prompt:
+      "Compare esta cena com a de luar. Qual detalhe chama sua atenção primeiro em cada uma?",
+  },
+] as const;
+
+function Study({ position, edit }: { position: string; edit: () => void }) {
+  // Only the selected illustration belongs to this tab. A reorder preserves
+  // the logical position. Never put the journal or its text in web storage.
+  const key = "orla.study.scene:" + position;
+  const [index, select] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(key);
+      const found = lessons.findIndex((v) => String(v.scene) === saved);
+      if (found >= 0) return found;
+    } catch {
+      /* session storage unavailable */
+    }
+    return 2;
+  });
+  const lesson = lessons[index];
   return (
     <article className="os-article">
       <small>
-        Estudo de cor <span>·</span> 03
+        Estudo de cor <span>·</span> {index + 1} de {lessons.length}
       </small>
       <h2>A luz do horizonte</h2>
       <img
-        src={images[view] + ".png"}
-        alt={"Vista da cidade no tema " + wallpapers[view]}
+        src={images[lesson.scene] + ".png"}
+        alt={"Paisagem no tema " + wallpapers[lesson.scene]}
       />
-      <p>
-        O sol já tinha sumido no mar, mas a cidade ainda brilhava em tons de
-        violeta.
-      </p>
-      <p>Sobre a água, cada luz se alongava com o movimento das ondas.</p>
-      <div className="os-flex">
-        {[5, 3, 4, 7].map((v, i) => (
-          <button key={v} aria-pressed={view === v} onClick={() => scene(v)}>
-            {["Dia", "Entardecer", "Luar", "Noite"][i]}
+      <div className="os-flex" role="group" aria-label="Iluminação da paisagem">
+        {lessons.map((item, i) => (
+          <button
+            key={item.scene}
+            aria-pressed={i === index}
+            onClick={() => {
+              select(i);
+              try {
+                sessionStorage.setItem(key, String(item.scene));
+              } catch {
+                /* local selection still works */
+              }
+            }}
+          >
+            {item.label}
           </button>
         ))}
       </div>
-      <p>
-        Escolha um ponto na paisagem e compare as três cenas. Qual cor aparece
-        na sombra durante o dia? O que ganha destaque à noite?
-      </p>
-      <p>
-        Use as anotações para registrar sua paleta. Para estudar outro assunto,
-        abra <b>Alterar página</b> e escolha seu material.
-      </p>
+      <section aria-live="polite" aria-atomic="true">
+        <p>{lesson.text}</p>
+        <p>{lesson.prompt}</p>
+      </section>
+      <p>Registre sua paleta no caderno.</p>
+      <button type="button" className="os-replace-reading" onClick={edit}>
+        <BookOpen size={15} /> Escolher outro material
+      </button>
     </article>
   );
 }
 
 export function SpaceStarter({
   type,
+  position,
   scene,
   save,
   edit,
 }: {
   type: Choice;
+  position: string;
   scene: number;
   save: (url: string) => void;
   edit: () => void;
 }) {
-  if (type === "reading") return <Study />;
+  if (type === "reading") return <Study position={position} edit={edit} />;
   const item = suggestions[type],
     Icon = starters[type][1];
   const cover = "url(" + images[scene] + ".png)";

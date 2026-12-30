@@ -21,6 +21,8 @@ A variante de desenvolvimento para Windows x64 tem perfil e registro de painel p
 
 Os serviços sugeridos aguardam o primeiro clique em **Fixar e abrir**. Depois disso, o espaço guarda o endereço e carrega o site ao mostrar aquela página. A disponibilidade e o login dependem de cada serviço.
 
+Em **Estudos**, cada iluminação traz uma observação e uma pergunta diferentes. Ao trocar de espaço ou recarregar a mesma aba, o exercício retoma a cena escolhida. Use **Escolher outro material** para estudar com um site seu e manter o caderno aberto.
+
 ## Orla Control 2.0
 
 Clique no velocímetro para mostrar ou recolher o painel. A grade reserva a largura necessária. Em telas muito estreitas, alterne entre o painel e as páginas. A janela lembra a escolha durante a sessão.
