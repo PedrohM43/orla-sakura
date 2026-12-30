@@ -258,15 +258,28 @@ export function pageInsets() {
   return { set, stop };
 }
 
-// The desktop watch page chooses columns from the window width even when
-// a pinned application has already used some of that space. Let the site's
-// own flex layout wrap related videos and keep its controls reachable.
+// YouTube chooses a minimum player size from the full viewport and aspect
+// ratio. A 16:9 live stream can require a 1,221px row even on a page wider
+// than the compact breakpoint. Size the row against the inset app instead:
+// keep the site's own minimum where possible and leave room for the chat,
+// the two outside margins and the gutter. Never crop a centered row.
 function watchLayout(inset: number) {
   const watch = "html:root:not(:fullscreen) ytd-app ytd-watch-flexy";
-  return `@media (max-width:${1010 + inset}px) {
-    ${watch} #columns {min-width:0!important;flex-wrap:wrap!important}
+  return `
+  ${watch} #columns {
+    box-sizing:border-box!important;width:100%!important;min-width:0!important
+  }
+  ${watch} #columns > #primary {
+    min-width:min(var(--ytd-watch-flexy-min-player-width,640px),
+      max(0px,100% - var(--ytd-watch-flexy-sidebar-min-width,320px)
+        - 3 * var(--ytd-watch-flexy-horizontal-page-margin,16px)))!important
+  }
+  ${watch} #primary #player-container-outer {
+    min-width:0!important;max-width:100%!important
+  }
+  @media (max-width:${1010 + inset}px) {
+    ${watch} #columns {flex-wrap:wrap!important}
     ${watch} #columns > #primary {min-width:min(480px, 100% - 32px)!important}
-    ${watch} #primary #player-container-outer {min-width:0!important;max-width:100%!important}
     ${watch} #columns > #secondary {
       min-width:min(320px, 100% - 32px)!important;max-width:100%!important;
       box-sizing:border-box!important
@@ -275,6 +288,7 @@ function watchLayout(inset: number) {
   @media (max-width:${510 + inset}px) {
     ${watch} #above-the-fold #top-row {flex-wrap:wrap!important}
     ${watch} #above-the-fold :is(#owner,#actions,#description,#bottom-row),
+    ${watch} :is(#chat-container,ytd-live-chat-frame),
     ${watch} yt-lockup-view-model {min-width:0!important;max-width:100%!important}
     ${watch} #above-the-fold :is(#owner,#actions),
     ${watch} #related,

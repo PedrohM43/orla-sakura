@@ -5,7 +5,7 @@ import { localPanel } from "./integrated-fixture.mjs";
 import { railButton } from "./pane-controls.mjs";
 import { until } from "./until.mjs";
 
-const { ctx, close } = await localPanel();
+const { ctx, home, close } = await localPanel();
 const watch = "https://www.youtube.com/watch?v=orla-layout";
 const fixture = `<!doctype html><meta charset="utf-8"><title>Vídeo local</title>
 <style>
@@ -22,13 +22,28 @@ const fixture = `<!doctype html><meta charset="utf-8"><title>Vídeo local</title
   #bottom-row{display:flex}
   #description{min-width:381px;flex:1}
   #closed{position:fixed;left:0;top:100px;transform:translateX(-100%);width:200px;height:240px}
+  /* A wide live player gets a 480px minimum height even when the dock
+     takes up part of a desktop viewport. The centered row can extend
+     under either edge without increasing the document's scrollWidth. */
+  .live{
+    --ytd-watch-flexy-min-player-width:calc(480px * (16 / 9));
+    --ytd-watch-flexy-sidebar-min-width:320px;
+    --ytd-watch-flexy-horizontal-page-margin:16px;
+    display:flex;flex-direction:column;align-items:center
+  }
+  .live #columns{width:100%;min-width:calc(var(--ytd-watch-flexy-min-player-width) + 368px)}
+  .live :is(#primary,#player-container-outer){min-width:var(--ytd-watch-flexy-min-player-width)}
+  .live #secondary{width:528px;padding-right:16px;min-width:320px}
+  .live #chat-container{height:120px;background:#292238}
+  #owner{height:42px}
   @media(max-width:1000px){#secondary{display:none}#columns{min-width:0}#primary,#player-container-outer{min-width:320px}}
 </style>
 <ytd-app><header></header><ytd-watch-flexy><div id="columns">
 <div id="primary"><div id="player-container-outer"><div id="player"></div></div>
 <div id="above-the-fold"><h1 id="title">Um dia na serra</h1>
+<div id="top-row"><div id="owner">Canal local</div></div>
 <div id="bottom-row"><div id="description">Descrição do vídeo</div></div></div></div>
-<div id="secondary">Para ver depois</div></div></ytd-watch-flexy></ytd-app>
+<div id="secondary"><div id="chat-container">Chat ao vivo</div>Para ver depois</div></div></ytd-watch-flexy></ytd-app>
 <div id="closed"></div>`;
 
 const inspect = ([l, r]) => {
@@ -42,6 +57,8 @@ const inspect = ([l, r]) => {
     "#primary",
     "#player",
     "#title",
+    "#owner",
+    "#chat-container",
     "#description",
     "#secondary",
   ].filter((s) => {
@@ -149,6 +166,74 @@ try {
   await until(p, fits, [0, 46]);
   await p.goBack();
   await check(0, 46);
+  await size(1903);
+  await click("Mover barra para a esquerda");
+  await check(46, 0);
+  await home.evaluate(async () => {
+    const { prefs } = await chrome.storage.local.get("prefs");
+    await chrome.storage.local.set({
+      prefs: {
+        ...prefs,
+        panelPinned: true,
+        panelWidth: 727,
+        railSide: "left",
+        openSide: "left",
+      },
+    });
+  });
+  await click("WhatsApp");
+  await until(
+    p,
+    () =>
+      Math.abs(
+        document.querySelector("header").getBoundingClientRect().left - 773,
+      ) < 1,
+  );
+  await p.evaluate(() =>
+    document.querySelector("ytd-watch-flexy").classList.add("live"),
+  );
+  await check(773, 0);
+  assert.ok((await railButton(p, "WhatsApp", false)).x >= 726);
+  // Keep both columns usable. Hiding the chat or clipping its parent
+  // should not pass merely because the page no longer scrolls horizontally.
+  const live = await p.evaluate(() => {
+    const rect = (s) => document.querySelector(s).getBoundingClientRect();
+    const chat = rect("#chat-container");
+    const video = rect("#player");
+    return {
+      edge: rect("header").left,
+      video: video.left,
+      title: rect("#title").left,
+      channel: rect("#owner").left,
+      chat: chat.width,
+      alongside: chat.left >= video.right && chat.top < video.bottom,
+    };
+  });
+  assert.equal(live.title, live.edge + 16);
+  assert.equal(live.video, live.title);
+  assert.equal(live.channel, live.title);
+  assert.ok(live.alongside && live.chat >= 320);
+  console.log("Live com painel fixado", live);
+  for (const side of ["left", "right"]) {
+    if (side === "right") await click("Mover barra para a direita");
+    for (const width of [
+      1920, 1903, 1792, 1784, 1776, 1536, 1366, 1268, 1100, 1920,
+    ]) {
+      await size(width);
+      await check(side === "left" ? 773 : 0, side === "right" ? 773 : 0);
+    }
+    await p.evaluate(() => scrollTo(10000, 240));
+    await p.waitForTimeout(320);
+    await check(side === "left" ? 773 : 0, side === "right" ? 773 : 0);
+    assert.equal(await p.evaluate(() => scrollX), 0);
+  }
+  await click("WhatsApp");
+  await check(0, 46);
+  await click("Ocultar barra do Orla");
+  await check(0, 0);
+  console.log(
+    "OK transmissão ao vivo, título, canal e chat com app de 727 px, nos dois lados",
+  );
   console.log(
     "OK barra fora do vídeo, título e descrição nos dois lados, painel fixo, rolagem, remontagem, tela cheia, 100vw e navegação",
   );
