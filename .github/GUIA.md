@@ -1,8 +1,10 @@
 # Primeiros passos no Orla Sakura
 
-[Voltar à apresentação](README.md) · [Baixar a versão de avaliação](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Solução de problemas](#se-algo-não-abrir)
+[Voltar à apresentação](README.md) · [Vídeo e guia visual](VIDEO.md) · [Baixar a versão de avaliação](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Solução de problemas](#se-algo-não-abrir)
 
 Os links de download deste guia apontam para a prévia pública **0.4.2**. Use páginas públicas e dados de demonstração ao avaliar o navegador. A [distribuição da 0.4.3 está suspensa](../docs/PREVIA-0.4.3.md#estado-da-verificação) após um alerta do Microsoft Defender no Windows.
+
+**Viu um recurso no vídeo e não o encontrou na 0.4.2?** A apresentação mostra a interface 0.4.3.11 em desenvolvimento para Windows. A barra fixa na janela, a previsão do tempo, os downloads em segundo plano, o menu da loja e o Escudo com uBlock Origin aparecem nessa revisão. Consulte o [guia visual por capítulo](VIDEO.md) para localizar cada um.
 
 [Barra e apps](#barra-de-aplicativos) · [Orla Player](#assistir-enquanto-navega) · [Tela dividida](#tela-dividida) · [Muse](#muse) · [Temas e perfis](#temas-e-perfis) · [Atalhos](#atalhos)
 

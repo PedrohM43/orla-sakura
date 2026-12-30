@@ -1,68 +1,77 @@
 <div align="center">
-  <img src="../assets/mark.svg" width="64" height="64" alt="">
   <h1>Orla Sakura</h1>
-  <p><strong>O navegador de quem vive trocando de aba.</strong></p>
-  <p>Deixe uma página fixa, troque a outra e acompanhe um vídeo na mesma janela.</p>
+  <p><strong>Um navegador em português para quem vive trocando de aba.</strong></p>
   <p>
-    <a href="#baixar-a-prévia"><strong>Baixar a prévia</strong></a>
+    <a href="VIDEO.md"><strong>Guia visual</strong></a>
+    &nbsp; · &nbsp; <a href="#baixar-a-prévia">Baixar 0.4.2</a>
     &nbsp; · &nbsp; <a href="GUIA.md">Guia rápido</a>
-    &nbsp; · &nbsp; <a href="../docs/RECURSOS.md">Recursos</a>
   </p>
 </div>
 
-[![Nova aba do Orla Sakura com paisagem de Tóquio ao entardecer, pesquisa, atalhos e barra de apps à esquerda](media/041-inicio.png)](media/041-inicio.png)
+[![Orla • Tudo na mesma janela. A cidade ao entardecer e as cerejeiras do tema Sakura. Abrir o guia visual.](media/04311/orla.webp)](VIDEO.md)
 
-<p align="center"><em>Sakura ao entardecer</em> &nbsp; · &nbsp; <a href="media/041-luar.png">Ver o tema Luar</a></p>
+<p align="center"><a href="https://github.com/PedrohM43/orla-sakura/raw/refs/heads/midia/Orla.mp4"><strong>Baixar vídeo</strong></a> · 1min12s · Full HD · 45,8 MB</p>
 
-> **Distribuição da 0.4.3 suspensa.** O Microsoft Defender sinalizou o iniciador de teste do Windows. Não execute nem restaure as cópias sinalizadas. Os links de download desta página são da versão 0.4.2. [Veja o estado da verificação e as mudanças em desenvolvimento](../docs/PREVIA-0.4.3.md).
+O **Orla Sakura** é um navegador experimental baseado no Chromium para Windows e Linux. Deixe uma referência aberta à esquerda, alterne entre fontes e anotações à direita e acompanhe uma aula no player. No Windows, seus apps também ficam ao lado da página.
 
-O **Orla Sakura** é um navegador em português para **Windows e Linux**, baseado no Chromium 159. A interface combina paisagens de anime com uma barra lateral que acompanha a navegação. Você escolhe onde ficam os aplicativos, quais páginas aparecem juntas e quanto espaço sobra para ler.
+> [!IMPORTANT]
+> **Para baixar, use a [prévia 0.4.2](#baixar-a-prévia).** O vídeo apresenta a interface **0.4.3.11 em desenvolvimento para Windows**. A distribuição da 0.4.3 está suspensa após um alerta do Microsoft Defender sobre o iniciador de teste. Não execute nem restaure cópias sinalizadas. [Estado da verificação](../docs/PREVIA-0.4.3.md#estado-da-verificação)
 
-## Duas páginas, uma referência fixa
+## O que você já pode experimentar
 
-Quem estuda com um artigo aberto sabe como é perder o trecho certo ao trocar para o caderno. No Orla, abra **Dividir páginas**, escolha a segunda aba e fixe a que quer manter à vista. Em **Meu espaço**, um clique em outra aba troca apenas o lado livre.
+### Fixe uma página e troque a outra
 
-| 1 · Escolha uma leitura | 2 · Troque a leitura pelas notas |
+Abra **Dividir páginas**, escolha a segunda aba e fixe a que precisa consultar. Em **Meu espaço**, selecione outra aba para trocar apenas a página livre. Você pode inverter os lados ou desfazer a divisão quando quiser.
+
+| Consulte a estante e o artigo | Troque o artigo pelas notas |
 | :---: | :---: |
-| [![A estante e a crônica A última travessia em duas áreas da mesma janela](media/041-divisao.png)](media/041-divisao.png) | [![A mesma estante à esquerda e o caderno Notas de viagem à direita](media/041-troca.png)](media/041-troca.png) |
+| [![A estante e a crônica A última travessia lado a lado.](media/041-divisao.png)](media/041-divisao.png) | [![A estante continua à esquerda e o caderno Notas de viagem aparece à direita.](media/041-troca.png)](media/041-troca.png) |
 
-Experimente também com uma planilha e os sites que você consulta para preenchê-la. Cada dupla reúne duas abas comuns da mesma janela. Você pode [inverter os lados, trocar uma página ou desfazer a divisão](GUIA.md#tela-dividida).
+[Guia da tela dividida](GUIA.md#tela-dividida) · [Atalhos de teclado](GUIA.md#atalhos)
 
-## Aplicativos na barra lateral
+### Apps e Muse na barra lateral
 
-No **Windows**, WhatsApp, Instagram, Discord, X e Telegram abrem dentro do navegador, sem criar outra janela nem ocupar a fileira de abas. Use **+** para adicionar um endereço HTTPS ou aproveitar um site aberto. No Linux, use as abas comuns e a tela dividida para esses sites.
+No **Windows**, WhatsApp, Instagram, Discord, X e Telegram abrem dentro da mesma janela, sem ocupar a fileira de abas. A estrela violeta abre o [Muse](GUIA.md#muse) diretamente no painel. Use **+** para adicionar um endereço HTTPS ou aproveitar um site aberto.
 
 - **Lado a lado** reserva espaço para o app e mantém o conteúdo da página à vista. É o padrão.
-- **Sobreposição** coloca o painel sobre a página. Alterne com o alfinete e arraste a borda para ajustar a largura.
-- **Posição independente** permite mover os ícones para a direita ou para a esquerda e escolher de que lado o app abre. Nos sites compatíveis, a barra mede 46 px e pode ser ocultada.
+- **Sobreposição** coloca o app sobre a página. Alterne com o alfinete e arraste a borda para ajustar a largura.
+- **Posição** permite escolher separadamente o lado dos ícones e o lado do painel. A barra compacta pode ser recolhida.
 
-[Ver os dois lados da barra](GUIA.md#barra-de-aplicativos) · [Ativar o painel no Windows](../docs/PAINEL.md#ativar-e-remover-no-windows)
+[![Site do Muse no painel ao lado da nova aba Sakura, em um perfil de demonstração sem login.](media/muse-direto.png)](media/muse-direto.png)
 
-## Orla Player
+O painel do Windows usa WebView2 e tem sessão própria. No Linux, use abas comuns ou a tela dividida para os sites. A estrela abre as ferramentas locais. [Ativar o painel no Windows](../docs/PAINEL.md#ativar-e-remover-no-windows) · [Ferramentas opcionais do Muse](../docs/MUSE.md)
 
-Clique com o botão direito em um vídeo em reprodução e escolha **Enviar para o Orla Player**. O vídeo fica encaixado na lateral enquanto você navega. Mantenha a aba de origem aberta para fornecer a imagem e o som.
+### Assista enquanto navega
 
-[![Vídeo de demonstração encaixado acima das ferramentas do Muse, com o artigo e o rascunho à direita](media/041-muse.png)](media/041-muse.png)
+Clique com o botão direito em um vídeo compatível e escolha **Enviar para o Orla Player**. O player começa no modo minimalista. Mantenha a aba de origem aberta para fornecer a imagem e o som.
 
-O player começa no modo **Minimalista**. Passe o ponteiro sobre o vídeo para ver os controles. Use [**Flutuar**](media/041-flutuante.png) para arrastá-lo até um canto da página e **Encaixar** para devolvê-lo à barra. Você pode ativar **Abas** e **Capítulos** na engrenagem. [Conheça os controles e limites de reprodução](../docs/PLAYER.md).
+| Encaixado na lateral | Flutuando sobre a página |
+| :---: | :---: |
+| [![O trem das seis continua tocando na lateral durante a leitura.](media/04311/player.webp)](VIDEO.md#orla-player) | [![Vídeo no canto superior direito com o artigo em toda a largura.](media/04311/flutuante.webp)](VIDEO.md#orla-player) |
 
-## Muse na lateral
+Passe o ponteiro sobre o vídeo para ver os controles. Use **Flutuar** para arrastá-lo até um canto e **Encaixar** para devolvê-lo à barra. Ative **Abas** e **Capítulos** na engrenagem se quiser. [Controles e limites do player](../docs/PLAYER.md#controles)
 
-No Windows, clique na estrela violeta ou pressione <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd>. O site muse.ai abre direto no painel, na mesma janela. Clique de novo na estrela para recolhê-lo.
+## Em desenvolvimento no Windows
 
-[![Site muse.ai aberto no painel esquerdo do Orla, com a paisagem Sakura e uma única aba no topo](media/muse-direto.png)](media/muse-direto.png)
+As novidades abaixo fazem parte da interface **0.4.3.11** mostrada no vídeo. Os downloads da **0.4.2** ainda não incluem essas mudanças.
 
-<p align="center"><em>Site do Muse no Windows, em um perfil de demonstração sem login.</em></p>
+### Uma nova aba que acompanha o dia
 
-Em **Configurações da barra → Ferramentas do Muse**, prepare um trecho para resumir ou uma lista de abas para organizar. Revise o conteúdo antes de enviar. A integração opcional com a API do Muse Spark exige chave própria e pode ter custo.
+[![O tema do Orla muda entre sol, chuva à tarde, pôr do sol e tempestade à noite.](media/04311/tempo.webp)](VIDEO.md#temas-e-clima)
 
-> No Linux, a estrela abre as ferramentas locais.
+Escolha um papel de parede ou deixe a paisagem acompanhar o relógio e a previsão da sua cidade. A previsão é opcional e usa dados do [Open-Meteo](https://open-meteo.com/). [Ver uma imagem estática](media/04311/clima.webp) · [Configurar temas e clima](../docs/INTERFACE.md#temas-e-papel-de-parede)
 
-[Como usar as ferramentas do Muse](GUIA.md#muse) · [Dados enviados e configuração da API](../docs/MUSE.md)
+### O que mudou na barra
 
-## Do trabalho à leitura
+- **Barra fixa na janela.** Os ícones permanecem visíveis ao recarregar e trocar de site compatível. A faixa reservada mantém a página ao lado dos ícones. [Ver como funciona](../docs/INTERFACE.md#barra-da-janela)
+- **Escudo com uBlock Origin completo.** Controle o bloqueio por site, consulte as listas e ajuste os filtros. Para usar a integração em guias anônimas, permita o acesso do Orla e do uBlock Origin e reinicie o navegador. [Configurar o Escudo](../docs/ESCUDO.md) · [Adaptação 1.78.2 e licença](../extensions/ublock/README.md)
+- **Extensões da Chrome Web Store.** Abra a loja pela barra, escolha uma extensão compatível e confira as permissões antes de confirmar. [Passo a passo](../docs/INTERFACE.md#instalar-extensões)
+- **Downloads de vídeo.** Escolha a qualidade disponível em vídeos compatíveis. Aguarde o aviso **Pode fechar a aba** e mantenha o Orla aberto. O suporte depende da origem e do formato. [Ver limites](../docs/PLAYER.md#baixar-vídeo)
 
-[![Nova aba na paisagem Luar, com céu estrelado, tema AMOLED e ícones à direita](media/041-luar.png)](media/041-luar.png)
+[Conhecer as sete funções em imagens](VIDEO.md) · [Comparar Windows e Linux](../docs/RECURSOS.md) · [Sessões dos apps](../docs/PAINEL.md#sessões-e-limites)
+
+<details>
+<summary><strong>Perfis, leitura, aparência e outras ferramentas</strong></summary>
 
 | Recurso | O que você pode fazer |
 | --- | --- |
@@ -75,6 +84,8 @@ Em **Configurações da barra → Ferramentas do Muse**, prepare um trecho para 
 | **Cofre local** | Experimente a transferência manual de dados em arquivo criptografado usando apenas dados fictícios. |
 
 [Personalizar o Orla](GUIA.md#temas-e-perfis) · [Atalhos de teclado](GUIA.md#atalhos) · [Comparar os recursos por sistema](../docs/RECURSOS.md)
+
+</details>
 
 ## Baixar a prévia
 
@@ -103,11 +114,9 @@ Os executáveis próprios da edição Dev usam uma assinatura de teste. O Window
 
 ## O que foi verificado
 
-A suíte da 0.4.2 simula a entrada no Instagram pelo Facebook em um perfil temporário. Ela verifica quando a permissão é concedida, se o bloqueio volta após o retorno e se a exceção fica desativada nos modos Rigoroso e Agressivo.
+**0.4.2 publicada.** Os testes em perfis temporários cobrem a entrada no Instagram pelo Facebook, a duração da permissão, o retorno ao bloqueio e os modos de proteção. [Resultados e evidências da versão](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-evidencias.zip)
 
-As capturas usam páginas de exemplo. Os testes usaram vídeo local silencioso e respostas simuladas do Muse. Áudio real, serviços com login, YouTube, Netflix e conteúdo protegido ainda precisam de validação.
-
-[Resultados e evidências](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-evidencias.zip) · [Como repetir os testes](../docs/TESTES.md) · [Resultados históricos da 0.1.0](../docs/RESULTADOS.md)
+**Interface 0.4.3.11.** O teste do Escudo usa uma página local com três pedidos de publicidade e um recurso legítimo. Ele verifica o resultado na rede e no painel, a pausa por site, o isolamento das guias anônimas e o retorno aos filtros locais. Os dados da apresentação são de demonstração. Serviços externos e conteúdos protegidos têm limitações próprias. [Verificações e instruções para repetir](../docs/TESTES.md#escudo-e-guias-anônimas--prévia-04311)
 
 ## Para quem desenvolve
 

@@ -4,6 +4,10 @@ Use perfis novos e dados sintéticos. Nunca selecione uma pasta de sincronizaç�
 
 ## Escudo e guias anônimas · prévia 0.4.3.11
 
+Na verificação de 30 de dezembro de 2026, os 74 testes de TypeScript passaram. No Rust, passaram dois testes da biblioteca e 13 do compilador de filtros. O painel .NET compilou sem erros ou avisos. A reconstrução do componente uBlock Origin conferiu os 670 arquivos da adaptação. A verificação do Escudo em perfis temporários passou três vezes seguidas. Os testes de filtros pessoais, de navegação anônima com o componente completo e com as listas de reserva e do filtro do player também passaram.
+
+O contador da página chega ao painel depois da consulta assíncrona à aba ativa. O teste aguarda o valor exato nos dois tipos de janela e verifica separadamente quais scripts chegaram ao servidor local. Essa verificação não inclui a geração de instaladores nem resolve o [alerta sobre o iniciador](PREVIA-0.4.3.md#estado-da-verificação).
+
 Use `python tests/ublock-package.py` para reconstruir o componente em uma pasta temporária só com os arquivos incluídos na distribuição. O teste compara os inventários de fontes para Windows e Linux e confere se a verificação detecta uma alteração sem sobrescrever o arquivo. Quando `ORLA_UBLOCK` está definido, também compara cada arquivo com a instalação indicada.
 
 Antes de conceder acesso anônimo, confira a primeira abertura e a reabertura no mesmo perfil descartável com `node tests/shield-boot.mjs`. O roteiro verifica o estado do motor, as regras de reserva e os erros nos dois componentes. No Windows, rode também `python tests/windows-shield-boot.py` com `ORLA_ENGINE`, `ORLA_EXTENSION` e `ORLA_UBLOCK` apontando para o Chromium e os componentes. Esse teste abre a interface em uma área de trabalho isolada, sem porta de depuração ou opções de automação. Ele confere se os dois componentes continuam carregados pelo iniciador com o modo de desenvolvedor desligado e as permissões de guias anônimas intactas.

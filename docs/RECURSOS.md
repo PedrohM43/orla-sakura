@@ -1,5 +1,7 @@
 # O que dá para testar no Orla
 
+O [guia da 0.4.2](../.github/GUIA.md) acompanha os pacotes públicos. A [apresentação em vídeo](../.github/VIDEO.md) mostra a interface 0.4.3.11 em desenvolvimento para Windows. Consulte os [limites da distribuição](PREVIA-0.4.3.md#estado-da-verificação) antes de comparar as duas versões.
+
 A edição de avaliação é destinada a dados de teste. Para experimentar a interface, abra o guia `COMECE-AQUI.html` que fica ao lado do executável. Para acompanhar a implementação, abra este documento na cópia extraída de `Orla-fontes.zip`. Os links para o código e os testes apontam para a árvore de fontes.
 
 ## Escolha de edição

@@ -3,6 +3,7 @@
 /core/windows.json -text
 /extensions/model/en-pt.json -text
 *.png binary
+*.webp binary
 *.ico binary
 *.gz binary
 /extensions/ublock/*.zip binary linguist-vendored

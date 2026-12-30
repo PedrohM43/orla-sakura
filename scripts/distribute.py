@@ -217,12 +217,16 @@ def source_files():
     # Ship the guides and only the images they reference. Avoid sweeping
     # local, unreviewed screenshots into a public archive.
     images=set()
-    for name in ('README.md','GUIA.md','SECURITY.md','CONTRIBUTING.md'):
+    for name in ('README.md','GUIA.md','VIDEO.md','SECURITY.md','CONTRIBUTING.md'):
         doc=ROOT/'.github'/name
         yield doc
-        images.update(re.findall(r'\((media/[A-Za-z0-9_-]+\.png)\)',doc.read_text('utf-8')))
+        images.update(re.findall(r'\((media/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.(?:png|webp))\)',
+                                 doc.read_text('utf-8')))
     for name in sorted(images):
-        yield ROOT/'.github'/name
+        image = ROOT/'.github'/name
+        if not allowed(image) or not image.resolve().is_relative_to(ROOT/'.github/media'):
+            raise ValueError(f"Missing or invalid guide image: {name}")
+        yield image
     for name in PROJECT:
         for f in sorted((ROOT/name).rglob('*')):
             if f.relative_to(ROOT).parts[:3] in (('native','panel','obj'), ('native','panel','bin'),

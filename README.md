@@ -1,14 +1,29 @@
 # Orla Sakura
 
-[Apresentação e capturas do navegador](https://github.com/PedrohM43/orla-sakura#readme) · [Primeiros passos](https://github.com/PedrohM43/orla-sakura/blob/v0.4.2/.github/GUIA.md) · [Recursos de cada edição](docs/RECURSOS.md)
+[Apresentação no GitHub](https://github.com/PedrohM43/orla-sakura#readme) · [Vídeo e guia visual](.github/VIDEO.md) · [Primeiros passos](.github/GUIA.md) · [Recursos por edição](docs/RECURSOS.md)
 
-Navegador de desktop experimental com interface em português, arte de anime, barra de aplicativos, painel do Muse, perfis separados, filtro de rede, leitura e cofre local. O projeto ainda não tem canal público de atualização. Use dados de demonstração nas prévias publicadas.
+O Orla Sakura é um navegador experimental para Windows e Linux, baseado no Chromium e com interface em português. Combina tela dividida, player de vídeo e uma nova aba com ilustrações de anime. No Windows, os aplicativos e o Muse podem abrir em um painel integrado à janela.
 
-> **Distribuição da 0.4.3 suspensa.** Durante os testes, o Microsoft Defender sinalizou o iniciador dessa versão no Windows. Não execute nem restaure as cópias sinalizadas. [Veja o estado da verificação](docs/PREVIA-0.4.3.md#estado-da-verificação).
+> **A distribuição da 0.4.3 está suspensa.** O Microsoft Defender sinalizou o iniciador de teste dessa versão no Windows. Não execute nem restaure as cópias sinalizadas. [Veja o estado da verificação](docs/PREVIA-0.4.3.md#estado-da-verificação).
 
-[Baixar a prévia já publicada 0.4.2](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Guia do player](docs/PLAYER.md) · [Painel integrado no Windows](docs/PAINEL.md) · [Verificações](docs/TESTES.md)
+## Qual versão estou vendo?
 
-**Em preparação · 0.4.3** — Agora você pode encerrar as sessões dos apps da barra no Windows sem sair das abas comuns. O login do Instagram pelo Facebook reconhece mais variações do botão e respeita o mesmo limite de cinco minutos quando duas abas entram juntas. O iniciador confere os arquivos da interface antes de abrir o perfil. [Ver a lista de mudanças](docs/PREVIA-0.4.3.md).
+- **[0.4.2 publicada](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2)**. Prévia de avaliação com o Orla Player, a tela dividida e o painel de aplicativos no Windows. Use um perfil de teste e dados fictícios. O projeto ainda não tem um canal público de atualizações.
+- **[0.4.3.11 em desenvolvimento](.github/VIDEO.md)**. Interface de Windows exibida no [vídeo de 1min12s](https://github.com/PedrohM43/orla-sakura/raw/refs/heads/midia/Orla.mp4). O quarto número identifica uma revisão local da extensão do Orla. O manifesto de distribuição continua em 0.4.3.
+
+### Novidades da interface em desenvolvimento
+
+| Recurso | Guia |
+| --- | --- |
+| Barra persistente e sessões dos apps | [Posição, sobreposição e tamanho](docs/INTERFACE.md#barra-da-janela) · [Encerrar sessões do painel](docs/PAINEL.md#sessões-e-limites) |
+| Nova aba | [Temas e papel de parede](docs/INTERFACE.md#temas-e-papel-de-parede) · [Previsão do tempo](docs/INTERFACE.md#previsão) · [Mascote opcional, desligado por padrão](docs/INTERFACE.md#meu-muse) |
+| Vídeo | [Assistir no Orla Player](docs/PLAYER.md#como-assistir) · [Baixar vídeos compatíveis e aguardar o aviso antes de fechar a aba](docs/PLAYER.md#baixar-vídeo) |
+| Escudo | [uBlock Origin completo 1.78.2](docs/ESCUDO.md) · [Permissões em guias anônimas](docs/ESCUDO.md#guias-anônimas) · [Adaptação e licença](extensions/ublock/README.md) |
+| Extensões | [Instalar extensões compatíveis da Chrome Web Store](docs/INTERFACE.md#instalar-extensões) |
+
+O código também inclui a verificação dos arquivos da interface e ajustes para o login do Instagram pelo Facebook em abas simultâneas. [Histórico da 0.4.3](docs/PREVIA-0.4.3.md) · [Testes](docs/TESTES.md)
+
+### Experimentar a 0.4.2
 
 Para a prévia publicada 0.4.2 no Windows x64, use o [instalador](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/OrlaSetup.exe) ou extraia o [ZIP portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Windows-x64.zip) inteiro e abra `Orla\Orla.exe`. [Confira o download e veja as opções de instalação](https://github.com/PedrohM43/orla-sakura/blob/v0.4.2/.github/GUIA.md#conferir-o-download). O assistente oferece o registro do painel. No ZIP, o [registro do painel de apps](docs/PAINEL.md#ativar-e-remover-no-windows) é manual. O painel usa .NET Desktop Runtime 8 x64 e WebView2. No Linux, use abas comuns para os sites e a divisão de páginas.
 
@@ -38,6 +53,8 @@ Na distribuição executável, abra `COMECE-AQUI.html` para experimentar a inter
 Para localizar uma função, seu arquivo de código e o teste correspondente, consulte [Recursos por edição](docs/RECURSOS.md).
 
 ## Abrir o navegador
+
+As instruções de uso a seguir se referem à prévia pública 0.4.2, exceto quando indicam outra revisão. O [guia de desenvolvimento](docs/INTERFACE.md) explica as mudanças no Windows.
 
 Abra **COMECE-AQUI.html** na pasta extraída para ver o guia visual de perfis, atalhos, WhatsApp e Muse. A prévia das paisagens funciona offline. O arquivo correspondente nas fontes é `docs/COMECE-AQUI.html`.
 
@@ -86,7 +103,7 @@ Clique com o botão direito em um vídeo em reprodução e escolha **Enviar para
 
 O painel web desta prévia usa o WebView2 do Windows e uma sessão por perfil, separada das abas comuns. Os sites podem pedir login novamente. Retirar o ícone mantém a sessão. Para sair da conta, use o menu do próprio serviço. A limpeza de dados do Chromium não apaga os dados do WebView2. Consulte [instalação, dados e remoção](docs/PAINEL.md). A partir da 0.4.3, use **Configurações da barra → Sessões do painel → Encerrar sessões do painel** para apagar os dados locais dos apps deste perfil. Salve os rascunhos antes de confirmar.
 
-As páginas internas e os sites que limitam extensões podem restringir a barra compacta. A barra não aparece na navegação privativa. Os [testes locais da versão 0.4.2](docs/TESTES.md) incluem o player, a divisão de páginas e o posicionamento do painel no Windows. A compatibilidade com cada serviço externo depende do próprio site.
+As páginas internas e os sites que limitam extensões podem restringir a barra compacta. Na 0.4.2, a barra não aparece na navegação privativa. A interface 0.4.3.11 permite usar a barra e o Escudo com [permissões específicas para guias anônimas](docs/ESCUDO.md#guias-anônimas). Os [testes locais da versão 0.4.2](docs/TESTES.md) incluem o player, a divisão de páginas e o posicionamento do painel no Windows. A compatibilidade com cada serviço externo depende do próprio site.
 
 Em janelas estreitas, o símbolo de comando à direita da busca abre a paleta quando a caixa está vazia.
 

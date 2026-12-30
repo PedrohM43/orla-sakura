@@ -6,11 +6,21 @@ Os arquivos abaixo formam a entrega de código do Orla. A árvore do Chromium é
 Orla/
 ├── .github/
 │   ├── media/
+│   │   ├── 04311/
+│   │   │   ├── clima.webp
+│   │   │   ├── divisao.webp
+│   │   │   ├── downloads.webp
+│   │   │   ├── escudo.webp
+│   │   │   ├── extensoes.webp
+│   │   │   ├── flutuante.webp
+│   │   │   ├── muse.webp
+│   │   │   ├── orla.webp
+│   │   │   ├── player.webp
+│   │   │   └── tempo.webp
 │   │   ├── 041-aplicativos.png
 │   │   ├── 041-barra.png
 │   │   ├── 041-divisao.png
 │   │   ├── 041-flutuante.png
-│   │   ├── 041-inicio.png
 │   │   ├── 041-instalador.png
 │   │   ├── 041-luar.png
 │   │   ├── 041-muse.png
@@ -20,17 +30,28 @@ Orla/
 │   ├── CONTRIBUTING.md
 │   ├── GUIA.md
 │   ├── README.md
-│   └── SECURITY.md
+│   ├── SECURITY.md
+│   └── VIDEO.md
 ├── assets/
+│   ├── bruma.png
+│   ├── chuva-noturna.png
+│   ├── garoa.png
 │   ├── luar.png
+│   ├── lume.png
 │   ├── mark.svg
 │   ├── orla.ico
-│   └── sakura.png
+│   ├── sakura-frame.json
+│   ├── sakura.png
+│   └── solar.png
 ├── core/
 │   ├── apps.ts
 │   ├── args.gn
+│   ├── atmosphere.ts
 │   ├── capture.ts
+│   ├── companion-layout.ts
+│   ├── companion.ts
 │   ├── content.ts
+│   ├── context.ts
 │   ├── customize.ts
 │   ├── flags.json
 │   ├── frame.ts
@@ -55,6 +76,7 @@ Orla/
 │   ├── processes.ts
 │   ├── reader.ts
 │   ├── revision.json
+│   ├── session.ts
 │   ├── settings.ts
 │   ├── side-panel.ts
 │   ├── site-insets.ts
@@ -63,16 +85,36 @@ Orla/
 │   ├── split.ts
 │   ├── toolchain.sha256
 │   ├── translate.ts
+│   ├── video-background.ts
+│   ├── video-dash.ts
+│   ├── video-downloads.ts
+│   ├── video-feed.ts
+│   ├── video-file.ts
+│   ├── video-hls.ts
+│   ├── video-job-api.ts
+│   ├── video-mux.ts
+│   ├── video-parts.ts
+│   ├── video-provider.ts
+│   ├── video-queue.ts
+│   ├── video-save.ts
+│   ├── video-site.ts
+│   ├── video-transport.ts
+│   ├── weather.ts
+│   ├── web-store.ts
+│   ├── window-menu.ts
 │   ├── windows-network.json
 │   ├── windows.json
 │   └── worker.ts
 ├── docs/
 │   ├── licenses/
+│   │   ├── AdGuard-GPL-3.0.txt
+│   │   ├── Apache-2.0.txt
 │   │   ├── Chromium.txt
 │   │   ├── EasyList.md
 │   │   ├── MPL-2.0.txt
 │   │   ├── TIF-GPL-3.0.txt
 │   │   ├── rust.txt
+│   │   ├── uAssets-GPL-3.0.txt
 │   │   ├── web.txt
 │   │   ├── zxcvbn-NOTICE.md
 │   │   └── zxcvbn-THIRD_PARTY_LICENSES.md
@@ -80,6 +122,8 @@ Orla/
 │   ├── ARVORE.md
 │   ├── BUILD.md
 │   ├── COMECE-AQUI.html
+│   ├── ESCUDO.md
+│   ├── INTERFACE.md
 │   ├── MUSE.md
 │   ├── PAINEL.md
 │   ├── PLAYER.md
@@ -94,6 +138,14 @@ Orla/
 │   │   ├── lexicalShortlist.gz
 │   │   ├── model.gz
 │   │   └── vocab.gz
+│   ├── ublock/
+│   │   ├── LICENSE.txt
+│   │   ├── README.md
+│   │   ├── bridge.js
+│   │   ├── identity.json
+│   │   ├── private-storage.js
+│   │   ├── uBlock-1.78.2-source.zip
+│   │   └── uBlock0_1.78.2.chromium.zip
 │   ├── identity.json
 │   └── manifest.json
 ├── native/
@@ -105,10 +157,12 @@ Orla/
 │   │   └── register.rs
 │   ├── panel/
 │   │   ├── BrowserChild.cs
+│   │   ├── LocalAssistant.cs
 │   │   ├── Orla.Painel.csproj
 │   │   ├── PanelData.cs
 │   │   ├── PanelHost.cs
 │   │   ├── Program.cs
+│   │   ├── WindowMenu.cs
 │   │   ├── org.orla.painel.json
 │   │   └── packages.lock.json
 │   ├── setup/
@@ -145,6 +199,7 @@ Orla/
 │   ├── build.mjs
 │   ├── build.ps1
 │   ├── build.sh
+│   ├── bundle.mjs
 │   ├── chromium.py
 │   ├── components.py
 │   ├── distribute.py
@@ -153,6 +208,7 @@ Orla/
 │   ├── models.py
 │   ├── orla_signing.py
 │   ├── package.mjs
+│   ├── prepare-ublock.py
 │   ├── rail-icons.mjs
 │   ├── release.py
 │   ├── report.css
@@ -167,14 +223,28 @@ Orla/
 │   ├── lists/
 │   │   ├── README.md
 │   │   ├── ads.txt.gz
+│   │   ├── community.txt.gz
+│   │   ├── portuguese.txt.gz
 │   │   ├── privacy.txt.gz
+│   │   ├── regional.txt.gz
+│   │   ├── servers.txt.gz
 │   │   └── threat.txt.gz
 │   ├── compiler.rs
+│   ├── cosmetic.rs
+│   ├── engine.ts
 │   ├── fingerprint.ts
 │   ├── orla_alias.h
 │   ├── params.ts
+│   ├── personal.ts
+│   ├── picker.ts
 │   ├── policy.ts
-│   └── strict.ts
+│   ├── stats.ts
+│   ├── strict.ts
+│   ├── ublock.ts
+│   ├── visual.ts
+│   ├── youtube-data.ts
+│   ├── youtube-player.ts
+│   └── youtube-stream.ts
 ├── sync/
 │   ├── archive.ts
 │   ├── check.ts
@@ -189,9 +259,11 @@ Orla/
 │   ├── alias.cc
 │   ├── app-sites.mjs
 │   ├── app-windows.mjs
+│   ├── appearance.mjs
 │   ├── apps.mjs
 │   ├── apps.test.ts
 │   ├── article.mjs
+│   ├── atmosphere.test.ts
 │   ├── audit.mjs
 │   ├── bench-idle.mjs
 │   ├── bench-idle.py
@@ -203,6 +275,9 @@ Orla/
 │   ├── bundle.py
 │   ├── chromium-frames.py
 │   ├── chromium-network.py
+│   ├── companion-motion.mjs
+│   ├── companion.mjs
+│   ├── companion.test.ts
 │   ├── compat.mjs
 │   ├── component-checks.py
 │   ├── customize.mjs
@@ -257,6 +332,8 @@ Orla/
 │   ├── player.mjs
 │   ├── player.test.ts
 │   ├── policy.test.ts
+│   ├── private-browser.mjs
+│   ├── private.mjs
 │   ├── processes.mjs
 │   ├── protection.mjs
 │   ├── public-sample.mjs
@@ -266,28 +343,46 @@ Orla/
 │   ├── restart.mjs
 │   ├── sandbox.mjs
 │   ├── service.py
+│   ├── shield-boot.mjs
+│   ├── shield-compare.mjs
+│   ├── shield-compare.py
+│   ├── shield.mjs
+│   ├── shield.test.ts
 │   ├── sidebar-idle.mjs
 │   ├── sidebar-session.mjs
 │   ├── sidebar-window.mjs
+│   ├── site-insets.mjs
 │   ├── smoke.mjs
 │   ├── social-rail.mjs
 │   ├── source-rebuild.py
 │   ├── speech-local.py
 │   ├── speech-session.mjs
+│   ├── store-inventory.mjs
 │   ├── sync.test.ts
 │   ├── transfer.mjs
 │   ├── translation.mjs
+│   ├── ublock-filters.mjs
+│   ├── ublock-package.py
+│   ├── ublock.mjs
 │   ├── unit.test.ts
 │   ├── until.mjs
 │   ├── updater.rs
 │   ├── upgrade.mjs
 │   ├── usage.mjs
 │   ├── vault-concurrency.mjs
+│   ├── video-background.mjs
+│   ├── video-download.mjs
+│   ├── video-download.test.ts
+│   ├── video-parts.mjs
+│   ├── video-parts.test.ts
+│   ├── video-provider.test.ts
 │   ├── wasm.mjs
 │   ├── web-pair.mjs
+│   ├── web-store.test.ts
 │   ├── whatsapp-layout.mjs
 │   ├── whatsapp-split.mjs
 │   ├── window-gallery.mjs
+│   ├── window-menu.test.ts
 │   ├── window-panel.mjs
 │   ├── window-shot.py
 │   ├── window_icon.py
@@ -299,11 +394,23 @@ Orla/
 │   ├── windows-panel.py
 │   ├── windows-profiles.py
 │   ├── windows-setup.py
+│   ├── windows-shield-boot.py
 │   ├── windows-signatures.py
-│   └── workspace.mjs
+│   ├── workspace.mjs
+│   ├── youtube-ads.mjs
+│   └── youtube-ads.test.ts
 ├── ui/
+│   ├── ambience.ts
 │   ├── app.tsx
+│   ├── appearance.css
+│   ├── appearance.tsx
 │   ├── common.tsx
+│   ├── companion-editor.tsx
+│   ├── companion-local.ts
+│   ├── companion-motion.ts
+│   ├── companion-store.ts
+│   ├── companion.css
+│   ├── companion.tsx
 │   ├── controls.tsx
 │   ├── dock.tsx
 │   ├── drawer.css
@@ -311,19 +418,26 @@ Orla/
 │   ├── inicio-orla.css
 │   ├── inicio-orla.html
 │   ├── inicio-orla.js
+│   ├── mascot-art.tsx
+│   ├── mascot.css
 │   ├── muse.css
 │   ├── muse.tsx
 │   ├── options.tsx
+│   ├── origin-tools.tsx
 │   ├── panel.tsx
 │   ├── permissions.tsx
+│   ├── picker.css
 │   ├── player.css
 │   ├── sakura.css
+│   ├── shield.css
+│   ├── shield.tsx
 │   ├── site-rail.css
 │   ├── style.css
 │   ├── translate.tsx
 │   ├── use-panel.ts
 │   ├── vault.tsx
 │   ├── video-menu.css
+│   ├── wallpaper.ts
 │   └── workspace.css
 ├── updater/
 │   ├── main.rs
@@ -361,27 +475,47 @@ Orla/
 - [.github/media/041-barra.png](../.github/media/041-barra.png)
 - [.github/media/041-divisao.png](../.github/media/041-divisao.png)
 - [.github/media/041-flutuante.png](../.github/media/041-flutuante.png)
-- [.github/media/041-inicio.png](../.github/media/041-inicio.png)
 - [.github/media/041-instalador.png](../.github/media/041-instalador.png)
 - [.github/media/041-luar.png](../.github/media/041-luar.png)
 - [.github/media/041-muse.png](../.github/media/041-muse.png)
 - [.github/media/041-opcoes.png](../.github/media/041-opcoes.png)
 - [.github/media/041-troca.png](../.github/media/041-troca.png)
+- [.github/media/04311/clima.webp](../.github/media/04311/clima.webp)
+- [.github/media/04311/divisao.webp](../.github/media/04311/divisao.webp)
+- [.github/media/04311/downloads.webp](../.github/media/04311/downloads.webp)
+- [.github/media/04311/escudo.webp](../.github/media/04311/escudo.webp)
+- [.github/media/04311/extensoes.webp](../.github/media/04311/extensoes.webp)
+- [.github/media/04311/flutuante.webp](../.github/media/04311/flutuante.webp)
+- [.github/media/04311/muse.webp](../.github/media/04311/muse.webp)
+- [.github/media/04311/orla.webp](../.github/media/04311/orla.webp)
+- [.github/media/04311/player.webp](../.github/media/04311/player.webp)
+- [.github/media/04311/tempo.webp](../.github/media/04311/tempo.webp)
 - [.github/media/muse-direto.png](../.github/media/muse-direto.png)
 - [.github/README.md](../.github/README.md)
 - [.github/SECURITY.md](../.github/SECURITY.md)
+- [.github/VIDEO.md](../.github/VIDEO.md)
 - [.gitignore](../.gitignore)
+- [assets/bruma.png](../assets/bruma.png)
+- [assets/chuva-noturna.png](../assets/chuva-noturna.png)
+- [assets/garoa.png](../assets/garoa.png)
 - [assets/luar.png](../assets/luar.png)
+- [assets/lume.png](../assets/lume.png)
 - [assets/mark.svg](../assets/mark.svg)
 - [assets/orla.ico](../assets/orla.ico)
+- [assets/sakura-frame.json](../assets/sakura-frame.json)
 - [assets/sakura.png](../assets/sakura.png)
+- [assets/solar.png](../assets/solar.png)
 - [build.rs](../build.rs)
 - [Cargo.lock](../Cargo.lock)
 - [Cargo.toml](../Cargo.toml)
 - [core/apps.ts](../core/apps.ts)
 - [core/args.gn](../core/args.gn)
+- [core/atmosphere.ts](../core/atmosphere.ts)
 - [core/capture.ts](../core/capture.ts)
+- [core/companion-layout.ts](../core/companion-layout.ts)
+- [core/companion.ts](../core/companion.ts)
 - [core/content.ts](../core/content.ts)
+- [core/context.ts](../core/context.ts)
 - [core/customize.ts](../core/customize.ts)
 - [core/flags.json](../core/flags.json)
 - [core/frame.ts](../core/frame.ts)
@@ -406,6 +540,7 @@ Orla/
 - [core/processes.ts](../core/processes.ts)
 - [core/reader.ts](../core/reader.ts)
 - [core/revision.json](../core/revision.json)
+- [core/session.ts](../core/session.ts)
 - [core/settings.ts](../core/settings.ts)
 - [core/side-panel.ts](../core/side-panel.ts)
 - [core/site-insets.ts](../core/site-insets.ts)
@@ -414,6 +549,23 @@ Orla/
 - [core/split.ts](../core/split.ts)
 - [core/toolchain.sha256](../core/toolchain.sha256)
 - [core/translate.ts](../core/translate.ts)
+- [core/video-background.ts](../core/video-background.ts)
+- [core/video-dash.ts](../core/video-dash.ts)
+- [core/video-downloads.ts](../core/video-downloads.ts)
+- [core/video-feed.ts](../core/video-feed.ts)
+- [core/video-file.ts](../core/video-file.ts)
+- [core/video-hls.ts](../core/video-hls.ts)
+- [core/video-job-api.ts](../core/video-job-api.ts)
+- [core/video-mux.ts](../core/video-mux.ts)
+- [core/video-parts.ts](../core/video-parts.ts)
+- [core/video-provider.ts](../core/video-provider.ts)
+- [core/video-queue.ts](../core/video-queue.ts)
+- [core/video-save.ts](../core/video-save.ts)
+- [core/video-site.ts](../core/video-site.ts)
+- [core/video-transport.ts](../core/video-transport.ts)
+- [core/weather.ts](../core/weather.ts)
+- [core/web-store.ts](../core/web-store.ts)
+- [core/window-menu.ts](../core/window-menu.ts)
 - [core/windows-network.json](../core/windows-network.json)
 - [core/windows.json](../core/windows.json)
 - [core/worker.ts](../core/worker.ts)
@@ -421,11 +573,16 @@ Orla/
 - [docs/ARVORE.md](../docs/ARVORE.md)
 - [docs/BUILD.md](../docs/BUILD.md)
 - [docs/COMECE-AQUI.html](../docs/COMECE-AQUI.html)
+- [docs/ESCUDO.md](../docs/ESCUDO.md)
+- [docs/INTERFACE.md](../docs/INTERFACE.md)
+- [docs/licenses/AdGuard-GPL-3.0.txt](../docs/licenses/AdGuard-GPL-3.0.txt)
+- [docs/licenses/Apache-2.0.txt](../docs/licenses/Apache-2.0.txt)
 - [docs/licenses/Chromium.txt](../docs/licenses/Chromium.txt)
 - [docs/licenses/EasyList.md](../docs/licenses/EasyList.md)
 - [docs/licenses/MPL-2.0.txt](../docs/licenses/MPL-2.0.txt)
 - [docs/licenses/rust.txt](../docs/licenses/rust.txt)
 - [docs/licenses/TIF-GPL-3.0.txt](../docs/licenses/TIF-GPL-3.0.txt)
+- [docs/licenses/uAssets-GPL-3.0.txt](../docs/licenses/uAssets-GPL-3.0.txt)
 - [docs/licenses/web.txt](../docs/licenses/web.txt)
 - [docs/licenses/zxcvbn-NOTICE.md](../docs/licenses/zxcvbn-NOTICE.md)
 - [docs/licenses/zxcvbn-THIRD_PARTY_LICENSES.md](../docs/licenses/zxcvbn-THIRD_PARTY_LICENSES.md)
@@ -443,18 +600,27 @@ Orla/
 - [extensions/model/lexicalShortlist.gz](../extensions/model/lexicalShortlist.gz)
 - [extensions/model/model.gz](../extensions/model/model.gz)
 - [extensions/model/vocab.gz](../extensions/model/vocab.gz)
+- [extensions/ublock/bridge.js](../extensions/ublock/bridge.js)
+- [extensions/ublock/identity.json](../extensions/ublock/identity.json)
+- [extensions/ublock/LICENSE.txt](../extensions/ublock/LICENSE.txt)
+- [extensions/ublock/private-storage.js](../extensions/ublock/private-storage.js)
+- [extensions/ublock/README.md](../extensions/ublock/README.md)
+- [extensions/ublock/uBlock-1.78.2-source.zip](../extensions/ublock/uBlock-1.78.2-source.zip)
+- [extensions/ublock/uBlock0_1.78.2.chromium.zip](../extensions/ublock/uBlock0_1.78.2.chromium.zip)
 - [native/muse/main.rs](../native/muse/main.rs)
 - [native/muse/model.rs](../native/muse/model.rs)
 - [native/muse/prompt.rs](../native/muse/prompt.rs)
 - [native/muse/register.ps1](../native/muse/register.ps1)
 - [native/muse/register.rs](../native/muse/register.rs)
 - [native/panel/BrowserChild.cs](../native/panel/BrowserChild.cs)
+- [native/panel/LocalAssistant.cs](../native/panel/LocalAssistant.cs)
 - [native/panel/org.orla.painel.json](../native/panel/org.orla.painel.json)
 - [native/panel/Orla.Painel.csproj](../native/panel/Orla.Painel.csproj)
 - [native/panel/packages.lock.json](../native/panel/packages.lock.json)
 - [native/panel/PanelData.cs](../native/panel/PanelData.cs)
 - [native/panel/PanelHost.cs](../native/panel/PanelHost.cs)
 - [native/panel/Program.cs](../native/panel/Program.cs)
+- [native/panel/WindowMenu.cs](../native/panel/WindowMenu.cs)
 - [native/setup/ASSINATURA.md](../native/setup/ASSINATURA.md)
 - [native/setup/Orla.iss](../native/setup/Orla.iss)
 - [native/setup/README.md](../native/setup/README.md)
@@ -489,6 +655,7 @@ Orla/
 - [scripts/build.mjs](../scripts/build.mjs)
 - [scripts/build.ps1](../scripts/build.ps1)
 - [scripts/build.sh](../scripts/build.sh)
+- [scripts/bundle.mjs](../scripts/bundle.mjs)
 - [scripts/chromium.py](../scripts/chromium.py)
 - [scripts/components.py](../scripts/components.py)
 - [scripts/distribute.py](../scripts/distribute.py)
@@ -497,6 +664,7 @@ Orla/
 - [scripts/models.py](../scripts/models.py)
 - [scripts/orla_signing.py](../scripts/orla_signing.py)
 - [scripts/package.mjs](../scripts/package.mjs)
+- [scripts/prepare-ublock.py](../scripts/prepare-ublock.py)
 - [scripts/rail-icons.mjs](../scripts/rail-icons.mjs)
 - [scripts/release.py](../scripts/release.py)
 - [scripts/report.css](../scripts/report.css)
@@ -508,15 +676,29 @@ Orla/
 - [scripts/windows-icon.py](../scripts/windows-icon.py)
 - [scripts/windows-setup.py](../scripts/windows-setup.py)
 - [shields/compiler.rs](../shields/compiler.rs)
+- [shields/cosmetic.rs](../shields/cosmetic.rs)
+- [shields/engine.ts](../shields/engine.ts)
 - [shields/fingerprint.ts](../shields/fingerprint.ts)
 - [shields/lists/ads.txt.gz](../shields/lists/ads.txt.gz)
+- [shields/lists/community.txt.gz](../shields/lists/community.txt.gz)
+- [shields/lists/portuguese.txt.gz](../shields/lists/portuguese.txt.gz)
 - [shields/lists/privacy.txt.gz](../shields/lists/privacy.txt.gz)
 - [shields/lists/README.md](../shields/lists/README.md)
+- [shields/lists/regional.txt.gz](../shields/lists/regional.txt.gz)
+- [shields/lists/servers.txt.gz](../shields/lists/servers.txt.gz)
 - [shields/lists/threat.txt.gz](../shields/lists/threat.txt.gz)
 - [shields/orla_alias.h](../shields/orla_alias.h)
 - [shields/params.ts](../shields/params.ts)
+- [shields/personal.ts](../shields/personal.ts)
+- [shields/picker.ts](../shields/picker.ts)
 - [shields/policy.ts](../shields/policy.ts)
+- [shields/stats.ts](../shields/stats.ts)
 - [shields/strict.ts](../shields/strict.ts)
+- [shields/ublock.ts](../shields/ublock.ts)
+- [shields/visual.ts](../shields/visual.ts)
+- [shields/youtube-data.ts](../shields/youtube-data.ts)
+- [shields/youtube-player.ts](../shields/youtube-player.ts)
+- [shields/youtube-stream.ts](../shields/youtube-stream.ts)
 - [sync/archive.ts](../sync/archive.ts)
 - [sync/check.ts](../sync/check.ts)
 - [sync/crypto.ts](../sync/crypto.ts)
@@ -526,9 +708,11 @@ Orla/
 - [tests/alias.cc](../tests/alias.cc)
 - [tests/app-sites.mjs](../tests/app-sites.mjs)
 - [tests/app-windows.mjs](../tests/app-windows.mjs)
+- [tests/appearance.mjs](../tests/appearance.mjs)
 - [tests/apps.mjs](../tests/apps.mjs)
 - [tests/apps.test.ts](../tests/apps.test.ts)
 - [tests/article.mjs](../tests/article.mjs)
+- [tests/atmosphere.test.ts](../tests/atmosphere.test.ts)
 - [tests/audit.mjs](../tests/audit.mjs)
 - [tests/bench-idle.mjs](../tests/bench-idle.mjs)
 - [tests/bench-idle.py](../tests/bench-idle.py)
@@ -540,6 +724,9 @@ Orla/
 - [tests/bundle.py](../tests/bundle.py)
 - [tests/chromium-frames.py](../tests/chromium-frames.py)
 - [tests/chromium-network.py](../tests/chromium-network.py)
+- [tests/companion-motion.mjs](../tests/companion-motion.mjs)
+- [tests/companion.mjs](../tests/companion.mjs)
+- [tests/companion.test.ts](../tests/companion.test.ts)
 - [tests/compat.mjs](../tests/compat.mjs)
 - [tests/component-checks.py](../tests/component-checks.py)
 - [tests/customize.mjs](../tests/customize.mjs)
@@ -596,6 +783,8 @@ Orla/
 - [tests/player.mjs](../tests/player.mjs)
 - [tests/player.test.ts](../tests/player.test.ts)
 - [tests/policy.test.ts](../tests/policy.test.ts)
+- [tests/private-browser.mjs](../tests/private-browser.mjs)
+- [tests/private.mjs](../tests/private.mjs)
 - [tests/processes.mjs](../tests/processes.mjs)
 - [tests/protection.mjs](../tests/protection.mjs)
 - [tests/public-sample.mjs](../tests/public-sample.mjs)
@@ -605,28 +794,46 @@ Orla/
 - [tests/restart.mjs](../tests/restart.mjs)
 - [tests/sandbox.mjs](../tests/sandbox.mjs)
 - [tests/service.py](../tests/service.py)
+- [tests/shield-boot.mjs](../tests/shield-boot.mjs)
+- [tests/shield-compare.mjs](../tests/shield-compare.mjs)
+- [tests/shield-compare.py](../tests/shield-compare.py)
+- [tests/shield.mjs](../tests/shield.mjs)
+- [tests/shield.test.ts](../tests/shield.test.ts)
 - [tests/sidebar-idle.mjs](../tests/sidebar-idle.mjs)
 - [tests/sidebar-session.mjs](../tests/sidebar-session.mjs)
 - [tests/sidebar-window.mjs](../tests/sidebar-window.mjs)
+- [tests/site-insets.mjs](../tests/site-insets.mjs)
 - [tests/smoke.mjs](../tests/smoke.mjs)
 - [tests/social-rail.mjs](../tests/social-rail.mjs)
 - [tests/source-rebuild.py](../tests/source-rebuild.py)
 - [tests/speech-local.py](../tests/speech-local.py)
 - [tests/speech-session.mjs](../tests/speech-session.mjs)
+- [tests/store-inventory.mjs](../tests/store-inventory.mjs)
 - [tests/sync.test.ts](../tests/sync.test.ts)
 - [tests/transfer.mjs](../tests/transfer.mjs)
 - [tests/translation.mjs](../tests/translation.mjs)
+- [tests/ublock-filters.mjs](../tests/ublock-filters.mjs)
+- [tests/ublock-package.py](../tests/ublock-package.py)
+- [tests/ublock.mjs](../tests/ublock.mjs)
 - [tests/unit.test.ts](../tests/unit.test.ts)
 - [tests/until.mjs](../tests/until.mjs)
 - [tests/updater.rs](../tests/updater.rs)
 - [tests/upgrade.mjs](../tests/upgrade.mjs)
 - [tests/usage.mjs](../tests/usage.mjs)
 - [tests/vault-concurrency.mjs](../tests/vault-concurrency.mjs)
+- [tests/video-background.mjs](../tests/video-background.mjs)
+- [tests/video-download.mjs](../tests/video-download.mjs)
+- [tests/video-download.test.ts](../tests/video-download.test.ts)
+- [tests/video-parts.mjs](../tests/video-parts.mjs)
+- [tests/video-parts.test.ts](../tests/video-parts.test.ts)
+- [tests/video-provider.test.ts](../tests/video-provider.test.ts)
 - [tests/wasm.mjs](../tests/wasm.mjs)
 - [tests/web-pair.mjs](../tests/web-pair.mjs)
+- [tests/web-store.test.ts](../tests/web-store.test.ts)
 - [tests/whatsapp-layout.mjs](../tests/whatsapp-layout.mjs)
 - [tests/whatsapp-split.mjs](../tests/whatsapp-split.mjs)
 - [tests/window-gallery.mjs](../tests/window-gallery.mjs)
+- [tests/window-menu.test.ts](../tests/window-menu.test.ts)
 - [tests/window-panel.mjs](../tests/window-panel.mjs)
 - [tests/window-shot.py](../tests/window-shot.py)
 - [tests/window_icon.py](../tests/window_icon.py)
@@ -638,11 +845,23 @@ Orla/
 - [tests/windows-panel.py](../tests/windows-panel.py)
 - [tests/windows-profiles.py](../tests/windows-profiles.py)
 - [tests/windows-setup.py](../tests/windows-setup.py)
+- [tests/windows-shield-boot.py](../tests/windows-shield-boot.py)
 - [tests/windows-signatures.py](../tests/windows-signatures.py)
 - [tests/workspace.mjs](../tests/workspace.mjs)
+- [tests/youtube-ads.mjs](../tests/youtube-ads.mjs)
+- [tests/youtube-ads.test.ts](../tests/youtube-ads.test.ts)
 - [tsconfig.json](../tsconfig.json)
+- [ui/ambience.ts](../ui/ambience.ts)
 - [ui/app.tsx](../ui/app.tsx)
+- [ui/appearance.css](../ui/appearance.css)
+- [ui/appearance.tsx](../ui/appearance.tsx)
 - [ui/common.tsx](../ui/common.tsx)
+- [ui/companion-editor.tsx](../ui/companion-editor.tsx)
+- [ui/companion-local.ts](../ui/companion-local.ts)
+- [ui/companion-motion.ts](../ui/companion-motion.ts)
+- [ui/companion-store.ts](../ui/companion-store.ts)
+- [ui/companion.css](../ui/companion.css)
+- [ui/companion.tsx](../ui/companion.tsx)
 - [ui/controls.tsx](../ui/controls.tsx)
 - [ui/dock.tsx](../ui/dock.tsx)
 - [ui/drawer.css](../ui/drawer.css)
@@ -650,19 +869,26 @@ Orla/
 - [ui/inicio-orla.css](../ui/inicio-orla.css)
 - [ui/inicio-orla.html](../ui/inicio-orla.html)
 - [ui/inicio-orla.js](../ui/inicio-orla.js)
+- [ui/mascot-art.tsx](../ui/mascot-art.tsx)
+- [ui/mascot.css](../ui/mascot.css)
 - [ui/muse.css](../ui/muse.css)
 - [ui/muse.tsx](../ui/muse.tsx)
 - [ui/options.tsx](../ui/options.tsx)
+- [ui/origin-tools.tsx](../ui/origin-tools.tsx)
 - [ui/panel.tsx](../ui/panel.tsx)
 - [ui/permissions.tsx](../ui/permissions.tsx)
+- [ui/picker.css](../ui/picker.css)
 - [ui/player.css](../ui/player.css)
 - [ui/sakura.css](../ui/sakura.css)
+- [ui/shield.css](../ui/shield.css)
+- [ui/shield.tsx](../ui/shield.tsx)
 - [ui/site-rail.css](../ui/site-rail.css)
 - [ui/style.css](../ui/style.css)
 - [ui/translate.tsx](../ui/translate.tsx)
 - [ui/use-panel.ts](../ui/use-panel.ts)
 - [ui/vault.tsx](../ui/vault.tsx)
 - [ui/video-menu.css](../ui/video-menu.css)
+- [ui/wallpaper.ts](../ui/wallpaper.ts)
 - [ui/workspace.css](../ui/workspace.css)
 - [updater/main.rs](../updater/main.rs)
 - [updater/release.rs](../updater/release.rs)
