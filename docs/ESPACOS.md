@@ -1,12 +1,10 @@
 # Espaços de trabalho · Prévia 0.5.0
 
-Esta é uma compilação de desenvolvimento para Windows x64. Ela guarda os perfis e os dados do painel em `%LOCALAPPDATA%\Orla-Espacos-050`. A versão publicada 0.4.3.11 continua independente.
+O instalador e o ZIP da 0.5.0 para Windows x64 usam os perfis do Orla em `%LOCALAPPDATA%\Orla`. Feche uma cópia antes de abrir outra. Para usar sites na grade, ative o painel pelo instalador ou siga o [registro do painel no portátil](PAINEL.md#ativar-e-remover-no-windows).
 
 ## Como experimentar
 
-Abra **Abrir-Orla-Espacos.cmd** na raiz da cópia compilada. O iniciador registra o componente `org.orla.painel.espacos` no usuário atual do Chromium, verifica se o caminho já pertence a outra instalação e abre o perfil pessoal da prévia. O registro é exclusivo desta versão. Para removê-lo depois de fechar a prévia, execute `.\Abrir-Orla-Espacos.cmd --remover-registro`. O comando preserva os perfis e as notas.
-
-1. Clique no ícone de camadas da barra. A primeira abertura da prévia já entra em **Espaços**.
+1. Abra o Orla pelo atalho instalado ou execute **Orla.exe**. Clique no ícone de camadas na barra para abrir **Espaços**.
 2. Selecione um espaço. Há quatro modelos iniciais e espaço para criar mais oito. **Editar espaço** permite renomear qualquer um e remover os personalizados.
 3. Escolha uma, duas ou quatro páginas. Use **Alterar página** para colocar um site HTTPS ou uma ferramenta. Arraste os divisores, ajuste com as setas ou dê dois cliques para centralizar. **Trocar de posição** muda a ordem. **Maximizar página** e **Restaurar divisão** preservam a grade.
 4. Em **Aplicativos**, escolha os ícones da barra. **Papel de parede** muda a cena da nova aba do espaço. Uma grade cheia de sites mostra a cena apenas na miniatura.
@@ -32,7 +30,9 @@ Ao digitar na barra de endereço, a lista de sugestões aparece à frente dos si
 - As configurações do espaço, as notas e as tarefas ficam no perfil. Na navegação anônima, ficam no armazenamento separado da sessão privada. A extensão deve estar habilitada em janelas anônimas.
 - As métricas de CPU, RAM e rede exigem permissão e suporte do navegador. Referem-se aos processos da aba ativa e excluem os apps do painel. O modo Gaming antecipa para dois minutos o limite de inatividade das abas elegíveis da janela atual quando a suspensão está habilitada. A verificação é periódica. Abas com áudio, edição ou reprodução detectada são preservadas.
 
-## Compilar e conferir
+## Compilar e conferir a variante de desenvolvimento
+
+Somente a compilação com `--spaces-preview` usa a pasta `%LOCALAPPDATA%\Orla-Espacos-050` e o registro `org.orla.painel.espacos`. Nesse caso, abra **Abrir-Orla-Espacos.cmd** na raiz das fontes para registrar o painel e entrar diretamente em Espaços. Depois de fechar a prévia, `.\Abrir-Orla-Espacos.cmd --remover-registro` remove esse registro e preserva os perfis e as notas.
 
 Com os [pré-requisitos do Orla](BUILD.md) já instalados, execute em uma cópia separada do projeto. Os comandos criam a pasta local `release\Orla`.
 

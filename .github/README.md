@@ -1,10 +1,10 @@
 <div align="center">
   <h1>Orla Sakura</h1>
-  <p><a href="https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.3.11"><strong>Prévia 0.4.3.11</strong> · Novidades e código-fonte</a></p>
+  <p><a href="https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0"><strong>Prévia 0.5.0</strong> · Windows x64</a></p>
   <p><strong>Um navegador em português para quem vive trocando de aba.</strong></p>
   <p>
     <a href="VIDEO.md"><strong>Guia visual</strong></a>
-    &nbsp; · &nbsp; <a href="#baixar-a-prévia">Baixar 0.4.2</a>
+    &nbsp; · &nbsp; <a href="#baixar-a-prévia">Baixar 0.5.0</a>
     &nbsp; · &nbsp; <a href="GUIA.md">Guia rápido</a>
   </p>
 </div>
@@ -16,9 +16,13 @@
 O **Orla Sakura** é um navegador experimental baseado no Chromium para Windows e Linux. Deixe uma referência aberta à esquerda, alterne entre fontes e anotações à direita e acompanhe uma aula no player. No Windows, seus apps também ficam ao lado da página.
 
 > [!IMPORTANT]
-> **Para baixar, use a [prévia 0.4.2](#baixar-a-prévia).** O vídeo apresenta a interface **0.4.3.11 em desenvolvimento para Windows**. A distribuição da 0.4.3 está suspensa após um alerta do Microsoft Defender sobre o iniciador de teste. Não execute nem restaure cópias sinalizadas. [Estado da verificação](../docs/PREVIA-0.4.3.md#estado-da-verificação)
+> **[Baixar a prévia para Windows](#baixar-a-prévia)**. Na 0.5.0, abra **Espaços** para organizar até quatro páginas. O vídeo mostra a interface anterior, 0.4.3.11. Os pacotes são experimentais e não têm assinatura digital. Um iniciador de teste anterior teve um [alerta do Defender](../docs/PREVIA-0.4.3.md#estado-da-verificação). Se houver alerta, interrompa a instalação.
 
 ## O que você já pode experimentar
+
+### Organize até quatro sites em Espaços
+
+Clique no ícone de camadas, escolha **Gaming**, **Pessoal**, **Trabalho** ou **Estudos** e ajuste a grade. As sugestões de endereço ficam à frente da Twitch. Para assistir enquanto navega, envie uma live compatível ao [Orla Player](../docs/PLAYER.md#transmissões-ao-vivo-da-twitch) e mantenha a aba de origem aberta. [Conheça os Espaços e o Orla Control](../docs/ESPACOS.md).
 
 ### Fixe uma página e troque a outra
 
@@ -52,9 +56,9 @@ Clique com o botão direito em um vídeo compatível e escolha **Enviar para o O
 
 Passe o ponteiro sobre o vídeo para ver os controles. Use **Flutuar** para arrastá-lo até um canto e **Encaixar** para devolvê-lo à barra. Ative **Abas** e **Capítulos** na engrenagem se quiser. [Controles e limites do player](../docs/PLAYER.md#controles)
 
-## Em desenvolvimento no Windows
+## Mais recursos no Windows
 
-As novidades abaixo fazem parte da interface **0.4.3.11** mostrada no vídeo. Os downloads da **0.4.2** ainda não incluem essas mudanças.
+A 0.5.0 também inclui os recursos da interface 0.4.3.11 mostrados no vídeo.
 
 ### Uma nova aba que acompanha o dia
 
@@ -91,12 +95,12 @@ Escolha um papel de parede ou deixe a paisagem acompanhar o relógio e a previs�
 ## Baixar a prévia
 
 > [!IMPORTANT]
-> A versão **0.4.2** é experimental. Use um perfil de teste e evite senhas reais. Ainda faltam assinatura pública de distribuição, auditoria independente e um canal de atualizações de produção. [Confira o SHA-256](GUIA.md#conferir-o-download) antes de abrir o pacote.
+> Use um perfil de teste e evite senhas reais. [Confira o SHA-256](GUIA.md#conferir-o-download) antes de abrir o pacote. Os downloads de Windows são da versão 0.5.0. Linux e a edição Dev permanecem na 0.4.2.
 
 | Sistema x64 | Download | Primeiros passos |
 | --- | --- | --- |
-| Windows | [Instalador EXE](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/OrlaSetup.exe) | Execute o [assistente em português](GUIA.md#instalar-no-windows). |
-| Windows | [Portátil ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Windows-x64.zip) | Extraia a pasta inteira e abra `Orla\Orla.exe`. |
+| Windows | [Instalador EXE](https://github.com/PedrohM43/orla-sakura/releases/download/v0.5.0/OrlaSetup.exe) | Execute o [assistente em português](GUIA.md#instalar-no-windows). |
+| Windows | [Portátil ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.5.0/Orla-Windows-x64.zip) | Extraia a pasta inteira e abra `Orla\Orla.exe`. |
 | Linux | [Portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Linux-x64.tar.gz) | Extraia e execute `./Orla/Orla`. |
 | Linux | [Motor próprio](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Linux-fork-x64.tar.gz) | Extraia e execute `./Orla-fork/Orla`. |
 
@@ -111,7 +115,7 @@ Os executáveis próprios da edição Dev usam uma assinatura de teste. O Window
 
 </details>
 
-[Ver todos os arquivos da 0.4.2](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Solução de problemas](GUIA.md#se-algo-não-abrir) · [Relatar um problema ou sugerir uma melhoria](https://github.com/PedrohM43/orla-sakura/issues/new/choose)
+[Notas da 0.5.0](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0) · [Ver todos os arquivos da 0.4.2](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Solução de problemas](GUIA.md#se-algo-não-abrir) · [Relatar um problema ou sugerir uma melhoria](https://github.com/PedrohM43/orla-sakura/issues/new/choose)
 
 ## O que foi verificado
 
@@ -124,7 +128,7 @@ Os executáveis próprios da edição Dev usam uma assinatura de teste. O Window
 | Quero entender | Onde começar |
 | --- | --- |
 | Como os módulos se comunicam | [Arquitetura](../docs/ARQUITETURA.md) · [Árvore das fontes](../docs/ARVORE.md) |
-| Como rodar e compilar | [Manual do projeto](../README.md) · [Build por sistema](../docs/BUILD.md) · [Fontes da prévia](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-fontes.zip) |
+| Como rodar e compilar | [Manual do projeto](../README.md) · [Build por sistema](../docs/BUILD.md) · [Fontes da prévia](https://github.com/PedrohM43/orla-sakura/tree/v0.5.0) |
 | Como gerar o EXE do Windows | [Compilação e testes do instalador](../native/setup/README.md) · [Assistente em português](../native/setup/Orla.iss) |
 | Como o navegador exibe o vídeo | [Origem](../core/player-source.ts) · [Player](../core/player-view.ts) · [Testes](../tests/player.mjs) |
 | Como o Muse trata uma seleção | [Guia do Muse](../docs/MUSE.md) · [Interface](../ui/muse.tsx) · [Seleção](../core/muse.ts) |

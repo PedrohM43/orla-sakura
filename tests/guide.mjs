@@ -13,6 +13,8 @@ const images = path.resolve(
   packaged ? "extension" : "../assets",
 );
 const expected = fs.readFileSync(source, "utf8").replaceAll("\r\n", "\n");
+const version = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+assert(expected.includes("Guia rápido · " + version + "</span>"));
 assert.equal(
   fs.readFileSync(guide, "utf8").replaceAll("\r\n", "\n"),
   packaged ? expected.replaceAll("../assets/", "./extension/") : expected,
@@ -47,6 +49,7 @@ try {
   assert.equal(await p.getByRole("radio").count(), 2);
   const sections = [
     "Orla Player",
+    "Espaços e Gaming",
     "WhatsApp e redes sociais",
     "Adicionar ou reorganizar apps",
     "Conversar com o Muse",
@@ -125,7 +128,7 @@ try {
   }
   assert.deepEqual(issues, []);
   console.log(
-    "OK guia offline, duas paisagens, cinco seções, quatro larguras e navegação pelo teclado",
+    "OK guia offline, duas paisagens, seis seções, quatro larguras e navegação pelo teclado",
   );
 } finally {
   await browser.close();

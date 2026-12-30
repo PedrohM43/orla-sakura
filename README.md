@@ -1,19 +1,19 @@
 # Orla Sakura
 
-[Prévia de interface 0.4.3.11 · Notas e código-fonte](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.3.11)
+[Orla Sakura 0.5.0 para Windows x64 · Instalador e ZIP portátil](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0)
 
-[Apresentação no GitHub](https://github.com/PedrohM43/orla-sakura#readme) · [Vídeo e guia visual](.github/VIDEO.md) · [Primeiros passos](.github/GUIA.md) · [Recursos por edição](docs/RECURSOS.md)
+[Apresentação no GitHub](https://github.com/PedrohM43/orla-sakura/tree/v0.5.0#readme) · [Primeiros passos](https://github.com/PedrohM43/orla-sakura/blob/v0.5.0/.github/GUIA.md) · [Espaços](docs/ESPACOS.md) · [Orla Player](docs/PLAYER.md)
 
 O Orla Sakura é um navegador experimental para Windows e Linux, baseado no Chromium e com interface em português. Combina tela dividida, player de vídeo e uma nova aba com ilustrações de anime. No Windows, os aplicativos e o Muse podem abrir em um painel integrado à janela.
 
-> **A distribuição da 0.4.3 está suspensa.** O Microsoft Defender sinalizou o iniciador de teste dessa versão no Windows. Não execute nem restaure as cópias sinalizadas. [Veja o estado da verificação](docs/PREVIA-0.4.3.md#estado-da-verificação).
+> **Prévia de avaliação sem assinatura digital.** Confira o SHA-256 nas notas da versão e use um perfil de teste. Um iniciador anterior da 0.4.3 gerou um [alerta do Defender](docs/PREVIA-0.4.3.md#estado-da-verificação). Se houver um alerta, interrompa a instalação e mantenha a proteção ativa.
 
 ## Qual versão estou vendo?
 
-- **[0.4.2 publicada](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2)**. Prévia de avaliação com o Orla Player, a tela dividida e o painel de aplicativos no Windows. Use um perfil de teste e dados fictícios. O projeto ainda não tem um canal público de atualizações.
-- **[0.4.3.11 em desenvolvimento](.github/VIDEO.md)**. Interface de Windows exibida no [vídeo de 1min12s](https://github.com/PedrohM43/orla-sakura/raw/refs/heads/midia/Orla.mp4). O quarto número identifica uma revisão local da extensão do Orla. O manifesto de distribuição continua em 0.4.3.
+- **[0.5.0 para Windows x64](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0)**. Organize uma, duas ou quatro páginas em **Espaços**, acompanhe lives compatíveis da Twitch no player e consulte o **Orla Control**. A lista de sugestões de endereço fica acima da grade do Gaming.
+- **[0.4.2 para Linux](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2)**. Os pacotes Linux continuam disponíveis na edição anterior. A 0.5.0 inclui somente os dois pacotes para Windows.
 
-### Novidades da interface em desenvolvimento
+### Recursos da prévia para Windows
 
 | Recurso | Guia |
 | --- | --- |
@@ -25,15 +25,15 @@ O Orla Sakura é um navegador experimental para Windows e Linux, baseado no Chro
 
 O código também inclui a verificação dos arquivos da interface e ajustes para o login do Instagram pelo Facebook em abas simultâneas. [Histórico da 0.4.3](docs/PREVIA-0.4.3.md) · [Testes](docs/TESTES.md)
 
-### Experimentar a 0.4.2
+### Experimentar a 0.5.0
 
-Para a prévia publicada 0.4.2 no Windows x64, use o [instalador](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/OrlaSetup.exe) ou extraia o [ZIP portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Windows-x64.zip) inteiro e abra `Orla\Orla.exe`. [Confira o download e veja as opções de instalação](https://github.com/PedrohM43/orla-sakura/blob/v0.4.2/.github/GUIA.md#conferir-o-download). O assistente oferece o registro do painel. No ZIP, o [registro do painel de apps](docs/PAINEL.md#ativar-e-remover-no-windows) é manual. O painel usa .NET Desktop Runtime 8 x64 e WebView2. No Linux, use abas comuns para os sites e a divisão de páginas.
+Feche as janelas do Orla antes de executar o [instalador](https://github.com/PedrohM43/orla-sakura/releases/download/v0.5.0/OrlaSetup.exe). Para usar o [portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.5.0/Orla-Windows-x64.zip), extraia toda a pasta e abra `Orla\Orla.exe`. A grade de sites e os aplicativos usam o .NET Desktop Runtime 8 x64 e o WebView2. O instalador oferece o registro do painel. No ZIP, siga o [registro manual](docs/PAINEL.md#ativar-e-remover-no-windows).
 
 ## Arquitetura
 
 O iniciador Rust abre uma instância do Chromium com o diretório de um perfil, políticas iniciais e o módulo de interface Manifest V3. A nova aba e o painel são páginas locais React. O compilador Rust converte listas em regras avaliadas no motor nativo de rede do Chromium. Os patches C++ alteram o próprio navegador quando ele é compilado das fontes. Consulte o [fluxo de dados e modelo de processos](docs/ARQUITETURA.md).
 
-Na distribuição executável, abra `COMECE-AQUI.html` para experimentar a interface. Para seguir os links para arquivos de código ou patches, extraia `Orla-fontes.zip` em outra pasta e abra o README daquela cópia. O relatório com as capturas e os testes fica em `artifacts/resultado.html` dentro de `Orla-evidencias.zip`.
+Abra `COMECE-AQUI.html` na pasta do aplicativo para consultar o guia offline. Os arquivos de código e os testes ficam nas [fontes da 0.5.0](https://github.com/PedrohM43/orla-sakura/tree/v0.5.0).
 
 | Caminho | Implementação |
 | --- | --- |
@@ -56,7 +56,7 @@ Para localizar uma função, seu arquivo de código e o teste correspondente, co
 
 ## Abrir o navegador
 
-As instruções de uso a seguir se referem à prévia pública 0.4.2, exceto quando indicam outra revisão. O [guia de desenvolvimento](docs/INTERFACE.md) explica as mudanças no Windows.
+A edição de Windows usa a pasta de perfis `%LOCALAPPDATA%\Orla`. Instalador e portátil compartilham os perfis. Feche uma cópia antes de abrir a outra. A variante isolada de desenvolvimento usa uma pasta própria.
 
 Abra **COMECE-AQUI.html** na pasta extraída para ver o guia visual de perfis, atalhos, WhatsApp e Muse. A prévia das paisagens funciona offline. O arquivo correspondente nas fontes é `docs/COMECE-AQUI.html`.
 
@@ -105,7 +105,7 @@ Clique com o botão direito em um vídeo em reprodução e escolha **Enviar para
 
 O painel web desta prévia usa o WebView2 do Windows e uma sessão por perfil, separada das abas comuns. Os sites podem pedir login novamente. Retirar o ícone mantém a sessão. Para sair da conta, use o menu do próprio serviço. A limpeza de dados do Chromium não apaga os dados do WebView2. Consulte [instalação, dados e remoção](docs/PAINEL.md). A partir da 0.4.3, use **Configurações da barra → Sessões do painel → Encerrar sessões do painel** para apagar os dados locais dos apps deste perfil. Salve os rascunhos antes de confirmar.
 
-As páginas internas e os sites que limitam extensões podem restringir a barra compacta. Na 0.4.2, a barra não aparece na navegação privativa. A interface 0.4.3.11 permite usar a barra e o Escudo com [permissões específicas para guias anônimas](docs/ESCUDO.md#guias-anônimas). Os [testes locais da versão 0.4.2](docs/TESTES.md) incluem o player, a divisão de páginas e o posicionamento do painel no Windows. A compatibilidade com cada serviço externo depende do próprio site.
+As páginas internas e os sites que limitam extensões podem restringir a barra compacta. A barra e o Escudo têm [permissões específicas para guias anônimas](docs/ESCUDO.md#guias-anônimas). Os sites abertos dentro do painel usam o WebView2 e têm sessão separada das abas comuns.
 
 Em janelas estreitas, o símbolo de comando à direita da busca abre a paleta quando a caixa está vazia.
 

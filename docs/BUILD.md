@@ -1,16 +1,16 @@
 # Compilação reproduzível e distribuição
 
-Para desenvolver ou experimentar o painel de Espaços no Windows, siga as [instruções da prévia 0.5.0](ESPACOS.md). Ela tem um iniciador, perfis e registro do painel próprios.
+A distribuição de Windows inclui [Espaços](ESPACOS.md). A opção `--spaces-preview` cria uma variante isolada para desenvolvimento, com iniciador, perfis e registro do painel próprios.
 
 Todas as linhas abaixo partem da raiz do repositório, salvo indicação contrária. Os arquivos de bloqueio fixam as dependências. Isso não atesta que duas compilações independentes gerem arquivos binários idênticos.
 
-## Painel integrado no Windows 0.4.3
+## Painel integrado no Windows 0.5.0
 
 Use o SDK .NET 8 ou superior com suporte ao Windows Desktop e mantenha o runtime de desktop 8 x64 e o WebView2 Runtime instalados. O comando `npm run build` publica `native/panel/Orla.Painel.csproj` em `target/panel-win` com as dependências de `packages.lock.json`. O empacotador leva os arquivos para `painel` e inclui seus hashes em `BUILD.json`. A instalação por usuário é separada da compilação. Veja [como ativar e remover o painel](PAINEL.md).
 
 O iniciador do Windows usa o documento local `extension/inicio-orla.html` quando o perfil inicia em uma nova aba. O documento não precisa de rede nem de APIs privilegiadas. A extensão substitui o conteúdo da mesma aba ao ficar disponível. O iniciador preserva a restauração de sessão e listas personalizadas de URLs.
 
-Na versão 0.4.3, o perfil Pessoal usa a pasta `extension` da instalação. Quando você abre Trabalho ou Estudo, o iniciador prepara uma cópia própria da interface em `%LOCALAPPDATA%\Orla\<perfil>\OrlaUI\extension`. Assim cada processo mantém o próprio índice de regras em `_metadata`. A chave da extensão é a mesma. A lista de arquivos e os hashes vêm de `BUILD.json`. Arquivos inalterados são reutilizados. Na prévia para Windows, cada perfil adicional usou aproximadamente 42 MiB para a interface e 8 MiB para o índice, além dos dados de navegação.
+Desde a versão 0.4.3, o perfil Pessoal usa a pasta `extension` da instalação. Quando você abre Trabalho ou Estudo, o iniciador prepara uma cópia própria da interface em `%LOCALAPPDATA%\Orla\<perfil>\OrlaUI\extension`. Assim cada processo mantém o próprio índice de regras em `_metadata`. A chave da extensão é a mesma. A lista de arquivos e os hashes vêm de `BUILD.json`. Arquivos inalterados são reutilizados. Na prévia para Windows, cada perfil adicional usou aproximadamente 42 MiB para a interface e 8 MiB para o índice, além dos dados de navegação.
 
 ### Revisão e integridade da prévia
 
@@ -20,7 +20,15 @@ O iniciador exige o recibo e verifica o conteúdo da pasta extension antes de ab
 
 No Linux, o iniciador recusa execução como administrador. Use uma conta comum em sessão gráfica. Caso o motor encerre logo após iniciar, confira no terminal o diagnóstico do Chromium, as bibliotecas e o suporte ao sandbox na distribuição. Mantenha o isolamento habilitado.
 
-Depois de reunir os oito arquivos finais na pasta da versão, execute `python scripts/distribute.py --hashes --hashes-dir release/v0.4.3`. Confira o índice antes da publicação. Uma pasta incompleta gera uma lista parcial.
+Para gerar os dois pacotes da 0.5.0 no Windows x64, use uma cópia limpa com as dependências instaladas. Confira os arquivos e o índice de hashes antes de publicar.
+
+```powershell
+node scripts/build.mjs
+node scripts/package.mjs --distribution
+python scripts/distribute.py --windows --distribution --hashes
+python scripts/windows-setup.py --release release --iscc "C:\Ferramentas\Inno Setup 7\ISCC.exe"
+python scripts/distribute.py --hashes
+```
 
 ## Atualizar a barra em um perfil existente
 
