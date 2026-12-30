@@ -1,5 +1,6 @@
 <div align="center">
   <h1>Orla Sakura</h1>
+  <p><a href="https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.3.11"><strong>Prévia 0.4.3.11</strong> · Novidades e código-fonte</a></p>
   <p><strong>Um navegador em português para quem vive trocando de aba.</strong></p>
   <p>
     <a href="VIDEO.md"><strong>Guia visual</strong></a>
