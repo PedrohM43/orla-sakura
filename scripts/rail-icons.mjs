@@ -5,6 +5,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   House,
+  Layers,
+  Gauge,
   ShieldCheck,
   Puzzle,
   PanelsTopLeft,
@@ -42,6 +44,8 @@ export async function railIcons() {
   const { AppIcon, Wave } = await tsImport("../ui/glyphs.tsx", import.meta.url);
   const components = {
     home: House,
+    spaces: Layers,
+    control: Gauge,
     shield: ShieldCheck,
     extensions: Puzzle,
     panel: PanelsTopLeft,

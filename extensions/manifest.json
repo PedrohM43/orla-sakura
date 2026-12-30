@@ -3,7 +3,7 @@
   "incognito": "split",
   "externally_connectable": { "ids": ["jnjhipgfmpeoabbohllmehbhphfnkhmp"] },
   "name": "Orla",
-  "version": "0.4.3",
+  "version": "0.5.0",
   "minimum_chrome_version": "155",
   "description": "Abas, privacidade e ferramentas de leitura do navegador Orla.",
   "optional_permissions": ["processes", "nativeMessaging"],

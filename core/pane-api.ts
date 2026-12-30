@@ -6,6 +6,7 @@ import type { Assistant } from "./companion";
 
 export type RailItem = { id: string; name: string; host: string };
 export type Drawer =
+  | "control"
   | "muse"
   | "apps"
   | "panel"
@@ -51,6 +52,7 @@ export type Action =
         | "hide"
         | "home"
         | "extensions"
+        | "spaces"
         | "fix"
         | "fallback"
         | "museTools"

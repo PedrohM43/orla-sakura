@@ -29,10 +29,17 @@ ui.IsWindowVisible.argtypes = [w.HWND]
 dev = "--development" in sys.argv
 extension = Path("dist").resolve() if dev else root / "extension"
 integrated = "--integrated" in sys.argv
+spaces = "--spaces" in sys.argv
 views = ("adicionar", "painel", "muse", "compacta", "oculta", "esquerda", "direita", "divisao", "quatro")
 if integrated:
     views = ("flutuante", "muse", "app-direita", "app-esquerda", "barra-direita",
              "barra-direita-invertida", "sobreposto", "recolhido", "sakura", "divisao", "troca")
+if spaces:
+    if not integrated:
+        raise RuntimeError("Use --integrated with --spaces")
+    views = ("pessoal", "grade", "unica", "restaurada", "modal", "ajuste",
+             "controle", "sem-controle", "direita", "esquerda",
+             "outra-aba", "retorno", "duas", "remover", "trocar", "inicio")
 ui.EnumChildWindows.argtypes = [w.HWND, callback, w.LPARAM]
 ui.GetWindowRect.argtypes = [w.HWND, c.POINTER(w.RECT)]
 ui.ClientToScreen.argtypes = [w.HWND, c.POINTER(w.POINT)]
@@ -177,6 +184,20 @@ def assert_panel(window, target):
         if not target and not children:
             return []
         if target:
+            if "boxes" in target:
+                expected = [(b["x"], rect.bottom-target["height"]+b["y"], b["w"], b["h"])
+                            for b in target["boxes"]]
+                remaining = children[:]
+                for box in expected:
+                    match = next((r for r in remaining if all(abs(a-b) <= 3 for a,b in zip(r,box))), None)
+                    if match is None:
+                        break
+                    remaining.remove(match)
+                else:
+                    if not remaining:
+                        return children
+                time.sleep(.08)
+                continue
             expected = [target["x"], rect.bottom-target["height"]+target["y"], target["w"], target["h"]]
             if len(children) == 1 and all(abs(a-b) <= 8 for a,b in zip(children[0],expected)):
                 return children[0]
@@ -240,6 +261,8 @@ def session(temp, name, desktop):
         assert sockets == {"127.0.0.1"}
         env = dict(os.environ, ORLA_ENGINE=str(binary), ORLA_EXTENSION=str(extension))
         script = "tests/windows-integrated.mjs" if integrated else "tests/windows-panel.mjs"
+        if spaces:
+            script = "tests/windows-spaces.mjs"
         with subprocess.Popen(["node", script], stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE, text=True, encoding="utf8", env=env,
                               creationflags=subprocess.CREATE_NO_WINDOW) as driver:
@@ -266,7 +289,7 @@ def session(temp, name, desktop):
                     assert kernel.WaitForSingleObject(handle, 0) == 258
                     # Visiting another page and returning to the new tab during
                     # the navigation check can trigger the same first-run notice.
-                    if integrated and view in ("flutuante", "sakura"):
+                    if integrated and view in ("flutuante", "sakura", "pessoal"):
                         dismissed |= dismiss_test_notice(desktop, pi.pid)
                     handles = windows(desktop, pi.pid)
                     expected = 1 if integrated else 4 if view == "quatro" else 2 if view in ("esquerda", "direita", "divisao") else 1
@@ -327,7 +350,7 @@ def session(temp, name, desktop):
                 report = json.loads(summary)
                 assert driver.wait(timeout=15) == 0 and report["ok"] and len(set(hashes.values())) + len(layouts) == len(views)
                 if integrated:
-                    assert len(layouts) == 6
+                    assert len(layouts) == (len(views) - 1 if spaces else 6)
                     report["layouts"] = layouts
                 report["images"] = hashes
                 report["captureMode"] = ("isolated-software-compositing"
@@ -385,6 +408,9 @@ if __name__ == "__main__":
             out = Path("artifacts") / ("integrated-dev" if dev else "integrated")
             report["scripts"].update({name: sha256(Path("tests") / name) for name in
                                       ("windows-integrated.mjs", "player.mjs", "workspace.mjs")})
+        if spaces:
+            out = Path("artifacts") / ("spaces-dev" if dev else "spaces-windows")
+            report["scripts"]["windows-spaces.mjs"] = sha256(Path("tests/windows-spaces.mjs"))
         out.mkdir(exist_ok=True, parents=True)
         for view in report["images"]:
             image = folder / ("janela-" + view + ".png")

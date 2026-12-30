@@ -90,13 +90,19 @@ def create_test_desktop(name):
     return ui.CreateDesktopW(name,None,None,0,0x01FF,ctypes.byref(attrs))
 
 def check(home,profile,desk,name,output=Path("artifacts")):
-    folder=home/'Orla'/profile
+    spaces = '--spaces' in sys.argv
+    folder=home/('Orla-Espacos-050' if spaces else 'Orla')/profile
+    title_prefix = 'Pessoal · Orla' if spaces else 'Nova aba · Orla'
     pref=folder/'Default'/'Preferences'
     audit='--audit' in sys.argv
     inspect='--verify-network' in sys.argv
     network=[]
     duration=seconds() if audit else 0
     command=[str(exe),profile]
+    if spaces and profile == "pessoal" and "--spaces-launcher" in sys.argv:
+        # The preview's own script registers only the dedicated preview host.
+        # Use a fixed filename and the repo as cwd, with no user-provided args.
+        command=[os.environ["COMSPEC"],"/d","/c","Abrir-Orla-Espacos.cmd"]
     # PrintWindow may return a white GPU surface on a hidden Windows desktop.
     # Only seed disposable test profiles, never change the packaged defaults.
     if not audit and os.environ.get("ORLA_QA_SOFTWARE_PAINT") == "1":
@@ -127,7 +133,10 @@ def check(home,profile,desk,name,output=Path("artifacts")):
     env=dict(os.environ,LOCALAPPDATA=str(home))
     environment=ctypes.create_unicode_buffer('\0'.join(key+'='+value for key,value in sorted(env.items()))+'\0')
     args=ctypes.create_unicode_buffer(subprocess.list2cmdline(command))
-    if not kernel.CreateProcessW(command[0],args,None,None,False,0x400,environment,str(root/"runtime" if audit else root),ctypes.byref(startup),ctypes.byref(pi)):
+    cwd = root/"runtime" if audit else root
+    if not audit and spaces and "--spaces-launcher" in sys.argv and profile == "pessoal":
+        cwd = Path(__file__).resolve().parents[1]
+    if not kernel.CreateProcessW(command[0],args,None,None,False,0x400,environment,str(cwd),ctypes.byref(startup),ctypes.byref(pi)):
         raise ctypes.WinError(ctypes.get_last_error())
     kernel.CloseHandle(wt.HANDLE(pi.thread))
     if not audit:assert kernel.WaitForSingleObject(wt.HANDLE(pi.process),20000)==0
@@ -163,11 +172,13 @@ def check(home,profile,desk,name,output=Path("artifacts")):
         while time.monotonic()-start<45:
             ui.EnumDesktopWindows(desk,collect,0)
             ui.EnumWindows(collect,0)
-            if time.monotonic()-start>=4 and any('Nova aba · Orla' in title for title in handles.values()):break
+            if time.monotonic()-start>=4 and any(title_prefix in title for title in handles.values()):break
             time.sleep(.25)
         print(profile,list(handles.values()),flush=True)
         window=next(h for h,t in handles.items() if 'Chromium' in t or 'Orla' in t)
-        assert "Nova aba · Orla" in handles[window]
+        assert title_prefix in handles[window]
+        if spaces:
+            assert not (home / 'Orla' / profile / 'Default' / 'Preferences').exists()
         if "--verify-icon" in sys.argv:
             from window_icon import check_window_icon
             check_window_icon(window, root, output)

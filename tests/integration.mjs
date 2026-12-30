@@ -17,6 +17,8 @@ const cases = [
   "video-download",
   "video-parts",
   "workspace",
+  "spaces",
+  "space-tabs",
   "muse",
   "customize",
   "features",

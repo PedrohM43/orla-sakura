@@ -15,7 +15,10 @@ function fileDigest(file) {
 
 // Build the interface independently of executable packaging. The destination
 // already holds the validated filter lists, fonts, model and static icons.
-export async function bundleInterface(dest, { preview = false } = {}) {
+export async function bundleInterface(
+  dest,
+  { preview = false, spacesPreview = false } = {},
+) {
   const out = dest.replace(/[\\/]+$/, "");
   for (const ext of ["html", "css", "js"])
     fs.copyFileSync("ui/inicio-orla." + ext, out + "/inicio-orla." + ext);
@@ -66,6 +69,7 @@ export async function bundleInterface(dest, { preview = false } = {}) {
     manifest.permissions.push("nativeMessaging");
   }
   if (preview) manifest.version_name = "Orla · Prévia de interface";
+  if (spacesPreview) manifest.version_name = "Orla · Prévia de Espaços";
   manifest.key = JSON.parse(fs.readFileSync("extensions/identity.json")).key;
   const summary = JSON.parse(
     fs.readFileSync(out + "/rules/summary.json", "utf8"),
@@ -128,6 +132,7 @@ export async function bundleInterface(dest, { preview = false } = {}) {
     outdir: out,
     entryNames: "[name]",
     define: {
+      __ORLA_SPACES_PREVIEW__: JSON.stringify(spacesPreview),
       "process.env.NODE_ENV": '"production"',
       __ORLA_SHIELD_ALLOW__: fs.readFileSync(out + "/rules/allow.json", "utf8"),
       __ORLA_SHIELD_LISTS__: fs.readFileSync(
@@ -138,7 +143,11 @@ export async function bundleInterface(dest, { preview = false } = {}) {
         fs.readFileSync("ui/picker.css", "utf8"),
       ),
       __ORLA_PANEL_NAME__: JSON.stringify(
-        preview ? "org.orla.painel.previa" : "org.orla.painel",
+        spacesPreview
+          ? "org.orla.painel.espacos"
+          : preview
+            ? "org.orla.painel.previa"
+            : "org.orla.painel",
       ),
       __ORLA_ART__: JSON.stringify(menuArt),
       __ORLA_PLAYER_ART__: JSON.stringify(playerIcons()),
@@ -216,6 +225,7 @@ export async function bundleInterface(dest, { preview = false } = {}) {
       "sakura",
       "muse",
       "workspace",
+      "spaces",
       "drawer",
       "appearance",
       "companion",

@@ -167,6 +167,7 @@ try {
   };
   await rail("Início do Orla").focus();
   for (const [key, name] of [
+    ["ArrowDown", "Espaços de trabalho"],
     ["ArrowDown", "Meu espaço"],
     ["ArrowDown", "Orla Player"],
     ["ArrowDown", "WhatsApp"],
@@ -179,6 +180,7 @@ try {
     ["ArrowUp", "Bloqueador de anúncios"],
     ["ArrowUp", "Mover barra para a direita"],
     ["ArrowUp", "Dividir páginas"],
+    ["ArrowUp", "Orla Control"],
     ["ArrowUp", "Adicionar aplicativo"],
     ["Home", "Início do Orla"],
   ]) {

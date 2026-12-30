@@ -9,7 +9,9 @@ namespace Orla.Painel;
 // window handles from web pages, or browser operations from a network socket.
 internal static class Program {
     internal const string Origin = "chrome-extension://fnhkbhnpccokhpiiemdoolfeiamefcbh/";
-#if ORLA_PREVIEW
+#if ORLA_SPACES
+    const string HostName = "org.orla.painel.espacos";
+#elif ORLA_PREVIEW
     const string HostName = "org.orla.painel.previa";
 #else
     const string HostName = "org.orla.painel";

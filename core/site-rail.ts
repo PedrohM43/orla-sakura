@@ -21,10 +21,7 @@ const scope = globalThis as typeof globalThis & {
 };
 // One isolated-world UI per top-level web document. Site code cannot
 // inspect the closed shadow root, supply links, or synthesize button clicks.
-if (
-  window === top &&
-  document instanceof HTMLDocument
-) {
+if (window === top && document instanceof HTMLDocument) {
   if (scope.__orlaSiteRail?.alive()) scope.__orlaSiteRail.refresh();
   else install();
 }
@@ -399,6 +396,7 @@ function install() {
       logo.className = "brand";
       bar.append(
         logo,
+        button("Espaços de trabalho", "spaces", { type: "spaces" }),
         button(
           "Meu espaço",
           "panel",
@@ -439,6 +437,12 @@ function install() {
       );
       const bottom = el("div", "bottom");
       bottom.append(
+        button(
+          "Orla Control",
+          "control",
+          { type: "control" },
+          s.drawer === "control",
+        ),
         button(
           s.pair ? "Gerenciar divisão" : "Dividir páginas",
           "divide",

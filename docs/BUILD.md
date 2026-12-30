@@ -1,5 +1,7 @@
 # Compilação reproduzível e distribuição
 
+Para desenvolver ou experimentar o painel de Espaços no Windows, siga as [instruções da prévia 0.5.0](ESPACOS.md). Ela tem um iniciador, perfis e registro do painel próprios.
+
 Todas as linhas abaixo partem da raiz do repositório, salvo indicação contrária. Os arquivos de bloqueio fixam as dependências. Isso não atesta que duas compilações independentes gerem arquivos binários idênticos.
 
 ## Painel integrado no Windows 0.4.3

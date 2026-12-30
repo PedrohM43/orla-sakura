@@ -1,4 +1,5 @@
-import { sessionStore } from "./session";
+import { sessionStore, profileOrPrivate } from "./session";
+import { activeSpace, visibleApps, activeKey, spacesKey } from "./spaces";
 import { belongsHere, isPrivate } from "./context";
 import { getApps, socialApps, type AppLink } from "./apps";
 import { assistantSite, assistantSites } from "./companion";
@@ -19,6 +20,8 @@ import { panelKey } from "./side-panel";
 import { surface, topSite, trackFrames, trustedUI } from "./frame";
 import {
   clearPanelSessions,
+  trackGrid,
+  hideGrid,
   hideView,
   hasWindowMenu,
   hideWindowMenu,
@@ -247,7 +250,7 @@ async function info(
     autoTone: p.menuTone === "auto",
     black: p.theme === "black",
     showPanel: showRail,
-    apps: apps.map(item),
+    apps: visibleApps(apps, (await activeSpace(owner))?.apps).map(item),
     drawer:
       hidden || !allowed || (ws.drawer === "app" && !app)
         ? null
@@ -428,6 +431,21 @@ async function run(
       p.panelWidth = Math.max(300, Math.min(740, Math.round(a.width)));
       await change({ panelWidth: p.panelWidth });
       break;
+    case "spaces": {
+      const url = base + "index.html#espacos";
+      const existing = tabs.find((t) => t.url === url || t.pendingUrl === url);
+      const active = tabs.find((t) => t.active);
+      const home = tabs.find(
+        (t) =>
+          homepage(t.url) && (t.splitViewId ?? -1) < 0 && !t.url?.includes("#"),
+      );
+      setDrawer(ws, null);
+      if (existing?.id) await chrome.tabs.update(existing.id, { active: true });
+      else if (home?.id)
+        await chrome.tabs.update(home.id, { url, active: true });
+      else if (active) await chrome.tabs.create({ windowId: owner, url });
+      break;
+    }
     case "extensions": {
       const url = base + "index.html#extensions";
       const existing = tabs.find((t) => t.url === url);
@@ -442,7 +460,9 @@ async function run(
       if (!tab && !native) return result;
       // Return to an existing home if possible. Never spawn a new tab.
       setDrawer(ws, null);
-      const home = tabs.find((t) => homepage(t.url));
+      const home = tabs.find(
+        (t) => homepage(t.url) && !t.url?.endsWith("#espacos"),
+      );
       if (home?.id) await chrome.tabs.update(home.id, { active: true });
       else {
         const id = tab?.id ?? tabs.find((t) => t.active)?.id;
@@ -456,6 +476,7 @@ async function run(
     case "museTools":
       setDrawer(ws, "muse");
       break;
+    case "control":
     case "panel":
     case "divide":
     case "apps":
@@ -757,25 +778,41 @@ export function trackPanes() {
       );
     return true;
   });
+  trackGrid();
   chrome.windows.onRemoved.addListener((owner) => {
     stopViews(owner);
-    void session.remove([paneKey(owner), revKey(owner), "nativeRail:" + owner]);
+    void session.remove([
+      paneKey(owner),
+      revKey(owner),
+      "nativeRail:" + owner,
+      activeKey(owner),
+      "orla.game:" + owner,
+    ]);
   });
   chrome.storage.local.onChanged.addListener((records) => {
-    if (
-      (records.prefs || records.apps || records[weatherKey])
-    )
+    if (records.prefs || records.apps || records[weatherKey])
       void changes(records).catch(ignore);
   });
+  profileOrPrivate().onChanged.addListener((records) => {
+    if (records[spacesKey])
+      void chrome.windows
+        .getAll({ windowTypes: ["normal"] })
+        .then((wins) => {
+          for (const w of wins) if (w.id && belongsHere(w)) refresh(w.id);
+        })
+        .catch(ignore);
+  });
   session.onChanged.addListener((records) => {
-      for (const key of Object.keys(records)) {
-        if (key.startsWith("panelOpen:") || key.startsWith("nativeRail:")) {
-          const owner = Number(key.split(":")[1]);
-          hideWindowMenu(owner);
-          hideView(owner);
-          refresh(owner);
-        }
+    for (const key of Object.keys(records)) {
+      if (key.startsWith("orla.activeSpace:"))
+        refresh(Number(key.split(":")[1]));
+      if (key.startsWith("panelOpen:") || key.startsWith("nativeRail:")) {
+        const owner = Number(key.split(":")[1]);
+        hideWindowMenu(owner);
+        hideView(owner);
+        refresh(owner);
       }
+    }
   });
   function suspendRestricted(tab: Tab) {
     const url = tab.pendingUrl || tab.url;
@@ -788,6 +825,7 @@ export function trackPanes() {
     }
   }
   chrome.tabs.onActivated.addListener(({ windowId, tabId }) => {
+    hideGrid(windowId);
     if (!hasWindowMenu(windowId)) hideView(windowId);
     // Resolve the current active tab after rapid switches. A late response
     // for an old internal page must never hide the next site's toolbar.
@@ -795,6 +833,8 @@ export function trackPanes() {
     refresh(windowId);
   });
   chrome.tabs.onUpdated.addListener((id, detail, tab) => {
+    if (detail.status === "loading" || "splitViewId" in detail)
+      hideGrid(tab.windowId, id);
     if (detail.status || detail.url) suspendRestricted(tab);
     if (
       (detail.status === "loading" && !hasWindowMenu(tab.windowId)) ||
@@ -805,10 +845,12 @@ export function trackPanes() {
   });
   chrome.tabs.onMoved.addListener((_, info) => refresh(info.windowId));
   chrome.tabs.onRemoved.addListener((id, info) => {
+    hideGrid(info.windowId, id, true);
     if (!hasWindowMenu(info.windowId)) hideView(info.windowId, id);
     if (!info.isWindowClosing) refresh(info.windowId);
   });
   chrome.tabs.onDetached.addListener((id, info) => {
+    hideGrid(info.oldWindowId, id, true);
     if (!hasWindowMenu(info.oldWindowId)) hideView(info.oldWindowId, id);
     refresh(info.oldWindowId);
   });

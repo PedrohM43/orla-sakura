@@ -21,6 +21,7 @@ import { trackShield } from "../shields/engine";
 import { syncOrigin, trackOrigin } from "../shields/ublock";
 import { youtubeHosts } from "./video-site";
 const log = (err: unknown) => console.warn("Orla", String(err));
+declare const __ORLA_SPACES_PREVIEW__: boolean;
 const internal = "chrome-extension://" + chrome.runtime.id + "/";
 const matches = ["http://*/*", "https://*/*"];
 const local = chrome.storage.local;
@@ -182,7 +183,9 @@ async function finishBoot(tab: chrome.tabs.Tab) {
       // a package upgrade can miss onStartup and onInstalled("install").
       if (sole) packagedStart = true;
       await chrome.tabs.update(id, {
-        url: chrome.runtime.getURL("index.html"),
+        url: chrome.runtime.getURL(
+          __ORLA_SPACES_PREVIEW__ ? "index.html#espacos" : "index.html",
+        ),
       });
     }
   } finally {
@@ -441,7 +444,10 @@ async function suspend() {
   const p = await settings(),
     now = Date.now();
   if (!p.sleep) return 0;
-  const all = await chrome.tabs.query({});
+  const all = (await chrome.tabs.query({})).filter(belongsHere);
+  const games = await sessionStore().get([
+    ...new Set(all.map((t) => "orla.game:" + t.windowId)),
+  ]);
   const live = all.filter((t) => !t.discarded);
   const candidates = live.filter((t) => canSleep(t, p, now, true));
   const pressure = candidates.length
@@ -452,6 +458,7 @@ async function suspend() {
     (a, b) => (a.lastAccessed || 0) - (b.lastAccessed || 0),
   )) {
     const aboveTarget =
+      games["orla.game:" + tab.windowId] === true ||
       (p.maxTabs > 0 && live.length - count > p.maxTabs) ||
       pressure.has(tab.id || 0);
     if (!tab.id || !canSleep(tab, p, now, aboveTarget || p.heapLimit > 0))

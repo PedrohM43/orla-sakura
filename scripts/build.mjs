@@ -81,6 +81,9 @@ run("cargo", [
   "--",
   "dist/rules",
 ]);
+const spacesPreview = process.argv.includes("--spaces-preview");
+if (spacesPreview && process.platform !== "win32")
+  throw Error("A prévia isolada de Espaços usa o painel do Windows.");
 if (process.platform === "win32") {
   const commit = sourceCommit();
   run("dotnet", [
@@ -91,14 +94,23 @@ if (process.platform === "win32") {
     "--self-contained",
     "false",
     "-p:RestoreLockedMode=true",
+    ...(spacesPreview ? ["-p:DefineConstants=ORLA_SPACES"] : []),
     commit
       ? "-p:SourceRevisionId=" + commit
       : "-p:IncludeSourceRevisionInInformationalVersion=false",
     "-o",
     "target/panel-win",
   ]);
+  const descriptor = "target/panel-win/org.orla.painel.espacos.json";
+  if (spacesPreview) {
+    const manifest = JSON.parse(
+      fs.readFileSync("native/panel/org.orla.painel.json"),
+    );
+    manifest.name = "org.orla.painel.espacos";
+    fs.writeFileSync(descriptor, JSON.stringify(manifest, null, 2));
+  } else if (fs.existsSync(descriptor)) fs.unlinkSync(descriptor);
 }
-await bundleInterface("dist");
+await bundleInterface("dist", { spacesPreview });
 run(process.platform === "win32" ? "python" : "python3", [
   "scripts/prepare-ublock.py",
   "dist/ublock",
@@ -107,6 +119,7 @@ run("cargo", [
   "build",
   "--locked",
   "--release",
+  ...(spacesPreview ? ["--features", "spaces-preview"] : []),
   "--bin",
   "Orla",
   "--bin",

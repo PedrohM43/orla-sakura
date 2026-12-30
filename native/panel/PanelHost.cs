@@ -5,7 +5,42 @@ namespace Orla.Painel;
 
 // One native-messaging port per browser window. Only the selected WebView
 // is visible. Switching apps or hiding the rail preserves the document.
-internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable {
+internal sealed class PanelHost(Action<object> output, nint hint, bool tile = false) : IDisposable {
+    // All workspace views live in the calling browser's existing window.
+    // They share the same profile, lifecycle and clearing protocol as the app panel.
+    readonly PanelHost?[] tiles = new PanelHost?[4];
+    Guid profileId;
+    void CloseTiles() {
+        for (var i=0;i<tiles.Length;i++) {
+            tiles[i]?.Dispose();
+            tiles[i]=null;
+        }
+    }
+    void RouteTile(JsonElement m) {
+        int slot=m.GetProperty("slot").GetInt32();
+        var request=m.GetProperty("body");
+        var action=request.GetProperty("op").GetString();
+        if(slot is <0 or >3 || tile || child==null || clearing ||
+            action is not ("release" or "show" or "layout" or "hide" or "forget" or "reload" or "back" or "home"))
+            throw new InvalidDataException();
+        if(action=="release") {
+            if(tiles[slot]!=null) {
+                tiles[slot]!.Dispose();
+                tiles[slot]=null;
+                output(new {type="tile",slot,report=new {type="released"}});
+            }
+            return;
+        }
+        if(tiles[slot]==null) {
+            if(action!="show")return;
+            var target=new PanelHost(report=>output(new {type="tile",slot,report}),child.Handle,true);
+            try { target.Init(profileId.ToString("D"),inPrivate); }
+            catch { target.Dispose(); throw; }
+            tiles[slot]=target;
+        }
+        prepared=false;
+        tiles[slot]!.Receive(request);
+    }
     sealed class Page(string home) {
         public string Home { get; } = home;
         public CoreWebView2Controller? Control;
@@ -51,10 +86,16 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
         if(child!=null || !Guid.TryParseExact(profile,"D",out var id))
             throw new InvalidDataException();
         child=new BrowserChild(hint);
+        profileId=id;
         inPrivate=anonymous;
         privateSession=anonymous ? id : null;
+#if ORLA_SPACES
+        const string product = "Orla-Espacos-050";
+#else
+        const string product = "Orla";
+#endif
         var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Orla","Painel",anonymous ? "Anonimo" : id.ToString("D"));
+            product,"Painel",anonymous ? "Anonimo" : id.ToString("D"));
         // A persistent menu needs no web engine or network connection.
         engine=new(()=>CoreWebView2Environment.CreateAsync(userDataFolder:folder));
         void LayoutViews() {
@@ -66,7 +107,7 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
         child.WatchLayout(LayoutViews);
         timer.Tick+=(_,_) => LayoutViews();
         timer.Start();
-        output(new {type="ready", sessionControl=1, windowMenu=1, inPrivate});
+        if(!tile) output(new {type="ready", sessionControl=1, windowMenu=1, grid=1, inPrivate});
     }
 
     public void Receive(JsonElement m) {
@@ -86,6 +127,9 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
             }
             if (op=="close") { Application.ExitThread(); return; }
             if (child==null || !child.Alive) { Error("window"); return; }
+            if (!tile && op=="closeGrid") { CloseTiles(); return; }
+            if (!tile && op=="hideGrid") { foreach(var part in tiles) part?.Hide(); return; }
+            if (!tile && op=="tile") { RouteTile(m); return; }
             if (op=="hideMenu") { menu?.SuspendMenu(); return; }
             if (op=="menu") {
                 int revision=m.GetProperty("revision").GetInt32();
@@ -102,6 +146,7 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
             }
             if (clearing) return;
             if (op=="prepareClear") {
+                CloseTiles();
                 Hide();
                 foreach(var key in pages.Keys.ToArray()) Forget(key);
                 prepared=true;
@@ -131,7 +176,7 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
                     if(!pages.TryGetValue(id,out var page)) {
                         // A small bounded set keeps switching instant. Cookies and
                         // local sessions survive even when an idle view is evicted.
-                        if (pages.Count>=8) {
+                        if (pages.Count>=(tile?2:8)) {
                             string retired=pages.Keys.First();
                             Forget(retired);
                             output(new {type="evicted",id=retired});
@@ -203,7 +248,7 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
             page.Control=c;
             c.IsVisible=false;
             c.DefaultBackgroundColor=Color.FromArgb(255,18,12,26);
-            c.ZoomFactor=.85;
+            c.ZoomFactor=tile?1:.85;
             var web=c.CoreWebView2;
             var settings=web.Settings;
             settings.IsWebMessageEnabled=false;
@@ -304,6 +349,7 @@ internal sealed class PanelHost(Action<object> output, nint hint) : IDisposable 
     }
     public void Dispose() {
         stopped=true;
+        CloseTiles();
         localRequest?.Cancel();
         localRequest?.Dispose();
         timer.Dispose();

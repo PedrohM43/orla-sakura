@@ -82,6 +82,8 @@ import { ShieldPanel } from "./shield";
 import { AppIcon, Wave } from "./glyphs";
 import { Muse } from "./muse";
 import { Panel } from "./panel";
+import { Layers as SpacesIcon, Gauge as ControlIcon } from "lucide-react";
+import { OrlaControl } from "./orla-control";
 
 const inside = location.pathname === "/surface.html";
 const native = location.pathname === "/panel.html";
@@ -546,6 +548,7 @@ function Body({
   if (!kind) return null;
   const close = () => void act({ type: "hide" });
   const heading: Record<Drawer, string> = {
+    control: "Orla Control",
     shield: "Bloqueador de anúncios",
     apps: "Aplicativos",
     options: "Barra lateral",
@@ -592,7 +595,9 @@ function Body({
         </Small>
       </div>
       <div key={kind} className="body drawer-body">
-        {kind === "shield" ? (
+        {kind === "control" ? (
+          <OrlaControl p={props.p} />
+        ) : kind === "shield" ? (
           <ShieldPanel {...props} />
         ) : kind === "apps" ? (
           <AppsManager {...props} compact />
@@ -780,6 +785,7 @@ function Bar({
         undefined,
         "dock-logo",
       )}
+      {btn("Espaços de trabalho", <SpacesIcon />, { type: "spaces" })}
       {btn(
         "Meu espaço",
         <PanelsTopLeft />,
@@ -829,6 +835,12 @@ function Bar({
         )}
       </div>
       <div className="dock-bottom">
+        {btn(
+          "Orla Control",
+          <ControlIcon />,
+          { type: "control" },
+          s.drawer === "control",
+        )}
         {btn(
           s.pair ? "Gerenciar divisão" : "Dividir páginas",
           <Columns2 />,
@@ -933,8 +945,7 @@ function useNativeRail(state: RailState | undefined, enabled: boolean) {
     let key: string | undefined;
     const sync = () => {
       if (!key) return;
-      if (mode && !document.hidden)
-        void sessionStore().set({ [key]: true });
+      if (mode && !document.hidden) void sessionStore().set({ [key]: true });
       else void sessionStore().remove(key);
     };
     void Promise.all([chrome.windows.getCurrent(), chrome.tabs.getCurrent()])

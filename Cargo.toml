@@ -1,8 +1,11 @@
 [package]
 name = "orla"
-version = "0.4.3"
+version = "0.5.0"
 edition = "2024"
 default-run = "Orla"
+
+[features]
+spaces-preview = []
 
 [[bin]]
 name = "Orla"

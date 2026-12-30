@@ -1,6 +1,7 @@
 import type { AppLink } from "./apps";
 import { isPrivate, belongsHere } from "./context";
 import { profileOrPrivate } from "./session";
+import { readSpaces } from "./spaces";
 import type { BrowserControl, PageStatus } from "./pane-api";
 import type { Box } from "./pane-layout";
 import type { MenuCommand, MenuPlan } from "./window-menu";
@@ -21,6 +22,8 @@ type Link = {
   menuRevision?: number;
   shown?: boolean;
   menuFailed?: boolean;
+  tiles?: boolean;
+  board?: { client: chrome.runtime.Port; tab: number };
 };
 const links = new Map<number, Link>();
 const unavailable = new Set<number>();
@@ -119,6 +122,7 @@ async function start(owner: number, passive = false) {
       }
       link.finish(msg.sessionControl === 1);
       link.windowMenu = msg.windowMenu === 1;
+      link.tiles = msg.grid === 1;
       if (link.windowMenu) refresh(owner);
       return;
     }
@@ -146,6 +150,10 @@ async function start(owner: number, passive = false) {
     }
     if (link.response && link.response.type === msg.type) {
       link.response.finish(msg.type === "prepared" || msg.ok === true);
+      return;
+    }
+    if (msg.type === "tile") {
+      link.board?.client.postMessage({ slot: msg.slot, report: msg.report });
       return;
     }
     if (msg.type === "error") {
@@ -380,4 +388,144 @@ export async function clearPanelSessions(
       refresh(id);
     }
   }
+}
+
+// This port is private to the top-level extension document. A web page,
+// including its embedded rail, cannot choose the host, window or URLs.
+export function hideGrid(owner: number, tab?: number, dispose = false) {
+  const link = links.get(owner);
+  if (!link?.board || (tab !== undefined && link.board.tab !== tab)) return;
+  try {
+    link.port.postMessage({ op: dispose ? "closeGrid" : "hideGrid" });
+  } catch {}
+  if (dispose) delete link.board;
+}
+
+export function trackGrid() {
+  chrome.runtime.onConnect.addListener((client) => {
+    if (client.name !== "orla-space-grid") return;
+    const sender = client.sender,
+      tab = sender?.tab;
+    if (
+      !tab?.id ||
+      !belongsHere(tab) ||
+      sender?.frameId !== 0 ||
+      sender.id !== chrome.runtime.id ||
+      sender.url?.split("#")[0] !== chrome.runtime.getURL("index.html")
+    ) {
+      client.disconnect();
+      return;
+    }
+    const owner = tab.windowId,
+      id = tab.id;
+    let alive = true,
+      revision = 0;
+    client.onDisconnect.addListener(() => {
+      alive = false;
+      if (links.get(owner)?.board?.client === client) hideGrid(owner, id, true);
+    });
+    client.onMessage.addListener((request) => {
+      const seq = ++revision;
+      const send = (data: unknown) => {
+        if (alive) client.postMessage(data);
+      };
+      const update = async () => {
+        if (!alive || seq !== revision) return;
+        if (request.hide || request.close) {
+          if (links.get(owner)?.board?.client === client)
+            hideGrid(owner, id, request.close === true);
+          return;
+        }
+        const data = await readSpaces();
+        const space = data.list.find((s) => s.id === request.space);
+        if (
+          !space ||
+          !Array.isArray(request.boxes) ||
+          request.boxes.length !== 4
+        )
+          return;
+        const link = links.get(owner) ?? (await start(owner));
+        if (!link || !(await link.capable) || !link.tiles) {
+          send({
+            error:
+              "O painel de Espaços para Windows não está disponível. Confira o registro da prévia.",
+          });
+          return;
+        }
+        const current = await chrome.tabs.get(id);
+        if (
+          !alive ||
+          links.get(owner) !== link ||
+          seq !== revision ||
+          !current.active ||
+          current.windowId !== owner ||
+          !belongsHere(current)
+        )
+          return;
+        if ((current.splitViewId ?? -1) >= 0) {
+          hideGrid(owner, id);
+          send({
+            error: "Desfaça a divisão das abas do Chromium para usar a grade.",
+          });
+          return;
+        }
+        if (link.board && link.board.client !== client)
+          hideGrid(owner, undefined, true);
+        link.board = { client, tab: id };
+        const post = (slot: number, body: object) =>
+          link.port.postMessage({ op: "tile", slot, body });
+        for (let i = 0; i < 4; i++) {
+          const url = space.slots[i].url;
+          const box = request.boxes[i] as Box | undefined;
+          if (!url) {
+            post(i, { op: "release" });
+            continue;
+          }
+          if (!box || !space.order.slice(0, space.layout).includes(i)) {
+            post(i, { op: "hide" });
+            continue;
+          }
+          const { vw, vh, x, y, w, h } = box;
+          if (
+            ![vw, vh, x, y, w, h].every(Number.isInteger) ||
+            vw < 100 ||
+            vh < 100 ||
+            vw > 32768 ||
+            vh > 32768 ||
+            x < 0 ||
+            y < 20 ||
+            w < 100 ||
+            w > 5000 ||
+            h < 60 ||
+            x + w > vw + 1 ||
+            y + h > vh + 1
+          ) {
+            post(i, { op: "hide" });
+            continue;
+          }
+          const key = "space-" + space.id + "-" + i;
+          post(i, {
+            op: "show",
+            id: key,
+            url,
+            box: { vw, vh, x, y, w, h, right: false, pair: false, outside: 0 },
+          });
+          if (
+            request.slot === i &&
+            ["back", "reload", "home"].includes(request.op)
+          )
+            post(i, { op: request.op, id: key });
+        }
+        send({ ok: true });
+      };
+      void navigator.locks
+        .request("orla-views", { mode: "shared" }, () =>
+          navigator.locks.request("orla-drawer-" + owner, update),
+        )
+        .catch(() => {
+          if (alive)
+            send({ error: "Não foi possível iniciar a grade desta janela." });
+        });
+    });
+  });
 }
