@@ -11,11 +11,17 @@ import { button, icon, node, surfaceRoot } from "./player-dom";
 import { downloadVideoLabel } from "./video-file";
 import { handlesParts, watchVideoParts, loadedMedia } from "./video-parts";
 import { phaseLabel } from "./video-job-api";
-import { missingPart, missingStart, watchVideo, youtubeItem } from "./video-site";
+import {
+  missingPart,
+  missingStart,
+  watchVideo,
+  youtubeItem,
+} from "./video-site";
 import {
   availableQualities,
   canSelectQuality,
   downloadMessage,
+  protectedVideo,
   saveVideo,
   videoSource,
   watchProtectedMedia,
@@ -184,7 +190,20 @@ function makeSource(video: Video) {
     dirty = true;
   function allowed() {
     if (closed || !video.isConnected) throw Error(gone);
-    if (video.mediaKeys || video.srcObject) throw Error(unavailableVideo);
+    if (protectedVideo(video)) throw Error(unavailableVideo);
+    // A live player such as Twitch can attach MSE from a dedicated worker
+    // through srcObject. Keep MediaStream (camera, screen, calls) and unknown
+    // providers out of the panel. The canvas still enforces origin checks.
+    const provider = video.srcObject;
+    if (provider === null) return;
+    if (
+      typeof MediaSourceHandle !== "undefined" &&
+      provider instanceof MediaSourceHandle
+    )
+      return;
+    if (typeof MediaSource !== "undefined" && provider instanceof MediaSource)
+      return;
+    throw Error(unavailableVideo);
   }
   function picture(width: number) {
     allowed();
@@ -516,7 +535,7 @@ function listen() {
       if (
         id &&
         (message === missingStart || message === missingPart) &&
-        !video.mediaKeys &&
+        !protectedVideo(video) &&
         videoSource(video) === selected
       ) {
         const retry = button(
@@ -527,7 +546,7 @@ function listen() {
             if (
               youtubeItem(new URL(location.href)) !== id ||
               videoSource(video) !== selected ||
-              video.mediaKeys
+              protectedVideo(video)
             )
               return problem("O vídeo mudou. Selecione o vídeo novamente.");
             void chrome.runtime
@@ -626,7 +645,7 @@ function listen() {
     if (
       handlesParts(video, selected) &&
       video.videoHeight &&
-      !video.mediaKeys &&
+      !protectedVideo(video) &&
       Number.isFinite(video.duration)
     ) {
       const hint = node("span", "download-format", "Auto");
@@ -857,8 +876,4 @@ function listen() {
   });
 }
 
-if (
-  document instanceof HTMLDocument &&
-  !scope.__orlaVideo?.()
-)
-  listen();
+if (document instanceof HTMLDocument && !scope.__orlaVideo?.()) listen();

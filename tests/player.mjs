@@ -9,6 +9,27 @@ import { until } from "./until.mjs";
 
 const article = "https://leitura.orla.test/",
   movie = "https://video.orla.test/";
+
+// Like a Twitch live player, deliver the video through a worker's
+// MediaSourceHandle. Keep the buffer open and reuse only the local clip.
+function liveWorker() {
+  self.onmessage = ({ data }) => {
+    const source = new MediaSource();
+    source.onsourceopen = () => {
+      const buffer = source.addSourceBuffer("video/webm; codecs=vp8");
+      buffer.mode = "sequence";
+      source.duration = Infinity;
+      let remaining = 4;
+      buffer.onupdateend = () => {
+        if (--remaining > 0) buffer.appendBuffer(data);
+      };
+      buffer.appendBuffer(data);
+    };
+    const handle = source.handle;
+    self.postMessage(handle, [handle]);
+  };
+}
+
 export async function exercisePlayer(ctx, home, hooks = {}) {
   const progress = hooks.progress || console.log;
   const errors = [];
@@ -69,7 +90,8 @@ export async function exercisePlayer(ctx, home, hooks = {}) {
               if (this.width <= 1 || !r.width || !r.height) return null;
               const red = this.getContext('2d').getImageData(3, 3, 1, 1).data[0];
               const dragging = this.getRootNode().host?.classList.contains("moving-player");
-              return { red, x:r.x, y:r.y, w:r.width, h:r.height, dragging };
+              const clock = this.getRootNode().querySelector(".clock")?.textContent;
+              return { red, x:r.x, y:r.y, w:r.width, h:r.height, dragging, clock };
             }`,
               returnByValue: true,
             });
@@ -104,12 +126,18 @@ export async function exercisePlayer(ctx, home, hooks = {}) {
     await home.waitForURL(origin + "index.html");
     await ctx.route(/^https?:\/\//, (route) => {
       const url = route.request().url();
+      if (url === movie + "live.js")
+        return route.fulfill({
+          contentType: "application/javascript",
+          body: "(" + liveWorker.toString() + ")()",
+        });
       if (![article, movie].includes(url)) return route.abort();
       return route.fulfill({
         contentType: "text/html",
         headers: {
           "content-security-policy":
-            "default-src 'none'; media-src blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; require-trusted-types-for 'script'",
+            "default-src 'none'; media-src blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; require-trusted-types-for 'script'" +
+            (url === movie ? "; worker-src 'self'" : ""),
         },
         body:
           "<!doctype html><meta charset=utf-8><title>" +
@@ -190,7 +218,8 @@ export async function exercisePlayer(ctx, home, hooks = {}) {
       recorder.stop();
       await done;
       stream.getTracks().forEach((t) => t.stop());
-      film.src = URL.createObjectURL(new Blob(chunks, { type: "video/webm" }));
+      window.localClip = new Blob(chunks, { type: "video/webm" });
+      film.src = URL.createObjectURL(window.localClip);
       await film.play();
       const markers = film.addTextTrack("chapters", "Viagem", "pt");
       markers.mode = "hidden";
@@ -439,9 +468,48 @@ export async function exercisePlayer(ctx, home, hooks = {}) {
     await visible(clip);
     await stopped();
     assert.equal(await clip.locator("video").evaluate((v) => v.paused), false);
+    await clip.evaluate(async () => {
+      const video = document.querySelector("video");
+      video.pause();
+      video.removeAttribute("src");
+      video.loop = false;
+      const policy = trustedTypes.createPolicy("orla-test-live", {
+        createScriptURL: () => "/live.js",
+      });
+      const worker = new Worker(policy.createScriptURL(""));
+      const bytes = await window.localClip.arrayBuffer();
+      worker.onmessage = ({ data }) => {
+        video.srcObject = data;
+        void video.play();
+      };
+      worker.postMessage(bytes, [bytes]);
+    });
+    await until(clip, () => {
+      const video = document.querySelector("video");
+      return (
+        video.srcObject instanceof MediaSourceHandle &&
+        video.duration === Infinity &&
+        video.currentTime > 0
+      );
+    });
     await send(clip);
     await visible(reader);
-    await movingPicture(reader);
+    assert.equal((await movingPicture(reader)).clock, "Ao vivo");
+    assert.deepEqual(await inventory(), before);
+    progress(
+      "Live via MediaSourceHandle em movimento na outra aba, sem abrir janelas.",
+    );
+    // Switching an already selected element to a MediaStream must not
+    // expose a camera, call or shared screen. Simulate it with a canvas.
+    const useStream = async () => {
+      const canvas = document.createElement("canvas");
+      const video = document.querySelector("video");
+      video.srcObject = canvas.captureStream(12);
+      canvas.getContext("2d").fillRect(0, 0, 150, 100);
+      await video.play();
+    };
+    await clip.evaluate(useStream);
+    await railButton(reader, "Ir ao vídeo", false);
     await clip.reload();
     await stopped();
     await until(
@@ -449,15 +517,11 @@ export async function exercisePlayer(ctx, home, hooks = {}) {
       () => document.querySelector("h1").getBoundingClientRect().left === 46,
     );
     assert.deepEqual(await inventory(), before);
-    progress("Voltar sem pausar e liberar a coluna após recarregar a origem.");
+    progress(
+      "Troca para MediaStream interrompe a imagem e recarregar libera a coluna.",
+    );
     await clip.bringToFront();
-    await clip.evaluate(async () => {
-      const canvas = document.createElement("canvas");
-      const video = document.querySelector("video");
-      video.srcObject = canvas.captureStream(12);
-      canvas.getContext("2d").fillRect(0, 0, 150, 100);
-      await video.play();
-    });
+    await clip.evaluate(useStream);
     await clip.locator("#layer").click({ button: "right" });
     await railButton(clip, "Enviar para o Orla Player", false);
     await clip.keyboard.press("ArrowDown");
@@ -476,7 +540,9 @@ export async function exercisePlayer(ctx, home, hooks = {}) {
       .click();
     assert.equal(await currentPlayer(), undefined);
     assert.deepEqual(await inventory(), before);
-    progress("Mídia sem suporte oferece divisão e não cria sessões.");
+    progress(
+      "MediaStream continua bloqueado, com opção de dividir e sem sessão.",
+    );
     assert.deepEqual(errors, []);
     progress(
       "Orla Player · envio local, imagem, controles, modo e encerramento",

@@ -1,6 +1,6 @@
 # Orla Player
 
-**Prévia 0.4.3** · O vídeo acompanha a navegação dentro da mesma janela.
+**Prévia 0.5.0** · O vídeo acompanha a navegação dentro da mesma janela.
 
 ## Como assistir
 
@@ -8,6 +8,12 @@
 2. Clique com o botão direito na imagem do vídeo. Escolha **Enviar para o Orla Player**. Para abrir o menu original do site, segure **Shift** ao clicar com o botão direito.
 3. O Orla volta à última página compatível dessa janela quando ela está disponível. Se você já estiver em uma divisão ou só tiver a aba do vídeo, o player aparece ali mesmo.
 4. Continue navegando. Mantenha a aba do vídeo aberta. Ela é a origem da imagem e do som. O player não cria outra aba nem outra janela.
+
+### Transmissões ao vivo da Twitch
+
+Espere a imagem do canal começar a se mover. Clique com o botão direito no centro do vídeo e escolha **Enviar para o Orla Player**. O painel indica **Ao vivo**. Para voltar ao canal sem interromper a transmissão, use **Voltar à aba do vídeo**. **Fechar e pausar** também pausa a transmissão na Twitch.
+
+O player aceita transmissões compatíveis com Media Source Extensions, inclusive quando a página usa um [MediaSourceHandle](https://developer.mozilla.org/en-US/docs/Web/API/MediaSourceHandle). Câmeras, compartilhamentos de tela e chamadas por MediaStream ficam fora do painel. O envio da live ao player não grava nem baixa a transmissão.
 
 ## Baixar vídeo
 
@@ -37,7 +43,7 @@ Para HLS e DASH, o vídeo pode ficar pausado. A lista precisa estar declarada no
 
 ### Privacidade e limites
 
-Use o recurso com vídeos que você tem autorização para salvar. O Orla recusa DRM e transmissões ao vivo. Um anúncio, uma resposta de acesso negado, um endereço vencido, faixas incompletas ou mudanças no site podem impedir o download. Para seus próprios vídeos, também há o [YouTube Studio](https://support.google.com/youtube/answer/56100?co=GENIE.Platform%3DDesktop&hl=pt-BR).
+Use o recurso com vídeos que você tem autorização para salvar. O Orla não baixa vídeos protegidos por DRM nem transmissões ao vivo. Um anúncio, uma resposta de acesso negado, um endereço vencido, faixas incompletas ou mudanças no site podem impedir o download. Para seus próprios vídeos, também há o [YouTube Studio](https://support.google.com/youtube/answer/56100?co=GENIE.Platform%3DDesktop&hl=pt-BR).
 
 O modo em segundo plano usa um [documento auxiliar do Chromium](https://developer.chrome.com/docs/extensions/reference/api/offscreen) sem player, uma cópia local da biblioteca [GoogleVideo](https://github.com/LuanRT/googlevideo) e o [gerenciador de downloads](https://developer.chrome.com/docs/extensions/reference/api/downloads). O Orla só inicia a transferência após seu pedido. A fila usa o endereço de mídia do vídeo escolhido e não cria um histórico próprio de endereços. As requisições do documento auxiliar omitem cookies e a página de origem. A montagem é local. O navegador mantém o registro normal do arquivo em Downloads.
 
@@ -63,7 +69,7 @@ O vídeo acompanha a posição da barra. Se abrir um app junto, o vídeo fica na
 - Comece a reprodução e clique sobre a imagem, fora dos controles do site. O menu precisa encontrar um vídeo HTML acessível. Alguns serviços desenham o vídeo em outra superfície ou usam controles próprios.
 - Se o serviço limitar a reprodução em segundo plano, volte à aba de origem. Recarregar, mover para outra janela ou fechar essa aba encerra o envio. A seleção vale para a janela atual.
 - Para mídia protegida ou uma imagem que o navegador não permite ler, use **Dividir páginas** e escolha outra aba já aberta. O vídeo continua no site original. Cada serviço decide se a reprodução é permitida. A compatibilidade de YouTube e Netflix não foi confirmada nesta prévia.
-- Use uma janela comum, com a barra ativa. A integração não aparece em navegação privativa, páginas internas restritas ou dentro dos apps WebView2.
+- Mantenha a barra ativa. Em [guias anônimas](ESCUDO.md#guias-anônimas), o Orla precisa de permissão para funcionar nesse modo. O player não aparece em páginas internas restritas nem dentro dos apps WebView2.
 
 ## O que fica no computador
 

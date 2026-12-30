@@ -30,6 +30,10 @@ import {
 const protectedMedia = new WeakSet<HTMLVideoElement>();
 const saving = new WeakSet<HTMLVideoElement>();
 
+export function protectedVideo(video: HTMLVideoElement) {
+  return protectedMedia.has(video) || !!video.mediaKeys;
+}
+
 export function watchProtectedMedia() {
   // An encrypted event can arrive before an EME session has mediaKeys.
   for (const type of ["encrypted", "emptied"]) {
@@ -64,8 +68,7 @@ export function videoSource(video: HTMLVideoElement) {
 function checkVideo(video: HTMLVideoElement, src: string) {
   if (!video.isConnected || videoSource(video) !== src)
     throw Error("O vídeo mudou. Clique com o botão direito nele novamente.");
-  if (protectedMedia.has(video) || video.mediaKeys)
-    throw Error(restrictedVideo);
+  if (protectedVideo(video)) throw Error(restrictedVideo);
   if (
     !handlesParts(video, src) &&
     video
@@ -196,12 +199,7 @@ function declaredList(video: HTMLVideoElement, src: string) {
   }
 }
 export function canSelectQuality(video: HTMLVideoElement, src: string) {
-  if (
-    video.mediaKeys ||
-    protectedMedia.has(video) ||
-    video.srcObject ||
-    video.duration === Infinity
-  )
+  if (protectedVideo(video) || video.srcObject || video.duration === Infinity)
     return false;
   if (handlesParts(video, src))
     return watchVideo(video) && Number.isFinite(video.duration);
