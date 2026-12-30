@@ -105,7 +105,8 @@ def check(home,profile,desk,name,output=Path("artifacts")):
         command=[os.environ["COMSPEC"],"/d","/c","Abrir-Orla-Espacos.cmd"]
     # PrintWindow may return a white GPU surface on a hidden Windows desktop.
     # Only seed disposable test profiles, never change the packaged defaults.
-    if not audit and os.environ.get("ORLA_QA_SOFTWARE_PAINT") == "1":
+    if (not audit and os.environ.get("ORLA_QA_SOFTWARE_PAINT") == "1"
+            and not (folder / "Local State").exists()):
         state=json.loads((Path(__file__).resolve().parents[1]/"core/local-state.json").read_bytes())
         state["hardware_acceleration_mode"]={"enabled":False}
         folder.mkdir(parents=True, exist_ok=True)
@@ -139,8 +140,14 @@ def check(home,profile,desk,name,output=Path("artifacts")):
     if not kernel.CreateProcessW(command[0],args,None,None,False,0x400,environment,str(cwd),ctypes.byref(startup),ctypes.byref(pi)):
         raise ctypes.WinError(ctypes.get_last_error())
     kernel.CloseHandle(wt.HANDLE(pi.thread))
-    if not audit:assert kernel.WaitForSingleObject(wt.HANDLE(pi.process),20000)==0
-    kernel.CloseHandle(wt.HANDLE(pi.process))
+    try:
+        # Creating two independent extension inventories concurrently can
+        # take longer than a warm launch on a disk with active scanning.
+        if not audit:
+            timeout = 90000 if profile != 'pessoal' else 30000
+            assert kernel.WaitForSingleObject(wt.HANDLE(pi.process),timeout)==0, profile
+    finally:
+        kernel.CloseHandle(wt.HANDLE(pi.process))
     assert pref.exists()
     p=None
     for _ in range(45):
@@ -167,16 +174,22 @@ def check(home,profile,desk,name,output=Path("artifacts")):
             ui.GetWindowTextW(hwnd,buf,len(buf))
             if buf.value:handles[hwnd]=buf.value
         return True
+    extension_error = None
     try:
         start=time.monotonic()
         while time.monotonic()-start<45:
+            handles.clear()
             ui.EnumDesktopWindows(desk,collect,0)
             ui.EnumWindows(collect,0)
+            extension_error=next((h for h,t in handles.items()
+                                  if t in ("Erro ao carregar extensão", "Error Loading Extension")),None)
+            if extension_error:
+                raise AssertionError(f"Chromium could not load an extension for {profile}")
             if time.monotonic()-start>=4 and any(title_prefix in title for title in handles.values()):break
             time.sleep(.25)
         print(profile,list(handles.values()),flush=True)
-        window=next(h for h,t in handles.items() if 'Chromium' in t or 'Orla' in t)
-        assert title_prefix in handles[window]
+        window=next((h for h,t in handles.items() if title_prefix in t), None)
+        assert window is not None, f"Missing {title_prefix} for {profile}"
         if spaces:
             assert not (home / 'Orla' / profile / 'Default' / 'Preferences').exists()
         if "--verify-icon" in sys.argv:
@@ -197,7 +210,8 @@ def check(home,profile,desk,name,output=Path("artifacts")):
             else:raise RuntimeError('The new tab did not paint')
     finally:
         for h,title in handles.items():
-            if 'Chromium' in title or 'Orla' in title:ui.PostMessageW(h,0x10,0,0)
+            if h==extension_error or 'Chromium' in title or 'Orla' in title:
+                ui.PostMessageW(h,0x10,0,0)
         try:p.wait(timeout=15)
         except psutil.TimeoutExpired:
             if p.is_running() and '--user-data-dir='+str(folder) in p.cmdline():p.terminate()

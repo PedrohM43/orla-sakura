@@ -75,10 +75,14 @@ node tests/spaces-private.mjs
 dotnet run --project tests/panel/Orla.Check.csproj -c Release
 ```
 
-Os dois testes abaixo usam uma área de trabalho descartável do Windows. Execute com a prévia fechada. O primeiro pode registrar o componente local por meio do iniciador. O segundo mede os controles nativos com quatro destinos locais, sem acessar contas externas. Para remover o registro exclusivo da prévia após a conferência, use o comando de remoção descrito acima.
+Os testes abaixo usam uma área de trabalho descartável do Windows. Execute com a prévia fechada, um comando por vez, após a suíte de integração. Duas execuções independentes na mesma pasta podem disputar a gravação dos índices de regras da extensão em `_metadata`.
+
+O primeiro comando de teste abre o iniciador, registra o painel da prévia e confere o ícone e o isolamento do serviço de rede. O segundo abre os três perfis simultaneamente duas vezes, preservando o estado entre as aberturas. O terceiro confere os controles da grade com quatro destinos locais. O último verifica a barra integrada, os aplicativos e a divisão. Nenhum deles exige login. Para remover o registro exclusivo da prévia, use o comando de remoção descrito acima.
 
 ```powershell
 $env:ORLA_QA_SOFTWARE_PAINT = '1'
-python tests/windows-launch.py --spaces --spaces-launcher
+python tests/windows-launch.py --spaces --spaces-launcher --verify-icon --verify-network
+python tests/windows-profiles.py --spaces
 python tests/windows-panel.py --integrated --spaces
+python tests/windows-panel.py --integrated
 ```

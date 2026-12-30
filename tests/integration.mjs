@@ -19,6 +19,7 @@ const cases = [
   "workspace",
   "spaces",
   "smart-spaces",
+  "space-switching",
   "space-tabs",
   "muse",
   "customize",

@@ -26,7 +26,8 @@ def run(home, desktop, name, profile, attempt):
     folder = output / attempt / profile
     folder.mkdir(exist_ok=True, parents=True)
     result = launch["check"](home, profile, desktop, name, folder)
-    path = home / "Orla" / profile / "OrlaUI" / "extension"
+    app = "Orla-Espacos-060" if "--spaces" in sys.argv else "Orla"
+    path = home / app / profile / "OrlaUI" / "extension"
     if profile == "pessoal":
         assert not path.exists()
         path = root / "extension"

@@ -50,13 +50,17 @@ try {
   assert.equal(await journal(secret).inputValue(), "");
   await journal(secret).fill(marker);
   await select(secret, "Gaming");
-  if(!(await secret.locator(".os-control").count())) await click(secret,"Abrir Orla Control");
-  assert.equal(await secret.locator(".os-control .oc-readings,.os-control .oc-chart,.oc-consent").count(), 0);
-  await secret
-    .getByText("Medições ocultas na sessão anônima.")
-    .waitFor();
-  await click(secret,"Recolher Orla Control");
-  await click(secret,"Gerenciar espaços");
+  if (!(await secret.locator(".os-control").count()))
+    await click(secret, "Abrir Orla Control");
+  assert.equal(
+    await secret
+      .locator(".os-control .oc-readings,.os-control .oc-chart,.oc-consent")
+      .count(),
+    0,
+  );
+  await secret.getByText("Medições ocultas na sessão anônima.").waitFor();
+  await click(secret, "Recolher Orla Control");
+  await click(secret, "Gerenciar espaços");
   await click(secret, "Novo espaço");
   await secret.getByLabel("Nome do espaço").fill(newName);
   await click(secret, "Criar espaço");
