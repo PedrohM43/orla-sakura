@@ -205,6 +205,125 @@ def assert_panel(window, target):
     raise AssertionError(("Panel bounds",children,expected if target else []))
 
 
+def assert_omnibox(window, pid, desktop, expected, *, resize=False):
+    """Type only into the disposable browser. Check the OS paint/input region
+    of the actual WebView parents, including the uncovered part of each tile."""
+    assert window in windows(desktop, pid) and Path(psutil.Process(pid).exe()) == binary
+    gdi = c.WinDLL("gdi32", use_last_error=True)
+    gdi.CreateRectRgn.restype = w.HANDLE
+    gdi.PtInRegion.argtypes = [w.HANDLE, c.c_int, c.c_int]
+    gdi.DeleteObject.argtypes = [w.HANDLE]
+    ui.GetWindowRgn.argtypes = [w.HWND, w.HANDLE]
+    ui.GetClassNameW.argtypes = [w.HWND, w.LPWSTR, c.c_int]
+
+    def children():
+        tiles, renderers = {}, {}
+        @callback
+        def collect(handle, _):
+            if not ui.IsWindowVisible(handle) or ui.GetParent(handle) != window:
+                return True
+            owner, r, label = w.DWORD(), w.RECT(), c.create_unicode_buffer(120)
+            ui.GetWindowThreadProcessId(handle, c.byref(owner))
+            if not ui.GetWindowRect(handle, c.byref(r)):
+                return True
+            box = (r.left, r.top, r.right, r.bottom)
+            if owner.value == pid:
+                ui.GetClassNameW(handle, label, len(label))
+                if label.value == "Chrome_RenderWidgetHostHWND":
+                    renderers[handle] = box
+            else:
+                ui.GetWindowTextW(handle, label, len(label))
+                if label.value == "Orla · Painel":
+                    tiles[handle] = box
+            return True
+        ui.EnumChildWindows(window, collect, 0)
+        return tiles, renderers
+
+    def key(vk):
+        scan = ui.MapVirtualKeyW(vk, 0) << 16
+        assert ui.PostMessageW(window, 0x100, vk, scan | 1)
+        assert ui.PostMessageW(window, 0x101, vk, scan | 0xC0000001)
+
+    before, page = children()
+    assert len(before) == expected and page
+    pt = 490 | (59 << 16)  # Address field at the fixture's fixed DPI.
+    assert ui.PostMessageW(window, 0x201, 1, pt)
+    assert ui.PostMessageW(window, 0x202, 0, pt)
+    time.sleep(.12)
+    # Depending on focus the caret may be in the middle of the 70-character
+    # fixture URL or its previous inline completion. Clear either, with no
+    # clipboard access or global input.
+    key(0x23)  # End
+    for _ in range(80):
+        key(0x08)
+    time.sleep(.08)
+    for char in "TWITCH":
+        key(ord(char))
+        time.sleep(.06)
+    region = gdi.CreateRectRgn(0, 0, 0, 0)
+    assert region
+    try:
+        for _ in range(65):
+            tiles, visible = children()
+            assert tiles == before, "The address list changed a WebView or its bounds"
+            popups = [box for handle, box in visible.items() if handle not in page]
+            covered, clear = 0, 0
+            if len(popups) == 1:
+                left, top, right, bottom = popups[0]
+                for handle, (x, y, x2, y2) in tiles.items():
+                    masked = ui.GetWindowRgn(handle, region)
+                    a, b = max(x, left), max(y, top)
+                    u, v = min(x2, right), min(y2, bottom)
+                    if u > a and v > b:
+                        covered += 1
+                        if (masked and not gdi.PtInRegion(region, (a+u)//2-x, (b+v)//2-y)
+                                and gdi.PtInRegion(region, 10, y2-y-10)
+                                and (right >= x2 or gdi.PtInRegion(region, x2-x-1, 8))
+                                and (left <= x or gdi.PtInRegion(region, 0, 8))):
+                            clear += 1
+                    else:
+                        assert not masked, "Unaffected tile was clipped"
+                if covered == clear == min(2, expected):
+                    break
+            time.sleep(.03)
+        else:
+            raise AssertionError(("Address suggestions obscured", popups, covered, clear))
+        if resize:
+            # Narrow the results to one line, then restore them without
+            # dismissing the popup. The former cutout must not remain blank.
+            key(ord("Z"))
+            for _ in range(65):
+                tiles, visible = children()
+                assert tiles == before
+                short = [rect for h, rect in visible.items() if h not in page]
+                if (len(short) == 1 and short[0][3] <= min(box[1] for box in tiles.values())
+                        and all(not ui.GetWindowRgn(h, region) for h in tiles)):
+                    break
+                time.sleep(.03)
+            else:
+                raise AssertionError("A shorter address list left a cutout")
+            key(0x08)
+            for _ in range(65):
+                tiles, visible = children()
+                assert tiles == before
+                if (visible.keys() - page.keys() and
+                        sum(bool(ui.GetWindowRgn(h, region)) for h in tiles) == covered):
+                    break
+                time.sleep(.03)
+            else:
+                raise AssertionError("Expanding the address list did not restore its cutout")
+        key(0x1B)
+        for _ in range(65):
+            tiles, visible = children()
+            if tiles == before and not (visible.keys() - page.keys()) and all(
+                    not ui.GetWindowRgn(h, region) for h in tiles):
+                return {"covered": covered, "restored": len(tiles), "resized": resize}
+            time.sleep(.03)
+        raise AssertionError("Escape did not restore the full WebViews")
+    finally:
+        gdi.DeleteObject(region)
+
+
 def session(temp, name, desktop):
     profile = temp / "profile"
     (profile / "Default").mkdir(parents=True)
@@ -278,6 +397,7 @@ def session(temp, name, desktop):
                 print("ok", file=driver.stdin, flush=True)
                 hashes = {}
                 layouts = {}
+                omnibox = {}
                 for view in views:
                     label = driver_result(driver, desktop, pi.pid)
                     target = None
@@ -307,6 +427,10 @@ def session(temp, name, desktop):
                     assert len(handles) == expected, (view, len(handles), expected)
                     if integrated and (target or view == "recolhido"):
                         layouts[view] = assert_panel(handles[0], target)
+                        if spaces and view in ("grade", "unica", "direita", "duas"):
+                            omnibox[view] = assert_omnibox(
+                                handles[0], pi.pid, desktop, len(target["boxes"]), resize=view == "grade")
+                            print("OK sugestões de endereço", view, omnibox[view], flush=True)
                         print("OK", view, layouts[view], flush=True)
                         print("ok", file=driver.stdin, flush=True)
                         continue
@@ -353,6 +477,9 @@ def session(temp, name, desktop):
                     assert len(layouts) == (len(views) - 1 if spaces else 6)
                     report["layouts"] = layouts
                 report["images"] = hashes
+                if spaces:
+                    assert set(omnibox) == {"grade", "unica", "direita", "duas"}
+                    report["omnibox"] = omnibox
                 report["captureMode"] = ("isolated-software-compositing"
                                          if "--disable-gpu-compositing" in switches else "isolated")
                 report["dismissedNewTabPrompt"] = dismissed

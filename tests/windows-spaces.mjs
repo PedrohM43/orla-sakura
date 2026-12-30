@@ -108,6 +108,15 @@ try {
     );
   assert.equal(connected.size, 4);
   assert.equal(ctx.pages().length, 1);
+  // Seed only the disposable profile with local suggestions, without
+  // sending a query to a search provider or opening a real website.
+  await page.evaluate(async () => {
+    for (let i = 0; i < 8; ++i) {
+      const url = "https://twitch-" + i + ".orla.test/";
+      await chrome.bookmarks.create({ title: "Twitch local " + i, url });
+      await chrome.history.addUrl({ url });
+    }
+  });
   await check("grade", 4);
   await click("Maximizar página");
   await check("unica", 1);

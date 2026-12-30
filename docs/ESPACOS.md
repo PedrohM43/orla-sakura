@@ -21,6 +21,8 @@ Abra **Abrir-Orla-Espacos.cmd** na raiz da cópia compilada. O iniciador registr
 
 Para acompanhar uma live enquanto navega, abra o canal da Twitch em uma aba, clique com o botão direito sobre o vídeo em reprodução e escolha [**Enviar para o Orla Player**](PLAYER.md#transmissões-ao-vivo-da-twitch). Mantenha a aba do canal aberta.
 
+Ao digitar na barra de endereço, a lista de sugestões aparece à frente dos sites do espaço. Pressione **Esc** para fechá-la. As páginas continuam abertas e a divisão mantém o tamanho escolhido.
+
 ## Como os dados são tratados
 
 - As abas comuns continuam no Chromium. É possível guardar até 12 endereços HTTPS por espaço. A seleção ignora credenciais explícitas, parâmetros e fragmentos. Confira o caminho antes de guardar. Ele pode conter informações privadas.

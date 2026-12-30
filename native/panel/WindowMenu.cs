@@ -110,7 +110,7 @@ internal sealed class WindowMenu : Control {
     public void Fit() {
         if(spec is not {} area||updating)return;
         if(!browser.Alive||browser.Minimized){Visible=false;return;}
-        var rect=browser.Locate(area,menu:true);
+        var rect=browser.Locate(area,Handle);
         if(rect.IsEmpty){Visible=false;return;}
         if(GetParent(Handle)!=browser.ParentHandle)throw new InvalidDataException();
         if(Bounds!=rect||!Visible) {

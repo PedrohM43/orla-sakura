@@ -98,6 +98,9 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
         throw new InvalidOperationException("browser");
     }
     readonly nint parent;
+    readonly PopupClip viewClip=new(), menuClip=new();
+    public bool NeedsPopupRefresh(bool menuVisible, bool viewVisible) =>
+        (menuVisible && menuClip.Active) || (viewVisible && viewClip.Active);
     public nint ParentHandle => parent;
     readonly uint ownerPid;
     LayoutEvent? onLayout;
@@ -150,6 +153,7 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
     public void KeepAbovePage(nint control, Rectangle bounds) {
         if (GetParent(control)!=parent || bounds.IsEmpty) return;
         var point=new Point(bounds.Left+bounds.Width/2,bounds.Top+bounds.Height/2);
+        if ((control==Handle ? viewClip : menuClip).CoversCenter) return;
         var covering=ChildWindowFromPointEx(parent,point,1);
         if (covering==0 || covering==control || GetParent(covering)!=parent ||
             GetWindowThreadProcessId(covering,out uint pid)==0 || pid!=ownerPid ||
@@ -157,8 +161,11 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
         // HWND_TOP within this parent only, no activation, movement or resizing.
         SetWindowPos(control,0,0,0,0,0,0x0010|0x0002|0x0001|0x0200);
     }
-    public Rectangle Locate(Layout spec, bool menu=false) {
+    public Rectangle Locate(Layout spec, nint menuHandle=0) {
         if(!Alive || !GetClientRect(parent,out var client))return Rectangle.Empty;
+        bool menu=menuHandle!=0;
+        nint control=menu?menuHandle:Handle;
+        if(GetParent(control)!=parent)return Rectangle.Empty;
         // The tabs and navigation controls occupy the top of the client.
         // Browser zoom is already accounted for in the physical-pixel box.
         int deltaX=Math.Max(0, client.Width-spec.Width);
@@ -166,14 +173,27 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
         int viewportTop=Math.Max(0,client.Height-spec.Height);
         int top=viewportTop;
         int score=int.MaxValue;
+        var popup=Rectangle.Empty;
         EnumChildWindows(parent,(h,_) => {
             if(h==Handle || !IsWindowVisible(h) || WindowClass(h)!="Chrome_RenderWidgetHostHWND" ||
                GetWindowThreadProcessId(h,out var pid)==0 || pid!=ownerPid ||
                !GetWindowRect(h,out var b))return true;
             int diff=Math.Abs(b.Width-spec.Width)+Math.Abs(b.Height-spec.Height);
-            if(diff>20 && (!spec.Pair || Math.Abs(b.Height-spec.Height)>8))return true;
             var pt=new Point(b.Left,b.Top);
             if(!ScreenToClient(parent,ref pt))return true;
+            // Omnibox suggestions have their own shorter renderer, starting
+            // in the toolbar, inset horizontally and ending above the page
+            // bottom. Only use sibling geometry from this browser. Never
+            // inspect the typed text, the results or an embedded WebView.
+            if (GetParent(h)==parent && pt.Y>0 && pt.Y<=viewportTop+8 &&
+                pt.X>0 && pt.X+b.Width<client.Width && b.Width>=client.Width/5 &&
+                b.Height>=16 && pt.Y+b.Height<client.Height-16 &&
+                diff>20 && (!spec.Pair || Math.Abs(b.Height-spec.Height)>8)) {
+                var overlay=new Rectangle(pt.X,pt.Y,b.Width,b.Height);
+                popup=popup.IsEmpty?overlay:Rectangle.Union(popup,overlay);
+                return true;
+            }
+            if(diff>20 && (!spec.Pair || Math.Abs(b.Height-spec.Height)>8))return true;
             // During interactive resize, an old renderer may still match
             // the previous viewport exactly while extending off the new
             // client area. It no longer describes either edge of the window.
@@ -230,7 +250,8 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
         // Never draw a menu in the browser's navigation strip if the
         // measured page has gone stale while the window was being resized.
         if(menu && top<22)return Rectangle.Empty;
-        return safe.Width>=(menu?9:100) && safe.Height>=(menu?38:60) ? safe : Rectangle.Empty;
+        if(safe.Width<(menu?9:100) || safe.Height<(menu?38:60))return Rectangle.Empty;
+        return (menu?menuClip:viewClip).Apply(control,safe,popup) ? safe : Rectangle.Empty;
     }
     public void Place(Rectangle r) {
         if (!SetWindowPos(Handle,0,r.Left,r.Top,r.Width,r.Height,0x0010|0x0040))

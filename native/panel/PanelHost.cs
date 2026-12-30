@@ -103,6 +103,11 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
             if (!child.Alive) { Application.ExitThread(); return; }
             menu?.Fit();
             if (selected!=null) Fit();
+            // A popup renderer can be destroyed before its hide event is
+            // dispatched. Only poll faster while a visible child is clipped.
+            int idle=child.NeedsPopupRefresh(menu?.Visible==true,!last.IsEmpty) &&
+                !child.Minimized ? 65 : 360;
+            if(timer.Interval!=idle) timer.Interval=idle;
         }
         child.WatchLayout(LayoutViews);
         timer.Tick+=(_,_) => LayoutViews();
