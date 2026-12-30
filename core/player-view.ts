@@ -642,7 +642,8 @@ export function createPlayer(
     });
     p.onMessage.addListener((m) => {
       if (p !== port) return;
-      if (m?.kind === "ready") {
+      if (m?.kind === "handoff") sleepView();
+      else if (m?.kind === "ready") {
         connected = true;
         renderList();
         clearTimeout(watchdog);
@@ -731,6 +732,7 @@ export function createPlayer(
   }
   return {
     update,
+    sync,
     destroy() {
       destroyed = true;
       releasePosition();

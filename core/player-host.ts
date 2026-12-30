@@ -43,7 +43,10 @@ const lock = <T>(owner: number, f: () => Promise<T>) =>
   navigator.locks.request("orla-media-" + owner, f);
 const ignore = () => {};
 let refresh: (owner: number) => void = ignore;
-const links = new Map<number, { id: string; stop: () => void }>();
+const links = new Map<
+  number,
+  { id: string; stop: (handoff?: boolean) => void }
+>();
 const gone = "A aba de origem não está mais disponível.";
 const validSender = (s: Sender) =>
   s.id === chrome.runtime.id &&
@@ -312,10 +315,17 @@ async function connect(view: Port, dead: () => boolean) {
   let stopped = false,
     ready = false,
     waiting = false;
-  const stop = () => {
+  const stop = (handoff = false) => {
     if (stopped) return;
     stopped = true;
     if (links.get(owner)?.stop === stop) links.delete(owner);
+    // Chromium can keep the outgoing tab visible. Let it release the last
+    // frame without retrying the port now owned by the incoming tab.
+    if (handoff) {
+      try {
+        view.postMessage({ kind: "handoff" });
+      } catch {}
+    }
     try {
       view.disconnect();
     } catch {}
@@ -323,9 +333,9 @@ async function connect(view: Port, dead: () => boolean) {
       source.disconnect();
     } catch {}
   };
-  links.get(owner)?.stop();
+  links.get(owner)?.stop(true);
   links.set(owner, { id: item.id, stop });
-  view.onDisconnect.addListener(stop);
+  view.onDisconnect.addListener(() => stop());
   source.onDisconnect.addListener(() => {
     void chrome.runtime.lastError;
     if (stopped) return;
@@ -408,7 +418,12 @@ export function trackPlayer(
     });
   });
   chrome.runtime.onMessage.addListener((m, s, answer) => {
-    if (s.id !== chrome.runtime.id || (s.tab && !belongsHere(s.tab)) || !s.tab?.id) return;
+    if (
+      s.id !== chrome.runtime.id ||
+      (s.tab && !belongsHere(s.tab)) ||
+      !s.tab?.id
+    )
+      return;
     const owner = s.tab.windowId;
     let work: Promise<unknown>;
     if (m?.cmd === "orla-video-start" && typeof m.id === "string")

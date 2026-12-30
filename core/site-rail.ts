@@ -339,6 +339,9 @@ function install() {
       s.player,
     ]);
     if (key === last) {
+      // Returning to this tab may only change the active receiver. Even
+      // with identical rail state, resume a player that handed off its port.
+      movie?.ui.sync();
       reposition();
       return;
     }

@@ -169,9 +169,9 @@ export async function bundleInterface(
   const digest = fileDigest(out + "/worker.js").slice(0, 16);
   // Chromium can retain a stopped MV3 worker if an unpacked extension
   // changes worker URL without also changing its manifest version. Keep
-  // a fourth version component only for the local preview. Never renumber
+  // a fourth version component only for local previews. Never renumber
   // an unchanged worker or alter a distribution's version.
-  if (preview) {
+  if (preview || spacesPreview) {
     const previous = fs.existsSync(out + "/manifest.json")
       ? JSON.parse(fs.readFileSync(out + "/manifest.json"))
       : undefined;

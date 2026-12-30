@@ -266,6 +266,15 @@ export async function exercisePlayer(ctx, home, hooks = {}) {
     progress(
       "Imagem em movimento na leitura, sem sobreposição nem novas abas.",
     );
+    // Let the previous receiver pass the port retry window (0.4+0.8+1.2s).
+    // Some Chromium surfaces can remain visible after losing the active tab.
+    await home.bringToFront();
+    await movingPicture(home);
+    await wait(3100);
+    await reader.bringToFront();
+    await movingPicture(reader);
+    assert.deepEqual(await inventory(), before);
+    progress("O player acompanha a troca de aba e volta à página anterior.");
     await hover(reader);
     await railButton(reader, "Pausar");
     await until(clip, () => document.querySelector("video").paused);
@@ -494,6 +503,10 @@ export async function exercisePlayer(ctx, home, hooks = {}) {
     });
     await send(clip);
     await visible(reader);
+    assert.equal((await movingPicture(reader)).clock, "Ao vivo");
+    await home.bringToFront();
+    assert.equal((await movingPicture(home)).clock, "Ao vivo");
+    await reader.bringToFront();
     assert.equal((await movingPicture(reader)).clock, "Ao vivo");
     assert.deepEqual(await inventory(), before);
     progress(
