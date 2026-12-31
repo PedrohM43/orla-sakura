@@ -273,6 +273,32 @@ begin
   end;
 end;
 
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if (CurPageID <> wpSelectTasks) or WizardSilent then Exit;
+  if not OtherPanel or WizardIsTaskSelected('transfer') then Exit;
+  if not SamePath(CurrentPanel, FirstPanel) or not ValidManifest(FirstPanel) then Exit;
+
+  { Keep the existing owner as the first keyboard choice. Only change the
+    transfer task here. RegisterPanel validates both copies again at install. }
+  case TaskDialogMsgBox(
+    'Onde você quer usar os apps da barra lateral?',
+    'O WhatsApp e os outros apps da barra lateral só funcionam em uma cópia do Orla por vez.',
+    mbConfirmation, MB_YESNOCANCEL, [
+      'Manter na outra cópia'#13#10'Os apps da barra ficarão indisponíveis nesta instalação.',
+      'Usar nesta instalação'#13#10'Transferir o painel para o Orla que você está instalando.'],
+    0) of
+    IDYES: Result := True;
+    IDNO: begin
+      WizardSelectTasks('transfer');
+      Result := WizardIsTaskSelected('transfer');
+    end;
+  else
+    Result := False;
+  end;
+end;
+
 function RegisterPanel: Boolean;
 var
   Target: String;

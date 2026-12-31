@@ -27,7 +27,7 @@ O [guia de assinatura](ASSINATURA.md) mostra como gerar e verificar a edição D
 - O destino sugerido é `%LOCALAPPDATA%\Programs\Orla Sakura`. Uma primeira instalação requer uma pasta vazia. Uma nova execução pode reparar os arquivos de uma instalação já registrada.
 - A escolha de atalhos e o registro do painel são por usuário. A instalação mantém o navegador padrão e os diretórios de perfis do sistema.
 - Quando faltam componentes, a tarefa opcional usa o WinGet para solicitar o .NET Desktop Runtime 8 x64 e o WebView2. Ela requer internet e pode pedir elevação. O navegador continua disponível caso a instalação dos componentes não seja concluída.
-- Uma troca de painel exige a escolha do usuário na interface. A remoção só restaura o registro anterior se o manifesto da outra cópia ainda for válido e o registro atual pertencer à instalação removida.
+- Uma troca de painel exige a escolha do usuário na interface. Se outra cópia válida estiver registrada e a transferência estiver desmarcada, o assistente pergunta onde usar os apps. A opção inicial mantém a cópia anterior. A instalação silenciosa preserva o vínculo existente mesmo com `/TASKS=transfer`. A remoção só restaura o registro anterior se o manifesto da outra cópia ainda for válido e o registro atual pertencer à instalação removida.
 - O desinstalador remove os arquivos instalados e os seis índices de regras criados na pasta da extensão. Os perfis e arquivos extras permanecem no disco.
 
 ## Verificar em uma conta de teste
@@ -45,3 +45,12 @@ Para conferir a interface e os atalhos em separado, gere uma cópia de laborató
 ```powershell
 python scripts/windows-setup.py --iscc "C:\Ferramentas\Inno Setup 7\ISCC.exe" --lab --output .cache\orla-lab
 ```
+
+### Testar o conflito entre duas cópias
+
+Use apenas a edição de laboratório. Na chave de teste `HKCU\Software\OrlaSakuraInstallerLab\NativeMessagingHosts\org.orla.painel`, simule uma cópia anterior usando como valor padrão o caminho completo de um manifesto válido do ZIP extraído. Mantenha o executável do painel ao lado desse arquivo. Desinstale a edição de laboratório entre os cenários.
+
+- Avance com a transferência desmarcada. **Cancelar** deve voltar às opções. **Manter na outra cópia** deve preservar o valor original.
+- Escolha **Usar nesta instalação**. O resumo deve incluir a transferência e preservar a seleção de atalhos. Depois de instalar, confira o novo caminho e o valor `Previous` em `HKCU\Software\OrlaSakuraInstallerLab\Installer`. A desinstalação deve restaurar a cópia anterior.
+- Com a transferência já marcada, o assistente deve avançar direto ao resumo. Em modo silencioso, mesmo com `/TASKS=transfer`, a cópia anterior deve continuar registrada.
+- Em uma instalação limpa, sem registro prévio de laboratório, a escolha entre duas cópias deve ficar ausente.

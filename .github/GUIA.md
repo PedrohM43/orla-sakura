@@ -44,7 +44,7 @@ Se o resultado divergir, interrompa a instalação e confira a versão e a orige
 
 1. Feche as janelas do Orla e execute `OrlaSetup.exe`. A pasta sugerida é `%LOCALAPPDATA%\Programs\Orla Sakura`. Para mudar, escolha uma pasta vazia, sem vírgulas.
 2. Escolha os atalhos do menu Iniciar e da área de trabalho. Para usar WhatsApp e outros sites na barra, selecione **Ativar os apps da barra lateral**.
-3. Se o painel já estiver registrado em outra cópia, aparece a opção **Transferir o painel da outra cópia do Orla para esta**. Ela começa desmarcada. Marque-a para usar o painel no Orla instalado. Deixe-a desmarcada para continuar usando o painel na cópia anterior.
+3. Se outra cópia já usa o painel, marque **Transferir o painel da outra cópia do Orla para esta** para abrir o WhatsApp e os outros apps nesta instalação. Se o assistente perguntar onde usar os apps, escolha **Usar nesta instalação** ou **Manter na outra cópia**. Só a cópia escolhida poderá abrir os apps na barra.
 4. Se faltar o .NET Desktop Runtime 8 x64 ou o WebView2, você pode autorizar o WinGet a instalar os componentes necessários. Isso requer internet. Se preferir, instale os componentes à parte e execute o assistente novamente.
 5. Confira as opções, clique em **Instalar** e depois em **Concluir**. Para remover o programa, abra **Configurações → Aplicativos**, procure **Orla Sakura** e escolha **Desinstalar**.
 
