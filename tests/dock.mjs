@@ -168,6 +168,7 @@ try {
   await rail("Início do Orla").focus();
   for (const [key, name] of [
     ["ArrowDown", "Espaços de trabalho"],
+    ["ArrowDown", "Cenas"],
     ["ArrowDown", "Meu espaço"],
     ["ArrowDown", "Orla Player"],
     ["ArrowDown", "WhatsApp"],
@@ -222,11 +223,21 @@ try {
   await p.getByLabel("Nome do app", { exact: true }).fill("Orla Lab");
   await button("Adicionar à barra").click();
   await p.getByTitle("Subir Orla Lab").click();
-  await until(
-    p,
-    async () =>
-      (await chrome.storage.local.get("apps")).apps.at(-2)?.name === "Orla Lab",
-  );
+  // A reorder belongs to this Space, leaving the common app catalog intact.
+  // Verify both the stored position and the actual toolbar after reloading.
+  const pinnedAt = async () => {
+    const key = "orla.rail.v1:personal";
+    const data = await chrome.storage.local.get(["apps", key]);
+    const id = data[key]?.order.at(-2);
+    const app = data.apps.find((entry) => entry.id === id);
+    const visible = [
+      ...document.querySelectorAll(".app-rail .social-button"),
+    ].at(-2);
+    return app?.name === "Orla Lab" && visible?.dataset.orlaItem === id
+      ? app
+      : false;
+  };
+  const saved = await until(p, pinnedAt);
   await button("Recolher painel").click();
   await p.bringToFront();
   await p.waitForFunction(
@@ -237,15 +248,18 @@ try {
   await p.waitForFunction(
     () => !document.hidden && !!document.querySelector(".app-rail"),
   );
-  const pinned = await p.evaluate(async () =>
-    (await chrome.storage.local.get("apps")).apps.at(-2),
-  );
+  const pinned = await until(p, pinnedAt);
+  assert.deepEqual(pinned, saved);
   assert.equal(pinned.name, "Orla Lab");
   assert.equal(pinned.url, "https://lab.orla.test/");
   await show("Orla Lab", pinned.id, "https://lab.orla.test/");
   await dismiss();
   await rail("Adicionar aplicativo").click();
   await p.getByTitle("Retirar Orla Lab").click();
+  await button("Cancelar").click();
+  await rail("Orla Lab").waitFor();
+  await p.getByTitle("Retirar Orla Lab").click();
+  await button("Retirar ícone").click();
   await until(
     p,
     async () => (await chrome.storage.local.get("apps")).apps.length === 6,

@@ -26,6 +26,7 @@ type Ticket = {
   frame: number;
   document: string;
   moments?: number[];
+  momentNames?: Record<number, string>;
   floating: boolean;
   corner: Corner;
   large: boolean;
@@ -125,6 +126,7 @@ export async function playerInfo(
     large: item.large,
     sourceHere: current.id === item.tab,
     moments: item.moments,
+    momentNames: item.momentNames,
     pages: p.player.tabs
       ? tabs
           .filter(eligible)
@@ -270,8 +272,25 @@ async function act(sender: Sender, id: string, a: PlayerAction) {
           if (times.size >= momentLimit)
             throw Error("Remova uma marca antes de adicionar outra.");
           times.add(a.at);
-        } else times.delete(a.at);
+        } else {
+          times.delete(a.at);
+          if (item.momentNames) delete item.momentNames[a.at];
+        }
         item.moments = [...times].sort((x, y) => x - y);
+        break;
+      }
+      case "nameMoment": {
+        if (!item.moments?.includes(a.at) || typeof a.label !== "string")
+          return;
+        const name = a.label.trim().replace(/\s+/g, " ");
+        if (
+          name.length > 48 ||
+          /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(name)
+        )
+          throw Error("Use um título de até 48 caracteres.");
+        const labels = (item.momentNames ??= {});
+        if (name) labels[a.at] = name;
+        else delete labels[a.at];
         break;
       }
       case "float":

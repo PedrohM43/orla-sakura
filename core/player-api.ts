@@ -11,6 +11,7 @@ export type PlayerInfo = PlayerPrefs & {
   corner: Corner;
   sourceHere: boolean;
   moments?: number[];
+  momentNames?: Record<number, string>;
   pages?: { id: number; title: string; active: boolean; source: boolean }[];
 };
 export type Chapter = { at: number; label: string };
@@ -33,6 +34,7 @@ export type MediaPacket = {
 };
 export type PlayerAction =
   | { kind: "mark" | "unmark"; at: number }
+  | { kind: "nameMoment"; at: number; label: string }
   | { kind: "close" | "return" | "split" | "float" | "size" }
   | { kind: "corner"; corner: Corner }
   | { kind: "preference"; key: keyof PlayerPrefs; value: boolean }

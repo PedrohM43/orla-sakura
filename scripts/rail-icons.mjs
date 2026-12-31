@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   House,
   Clapperboard,
+  Pencil,
   Folder,
   FolderOpen,
   MessagesSquare,
@@ -98,6 +99,7 @@ export async function railIcons() {
 
 export function playerIcons() {
   const icons = {
+    edit: Pencil,
     chat: MessagesSquare,
     work: BriefcaseBusiness,
     cinema: Clapperboard,

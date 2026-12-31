@@ -16,7 +16,7 @@ Na prévia local para Windows x64, abra **Abrir-Orla-Cenas.cmd** depois de [prep
 
 Sem vídeo, a cena organiza a página e o painel. A ampliação precisa de um Player encaixado, fora da divisão nativa de abas. Para vídeos protegidos ou incompatíveis, consulte [limites do Player](PLAYER.md). Em janelas estreitas as cenas ficam no seletor **Escolher cena**.
 
-**Marcar momento** fica abaixo do vídeo ampliado na cena Trabalho. Clique no tempo para voltar ao trecho ou no **×** ao lado para removê-lo. Há até 20 marcas por vídeo, uma por segundo. Elas ficam na sessão do Player até ele ser fechado ou substituído. O recurso exige um vídeo com duração definida que permita avançar e voltar.
+**Marcar momento** fica abaixo do vídeo ampliado na cena Trabalho. Use o lápis para dar um nome ao trecho e pressione **Enter** para salvar ou **Esc** para cancelar. Clique no tempo para voltar ao trecho ou no **×** ao lado para removê-lo. Há até 20 marcas por vídeo, uma por segundo. As marcas e seus nomes ficam na sessão do Player até ele ser fechado ou substituído. O recurso exige um vídeo com duração definida que permita avançar e voltar.
 
 ## Salve uma disposição
 

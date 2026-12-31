@@ -173,8 +173,11 @@ export function createPlayer(
   markTitle.append(node("strong", "", "Momentos do vídeo"), markCount, markAdd);
   marks.append(markTitle, markTimes);
   let markKey: string | undefined;
-  function renderMarks(times: number[] = []) {
-    const key = times.join(",");
+  function renderMarks(
+    times: number[] = [],
+    names: Record<number, string> = {},
+  ) {
+    const key = JSON.stringify([times, names]);
     if (markKey === key) return;
     markKey = key;
     markCount.textContent = times.length + " / " + momentLimit;
@@ -185,12 +188,54 @@ export function createPlayer(
         control({ op: "seek", value: at }),
       );
       jump.append(node("time", "", stamp(at)));
-      group.append(
-        jump,
-        button("close", "Remover marca em " + stamp(at), () =>
-          act({ kind: "unmark", at }),
-        ),
+      const label = names[at] ?? "";
+      if (label) {
+        const text = node("span", "moment-name", label);
+        text.dir = "auto";
+        jump.append(text);
+        jump.title = jump.ariaLabel = "Ir para " + stamp(at) + " · " + label;
+      }
+      const edit = button("edit", "Nomear momento em " + stamp(at), () => {
+        const field = node("input", "moment-title");
+        field.type = "text";
+        field.value = label;
+        field.dir = "auto";
+        field.maxLength = 48;
+        field.autocomplete = "off";
+        field.placeholder = "Nome do momento";
+        field.setAttribute("aria-label", field.placeholder);
+        const restore = () => {
+          group.replaceChildren(jump, edit, remove);
+          edit.focus({ preventScroll: true });
+        };
+        const save = () => {
+          const name = field.value;
+          restore();
+          if (name !== label) act({ kind: "nameMoment", at, label: name });
+        };
+        field.addEventListener("keydown", (e) => {
+          e.stopPropagation();
+          if (!e.isTrusted || e.isComposing || e.repeat) return;
+          if (e.key === "Enter") {
+            e.preventDefault();
+            save();
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            restore();
+          }
+        });
+        group.replaceChildren(
+          field,
+          button("done", "Salvar nome do momento", save),
+          button("close", "Cancelar edição do momento", restore),
+        );
+        field.focus();
+        field.select();
+      });
+      const remove = button("close", "Remover marca em " + stamp(at), () =>
+        act({ kind: "unmark", at }),
       );
+      group.append(jump, edit, remove);
       markTimes.append(group);
     }
     if (!times.length)
@@ -737,6 +782,7 @@ export function createPlayer(
       markAdd.disabled = true;
       chapterList = [];
       listKey = "";
+      markKey = undefined;
       rows.replaceChildren();
     }
   }
@@ -773,7 +819,7 @@ export function createPlayer(
     }
     suspended = blocked;
     info = next;
-    renderMarks(next.moments);
+    renderMarks(next.moments, next.momentNames);
     if (!info.chapters) chapterList = [];
     card.classList.toggle("minimal", info.minimal);
     card.classList.toggle("floating", info.floating);

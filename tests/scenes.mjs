@@ -32,6 +32,7 @@ const state = () =>
       ws: data["drawer:" + id],
       player: data["player:" + id]?.id,
       moments: data["player:" + id]?.moments,
+      momentNames: data["player:" + id]?.momentNames,
       muted: tabs.find((t) => t.active)?.mutedInfo?.muted,
     };
   });
@@ -129,6 +130,17 @@ try {
   );
   const label = "0:" + String(moments[0]).padStart(2, "0");
   await click("Ir para " + label);
+  await click("Nomear momento em " + label);
+  await p.keyboard.insertText("Descartar");
+  await p.keyboard.press("Escape");
+  await click("Nomear momento em " + label);
+  await p.keyboard.insertText("A estação");
+  await p.keyboard.press("Enter");
+  await waitFor(
+    (s) => s.momentNames?.[moments[0]] === "A estação",
+    "nome do momento",
+  );
+  await click("Ir para " + label + " · A estação");
   await shot("trabalho");
   await click("Inverter lados");
   await waitFor((s) => s.ws.side === "right", "inverter lados");
@@ -144,12 +156,10 @@ try {
   assert.ok(big.w > chat.w && big.y >= 49, JSON.stringify(big));
   await shot("cinema");
   assert.equal((await state()).player, started.player);
-  const position = await p
-    .locator("video")
-    .evaluate((v) => ({
-      count: v.getVideoPlaybackQuality().totalVideoFrames,
-      playing: !v.paused,
-    }));
+  const position = await p.locator("video").evaluate((v) => ({
+    count: v.getVideoPlaybackQuality().totalVideoFrames,
+    playing: !v.paused,
+  }));
   assert.ok(position.playing && position.count > 4);
   await click("Trabalho");
   await waitFor(
@@ -164,8 +174,12 @@ try {
       "O trem parte ao pôr do sol.",
   );
   assert.deepEqual((await state()).moments, moments);
+  assert.equal((await state()).momentNames?.[moments[0]], "A estação");
   await click("Remover marca em " + label);
-  await waitFor((s) => s.moments?.length === 0, "remover momento");
+  await waitFor(
+    (s) => s.moments?.length === 0 && !s.momentNames?.[moments[0]],
+    "remover momento",
+  );
   await click("Ver página");
   await waitFor((s) => s.ws.sceneRun.stage === false, "voltar à página");
   await click("Ampliar vídeo");

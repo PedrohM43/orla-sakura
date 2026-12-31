@@ -142,6 +142,17 @@ export async function exerciseScenes({ ctx, home, native, shot, signal }) {
     });
     await note.fill("Fazer a revisão depois do pôr do sol.");
     await click("Marcar momento");
+    const point = await until(home, async () => {
+      const id = (await chrome.windows.getCurrent()).id;
+      const key = "player:" + id;
+      const moments = (await chrome.storage.session.get(key))[key]?.moments;
+      return moments?.length ? moments : null;
+    });
+    const time = "0:" + String(point[0]).padStart(2, "0");
+    await click("Nomear momento em " + time);
+    await moviePage.keyboard.insertText("A estação");
+    await moviePage.keyboard.press("Enter");
+    await railButton(moviePage, "Ir para " + time + " · A estação", false);
     await shot("trabalho", moviePage);
     await click("Cinema");
     const big = await movingPicture(moviePage);

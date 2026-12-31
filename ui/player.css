@@ -594,6 +594,26 @@ input {
 .mark-time button + button {
   padding: 0 6px;
 }
+.mark-time .moment-name {
+  max-width: min(190px, 33cqw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fbf4ff;
+}
+.mark-time input.moment-title {
+  display: block;
+  margin-left: 3px;
+  font: inherit;
+  border: 1px solid #d6a8f5a1;
+  background: #100b18;
+  color: #f8f2ff;
+  border-radius: 7px;
+  padding: 4px 7px;
+  height: 27px;
+  width: clamp(82px, calc(95cqw - 116px), 212px);
+  user-select: text;
+}
 @container (max-width:400px) {
   .mark-heading small,
   .mark-add span {
