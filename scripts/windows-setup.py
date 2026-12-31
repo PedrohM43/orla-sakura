@@ -143,8 +143,13 @@ def main():
     with tempfile.TemporaryDirectory(prefix="Orla-Sakura-") as temp:
         work = Path(temp)
         app, manifest_hash = unpack(release / ARCHIVE, matches[0], work)
+        worker = json.loads((app / "extension/manifest.json").read_bytes())["background"]["service_worker"]
+        if not re.fullmatch(r"orla-worker-\d+(?:\.\d+){1,3}-[0-9a-f]{16}\.js", worker):
+            raise ValueError("Nome inválido para o inicializador da extensão.")
+        worker_hash = sha256(app / "extension" / worker)
         cmd = [str(compiler), "/Q", f"/DOrlaRoot={app}",
                f"/DOrlaVersion={VERSION}", f"/DOrlaPanelHash={manifest_hash}",
+               f"/DOrlaWorker={worker}", f"/DOrlaWorkerHash={worker_hash}",
                f"/O{work}", f"/F{Path(name).stem}"]
         if dev:
             tool, identity = signing.validate_toolchain(args.signtool, compiler, args.dev_certificate)

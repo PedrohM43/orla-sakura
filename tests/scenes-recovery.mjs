@@ -26,6 +26,9 @@ const saved = () =>
 const lastScene = async () => {
   await click("Cinema");
   await active("cinema");
+  // The extension worker commits the selection before the renderer updates
+  // the select and its tab order. Wait for the built-in scene controls.
+  await railButton(home, "Restaurar cena original", false);
   await home.keyboard.press("Tab");
   await home.keyboard.press("End");
 };
@@ -77,6 +80,7 @@ try {
     key,
     { timeout: 8000 },
   );
+  await railButton(home, "Cena salva", false);
   await lastScene();
   assert.equal((await active(item.id)).app, "discord");
   await click("Excluir cena");

@@ -48,6 +48,8 @@ try {
   assert.equal(await p.locator("img").count(), 3);
   assert.equal(await p.getByRole("radio").count(), 2);
   const sections = [
+    "Orla Music",
+    "Janela anônima do Orla",
     "Layouts do Player e atalhos da barra",
     "Foco Inteligente e largura da barra",
     "Orla Player",
@@ -99,7 +101,22 @@ try {
           .getByText("Enviar para o Orla Player", { exact: true })
           .isVisible(),
       );
-      assert.match(await player.innerText(), /Mantenha a aba de origem aberta/);
+      assert.match(
+        await player.innerText(),
+        /mantenha a aba de origem aberta/i,
+      );
+      assert.match(await player.innerText(), /Devolver aba ao navegador/);
+      const music = p.locator("details[open]").filter({
+        has: p.locator("summary", { hasText: "Orla Music" }),
+      });
+      for (const name of ["No Player", "Rodapé", "Ocultar"])
+        assert(await music.getByText(name, { exact: true }).isVisible());
+      assert(
+        await p
+          .getByText("Permitir em modo anônimo", { exact: true })
+          .first()
+          .isVisible(),
+      );
       const spaces = p.locator("details[open]").filter({
         has: p.locator("summary", { hasText: "Espaços inteligentes" }),
       });
@@ -150,7 +167,7 @@ try {
   }
   assert.deepEqual(issues, []);
   console.log(
-    "OK guia offline, duas paisagens, oito seções, cinco modos, quatro larguras e navegação pelo teclado",
+    "OK guia offline, duas paisagens, dez seções, cinco modos, quatro larguras e navegação pelo teclado",
   );
 } finally {
   await browser.close();

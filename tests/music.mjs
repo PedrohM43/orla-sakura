@@ -1,7 +1,7 @@
 // Local-only media fixtures. No account, streaming requests or remote art.
 import { browser, origin } from "./browser.mjs";
 import { privateBrowser, privateWindow } from "./private-browser.mjs";
-import { railButton } from "./pane-controls.mjs";
+import { clickInPanel, railButton } from "./pane-controls.mjs";
 import { until } from "./until.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
@@ -365,11 +365,20 @@ try {
       .filter({ hasText: "Chuva em Tóquio" })
       .count(),
   );
-  await click(side, "Recolher aplicativo");
-  for (let i = 0; i < 70 && (await insets()).width <= bounds.width; i++)
+  await clickInPanel(
+    side.getByRole("button", { name: "Recolher aplicativo", exact: true }),
+  );
+  for (
+    let i = 0;
+    i < 100 &&
+    (!side.isDetached() ||
+      (await insets()).width < bounds.width + appBox.width - 2);
+    i++
+  )
     await article.waitForTimeout(50);
+  assert.ok(side.isDetached(), "fechamento do painel confirmado");
   assert.ok(
-    (await insets()).width > bounds.width + 100,
+    Math.abs((await insets()).width - bounds.width - appBox.width) <= 2,
     "rodapé se expande ao fechar a lateral",
   );
   await click(bar, "Ocultar");

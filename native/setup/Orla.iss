@@ -143,12 +143,15 @@ const
   PanelKey = '{#HostKey}';
   RestoreKey = 'Software\{#Id}\Installer';
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#Id}_is1';
+  CurrentWorker = '{#OrlaWorker}';
+  WorkerHash = '{#OrlaWorkerHash}';
   PanelFile = '\painel\org.orla.painel.json';
   WebViewKey = 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
 
 var
   FirstPanel: String;
   PanelNotice: String;
+  Updating: Boolean;
 
 function CurrentPanel: String;
 begin
@@ -249,13 +252,15 @@ var
 begin
   Result := '';
   Target := ExpandConstant('{app}');
+  Updating := False;
   if (Pos(',', Target) > 0) or (Length(Target) > 180) then begin
     Result := 'Escolha um caminho sem vírgulas e com até 180 caracteres.';
     Exit;
   end;
   if RegQueryStringValue(HKCU64, UninstallKey, 'InstallLocation', Previous) and (Previous <> '') then begin
     if not SamePath(Previous, Target) then
-      Result := 'O Orla já está instalado. Desinstale essa cópia antes de mudar de pasta.';
+      Result := 'O Orla já está instalado. Desinstale essa cópia antes de mudar de pasta.'
+    else Updating := True;
   end else if ContainsFiles(Target) then
     Result := 'A pasta já contém arquivos. Escolha uma pasta vazia para preservar seus dados.';
 end;
@@ -322,9 +327,76 @@ begin
     Result := RegWriteStringValue(HKCU64, PanelKey, '', Target);
 end;
 
+{ The extension inventory rejects unexpected code. Only an older generated
+  entry point with the exact known bootstrap bytes can be retired. }
+function OldWorkerName(const Name: String): Boolean;
+var
+  I, Tail, Dots: Integer;
+  InNumber: Boolean;
+begin
+  Result := False;
+  if (CompareText(Name, CurrentWorker) = 0) or (Copy(Name, 1, 12) <> 'orla-worker-') then Exit;
+  Tail := Length(Name) - 19;
+  if (Tail < 16) or (Copy(Name, Tail, 1) <> '-') or
+     (Copy(Name, Tail + 17, 3) <> '.js') then Exit;
+  for I := Tail + 1 to Tail + 16 do
+    if Pos(Copy(Name, I, 1), '0123456789abcdef') = 0 then Exit;
+  Dots := 0;
+  InNumber := False;
+  for I := 13 to Tail - 1 do begin
+    if Pos(Copy(Name, I, 1), '0123456789') > 0 then InNumber := True
+    else if (Copy(Name, I, 1) = '.') and InNumber then begin
+      Dots := Dots + 1;
+      InNumber := False;
+    end else Exit;
+  end;
+  Result := InNumber and (Dots >= 1) and (Dots <= 3);
+end;
+
+function RegularLocation(const Path: String): Boolean;
+var
+  Entry: TFindRec;
+begin
+  Result := False;
+  if not FindFirst(Path, Entry) then Exit;
+  try
+    Result := (Entry.Attributes and $400) = 0; { no reparse points }
+  finally
+    FindClose(Entry);
+  end;
+end;
+
+procedure RetireWorker;
+var
+  Entry: TFindRec;
+  Folder, Target: String;
+begin
+  if not Updating then Exit;
+  Folder := ExpandConstant('{app}\extension');
+  if not RegularLocation(ExpandConstant('{app}')) or not RegularLocation(Folder) then Exit;
+  Folder := AddBackslash(Folder);
+  if CompareText(GetSHA256OfFile(Folder + CurrentWorker), WorkerHash) <> 0 then Exit;
+  if not FindFirst(Folder + 'orla-worker-*.js', Entry) then Exit;
+  try
+    repeat
+      if OldWorkerName(Entry.Name) and ((Entry.Attributes and $410) = 0) then begin
+        Target := Folder + Entry.Name;
+        if CompareText(GetSHA256OfFile(Target), WorkerHash) = 0 then begin
+          if not DeleteFile(Target) then
+            RaiseException('Feche o Orla e execute novamente o instalador para concluir a atualização.');
+          Log('Inicializador anterior da extensão substituído.');
+        end;
+      end;
+    until not FindNext(Entry);
+  finally
+    FindClose(Entry);
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep <> ssPostInstall then Exit;
+  RetireWorker;
   if WizardIsTaskSelected('runtimes') and not WizardSilent then begin
     WizardForm.StatusLabel.Caption := 'Preparando os componentes do painel…';
     if not DotNetInstalled then InstallRuntime('Microsoft.DotNet.DesktopRuntime.8');
