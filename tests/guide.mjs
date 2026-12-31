@@ -48,15 +48,19 @@ try {
   assert.equal(await p.locator("img").count(), 3);
   assert.equal(await p.getByRole("radio").count(), 2);
   const sections = [
+    "Layouts do Player e atalhos da barra",
+    "Foco Inteligente e largura da barra",
     "Orla Player",
-    "Espaços e Gaming",
+    "Espaços inteligentes e Orla Control 2.0",
     "WhatsApp e redes sociais",
     "Adicionar ou reorganizar apps",
     "Conversar com o Muse",
     "Separar trabalho, estudo e uso pessoal",
   ];
   assert.deepEqual(
-    (await p.locator("details > summary").allTextContents()).map((s) => s.trim()),
+    (await p.locator("details > summary").allTextContents()).map((s) =>
+      s.trim(),
+    ),
     sections,
   );
   assert.equal(await p.locator("kbd").count(), 5);
@@ -90,8 +94,26 @@ try {
       const player = p.locator("details[open]").filter({
         has: p.locator("summary", { hasText: "Orla Player" }),
       });
-      assert(await player.getByText("Enviar para o Orla Player", { exact: true }).isVisible());
+      assert(
+        await player
+          .getByText("Enviar para o Orla Player", { exact: true })
+          .isVisible(),
+      );
       assert.match(await player.innerText(), /Mantenha a aba de origem aberta/);
+      const spaces = p.locator("details[open]").filter({
+        has: p.locator("summary", { hasText: "Espaços inteligentes" }),
+      });
+      for (const name of [
+        "Conversa",
+        "Trabalho",
+        "Cinema",
+        "Gaming",
+        "Estudos",
+        "Voltar à aba",
+        "Editar apps",
+        "Editar sites",
+      ])
+        assert(await spaces.getByText(name, { exact: true }).isVisible(), name);
       opened = true;
     }
     for (const theme of ["noite", "dia"]) {
@@ -128,7 +150,7 @@ try {
   }
   assert.deepEqual(issues, []);
   console.log(
-    "OK guia offline, duas paisagens, seis seções, quatro larguras e navegação pelo teclado",
+    "OK guia offline, duas paisagens, oito seções, cinco modos, quatro larguras e navegação pelo teclado",
   );
 } finally {
   await browser.close();

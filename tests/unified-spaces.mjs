@@ -164,6 +164,26 @@ try {
   await home.waitForSelector('.os-stage[style*="54%"]');
   await home.locator(".os-y").press("ArrowLeft");
   await home.waitForSelector('.os-stage[style*="46%"]');
+  await home.setViewportSize({ width: 806, height: 690 });
+  for (let i = 0; i < 4; i++) {
+    await home.locator(".os-x").press("ArrowRight");
+    await home.waitForSelector('.os-stage[style*="' + (58 + i * 4) + '%"]');
+    await home.locator(".os-y").press("ArrowLeft");
+    await home.waitForSelector('.os-stage[style*="' + (42 - i * 4) + '%"]');
+  }
+  const widths = await home
+    .locator("[data-web]")
+    .evaluateAll((nodes) =>
+      nodes.map((el) => el.getBoundingClientRect().width),
+    );
+  assert(
+    widths.every((w) => w >= 100),
+    "menor coluna abaixo do limite do WebView2: " + widths.join(", "),
+  );
+  assert.equal((await tileSet(talk)).length, 3);
+  await home.locator(".os-y").dblclick();
+  await home.locator(".os-x").dblclick();
+  await home.setViewportSize({ width: 1420, height: 840 });
   await button("Editar apps").click();
   await home.getByRole("checkbox", { name: "Instagram" }).click();
   await home.getByRole("checkbox", { name: "Telegram" }).click();

@@ -282,7 +282,9 @@ function Divider({
     if (sideBySide(el)) {
       // In the three-column layout both handles move horizontally.
       // Preserve the same 30…70 stored range as the stacked layout.
-      move(ratio(50 + 2 * (pos - (axis === "x" ? 100 / 3 : 200 / 3))));
+      const center =
+        axis === "x" ? 100 / 3 - 200 / box.width : 200 / 3 + 200 / box.width;
+      move(ratio(50 + 2.5 * (pos - center)));
     } else
       move(
         ratio(axis === "x" ? pos : (100 * (e.clientY - box.top)) / box.height),

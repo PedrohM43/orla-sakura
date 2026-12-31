@@ -1,4 +1,6 @@
-# Painel integrado do Orla · Prévia 0.8.0
+# Painel integrado do Orla · Prévia 0.9.0
+
+Na prévia de [Espaços](ESPACOS.md), feche a versão anterior e use **Abrir-Orla-Espacos.cmd** na raiz do projeto. O comando registra o painel dedicado desta versão para seu usuário. O registro da edição estável continua separado.
 
 Em **Configurações da barra**, ajuste a largura de 32 a 72 px. A barra começa com 46 px. O [Foco Inteligente](FOCO.md) ajusta o espaço do app, do Player e da página sem substituir a largura salva. Para mudar a ordem dos apps ou criar pastas, veja [Cenas e organização da barra](CENAS.md).
 

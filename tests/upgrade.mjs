@@ -78,6 +78,65 @@ async function phase(root, addon, step, pending) {
         body: "<!doctype html><title>Orla local</title><p>Demonstração</p>",
       }),
     );
+    // Seed a real 0.8 profile through its own UI. The pending-cleanup case
+    // intentionally has no worker, so it cannot run workspace commands.
+    if (
+      !pending &&
+      prior.version.startsWith("0.8.") &&
+      next.version.startsWith("0.9.")
+    ) {
+      const click = (name) =>
+        page.getByRole("button", { name, exact: true }).first().click();
+      const choose = (name) =>
+        page
+          .locator(".os-select")
+          .getByRole("button", { name, exact: true })
+          .click();
+      const marker = "Caderno da versão anterior";
+      await page.evaluate(() => {
+        location.hash = "espacos";
+      });
+      await page.waitForSelector(".os-select");
+      if (step === 0) {
+        await choose("Estudos");
+        await page.getByLabel("Minhas notas").fill(marker);
+        await until(
+          page,
+          async (text) =>
+            JSON.stringify(await chrome.storage.local.get(null)).includes(text),
+          marker,
+        );
+        await click("Gerenciar espaços");
+        await click("Novo espaço");
+        await page.getByLabel("Nome do espaço").fill("Cinema");
+        await click("Criar espaço");
+      } else {
+        const bar = page.locator(".os-select");
+        await bar
+          .getByRole("button", { name: "Cinema · Orla", exact: true })
+          .waitFor();
+        assert.equal(await bar.getByRole("button").count(), 7);
+        assert.equal(
+          await bar.locator("[aria-pressed=true]").getAttribute("data-space"),
+          "custom",
+        );
+        await choose("Estudos");
+        await page.locator(".os-journal textarea:enabled").waitFor();
+        assert.equal(
+          await page.getByLabel("Minhas notas").inputValue(),
+          marker,
+        );
+        await choose("Cinema");
+      }
+      await page.waitForSelector(
+        '.os-select [data-space="custom"][aria-pressed="true"]',
+      );
+      console.log(
+        "OK migração de Espaços, etapa",
+        step,
+        "com nome reservado e caderno local.",
+      );
+    }
     const tab = await browser.newPage();
     await tab.goto(sample);
     if (step === 0) {

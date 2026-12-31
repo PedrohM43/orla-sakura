@@ -230,7 +230,7 @@ def assert_panel(window, target):
     raise AssertionError(("Panel bounds",children,expected if target else []))
 
 
-def assert_omnibox(window, pid, desktop, expected, *, resize=False):
+def assert_omnibox(window, pid, desktop, expected, *, columns, resize=False):
     """Type only into the disposable browser. Check the OS paint/input region
     of the actual WebView parents, including the uncovered part of each tile."""
     assert window in windows(desktop, pid) and Path(psutil.Process(pid).exe()) == binary
@@ -308,7 +308,7 @@ def assert_omnibox(window, pid, desktop, expected, *, resize=False):
                             clear += 1
                     else:
                         assert not masked, "Unaffected tile was clipped"
-                if covered == clear == min(2, expected):
+                if covered == clear == columns:
                     break
             time.sleep(.03)
         else:
@@ -452,9 +452,14 @@ def session(temp, name, desktop):
                     assert len(handles) == expected, (view, len(handles), expected)
                     if integrated and (target or view == "recolhido"):
                         layouts[view] = assert_panel(handles[0], target)
-                        if spaces and view in ("grade", "unica", "direita", "duas","assimetrica","cinema"):
+                        if spaces and view in ("grade", "unica", "direita", "duas","assimetrica","cinema","conversa"):
+                            # The new equal-width layout has three panels directly
+                            # below the address field, unlike the stacked layout.
+                            columns = 3 if view in ("cinema","conversa") else min(2, len(target["boxes"]))
+                            top = min(b["y"] for b in target["boxes"])
+                            assert sum(b["y"] == top for b in target["boxes"]) == columns
                             omnibox[view] = assert_omnibox(
-                                handles[0], pi.pid, desktop, len(target["boxes"]), resize=view == "grade")
+                                handles[0], pi.pid, desktop, len(target["boxes"]), columns=columns, resize=view == "grade")
                             print("OK sugestões de endereço", view, omnibox[view], flush=True)
                         print("OK", view, layouts[view], flush=True)
                         print("ok", file=driver.stdin, flush=True)
@@ -503,7 +508,7 @@ def session(temp, name, desktop):
                     report["layouts"] = layouts
                 report["images"] = hashes
                 if spaces:
-                    assert set(omnibox) == {"grade", "unica", "direita", "duas","assimetrica","cinema"}
+                    assert set(omnibox) == {"grade", "unica", "direita", "duas","assimetrica","cinema","conversa"}
                     report["omnibox"] = omnibox
                 report["captureMode"] = ("isolated-software-compositing"
                                          if "--disable-gpu-compositing" in switches else "isolated")

@@ -989,6 +989,11 @@
   font-weight: 500;
   border: 1px solid transparent;
 }
+.os-select
+  button[data-space="personal"][aria-label="Pessoal"]:not([aria-pressed="true"])
+  span {
+  display: none;
+}
 .os-select button[aria-pressed="true"] {
   color: var(--os-ac);
   font-weight: 650;
@@ -1051,8 +1056,9 @@
 }
 @container desk (width >= 760px) {
   .os-stage.os-columns {
-    --left-cut: calc(33.33333% + (var(--x) - 50%) / 2 - 2px);
-    --right-cut: calc(66.66667% + (var(--y) - 50%) / 2 + 2px);
+    /* Leave at least 100px for the middle WebView, even at both limits. */
+    --left-cut: calc(33.33333% + (var(--x) - 50%) / 2.5 - 2px);
+    --right-cut: calc(66.66667% + (var(--y) - 50%) / 2.5 + 2px);
     grid-template-columns:
       calc(var(--left-cut) - 6px) calc(
         var(--right-cut) - var(--left-cut) - 12px
