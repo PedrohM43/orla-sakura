@@ -76,6 +76,36 @@
 .root.sidebar > .app-rail.integrated .orla-wave {
   width: 28px;
 }
+.root .app-rail.integrated.slim button {
+  width: calc(100% - 6px);
+  border-radius: 8px;
+  flex-basis: clamp(30px, 4.5vh, 38px);
+  min-height: 29px;
+}
+.root .app-rail.integrated.slim button svg {
+  width: 18px;
+  height: 18px;
+}
+.root .app-rail.integrated.slim .dock-logo .orla-wave {
+  width: 22px;
+}
+.root .app-rail.integrated.slim .social-button svg {
+  width: 19px;
+  height: 19px;
+}
+.root .app-rail.integrated.slim .dock-line {
+  width: 21px;
+}
+.root
+  .app-rail.integrated.slim.edge-left
+  button:is([aria-pressed="true"], .resting):after {
+  left: -3px;
+}
+.root
+  .app-rail.integrated.slim.edge-right
+  button:is([aria-pressed="true"], .resting):after {
+  right: -3px;
+}
 .root.sidebar:has(> .orla-drawer) > .body {
   display: none;
 }
@@ -578,6 +608,11 @@
   color: #dec0ff;
   background: #251831;
 }
+.bar-preview.slim .preview-icons {
+  flex-basis: 42px;
+  font-size: 11px;
+  padding-inline: 1px;
+}
 .bar-preview .preview-app {
   flex: 1;
   background: linear-gradient(130deg, #613885, #44265c);
@@ -600,4 +635,9 @@
     overflow-x: auto;
     scrollbar-width: thin;
   }
+}
+.orla-drawer > .dock-focus {
+  width: 100%;
+  flex: none;
+  min-width: 0;
 }

@@ -182,6 +182,10 @@ async function start(owner: number, passive = false) {
       return;
     }
     if (msg.id !== link.id || !msg.id) return;
+    if (msg.type === "focusEscape") {
+      invoke(owner, { type: "focus", mode: "together" });
+      return;
+    }
     if (msg.type === "hidden") {
       closed(owner);
       return;

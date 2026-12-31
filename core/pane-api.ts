@@ -3,6 +3,7 @@ import type { PlayerInfo } from "./player-api";
 import type { Tone } from "./atmosphere";
 import type { Viewport } from "./window-menu";
 import type { Assistant } from "./companion";
+import type { FocusState, FocusMode, FocusSource } from "./focus";
 
 export type RailItem = { id: string; name: string; host: string };
 export type Drawer =
@@ -29,6 +30,9 @@ export type RailState = {
   side: Edge;
   openSide: Edge;
   showRail: boolean;
+  slimRail?: boolean;
+  focus?: FocusState;
+  focusActive?: boolean;
   menuWidth?: number;
   tone?: Tone;
   autoTone?: boolean;
@@ -63,6 +67,9 @@ export type Action =
   | { type: "pin"; url: string; split: false }
   | { type: "move" | "movePanel"; side: Edge }
   | { type: "width"; width: number }
+  | { type: "focus"; mode: FocusMode }
+  | { type: "focusSound"; value: boolean }
+  | { type: "focusAudio"; value: FocusSource }
   | { type: "navigate"; op: BrowserControl }
   | { type: "place"; id: string; box?: Box };
 

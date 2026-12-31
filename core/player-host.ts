@@ -8,6 +8,7 @@ import { youtubeItem, youtubePage } from "./video-site";
 import { change, settings, type Settings } from "./settings";
 import {
   corners,
+  playerKey as key,
   receiverName,
   sourceName,
   type PlayerInfo,
@@ -28,7 +29,6 @@ type Ticket = {
   large: boolean;
 };
 const session = sessionStore();
-const key = (owner: number) => "player:" + owner;
 const marker = (tab: number) => "player-owner:" + tab;
 const base = chrome.runtime.getURL("");
 const eligible = (tab: Tab) =>

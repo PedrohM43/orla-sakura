@@ -1,4 +1,5 @@
 export type Corner = "tl" | "tr" | "bl" | "br";
+export const playerKey = (owner: number) => "player:" + owner;
 export const corners: readonly Corner[] = ["tl", "tr", "bl", "br"];
 export const playerDefaults = { minimal: true, tabs: false, chapters: false };
 export type PlayerPrefs = typeof playerDefaults;

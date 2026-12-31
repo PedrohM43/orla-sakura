@@ -1,0 +1,383 @@
+:host {
+  display: block;
+  min-width: 0;
+  flex: none;
+  container: focus / inline-size;
+  pointer-events: auto;
+  color-scheme: dark;
+  direction: ltr;
+  background: #1d1629;
+  color: #f8f1ff;
+  font:
+    500 12px/1.25 Inter,
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  text-align: left;
+  letter-spacing: normal;
+  user-select: none;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+.strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 9px;
+  border-bottom: 1px solid #ffffff14;
+  background: linear-gradient(105deg, #21192e, #1b1427);
+}
+.meta,
+.title,
+.sound,
+.picks,
+button {
+  display: flex;
+  align-items: center;
+}
+.meta {
+  width: 100%;
+  justify-content: space-between;
+  gap: 6px;
+}
+.title {
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 680;
+  letter-spacing: -0.022em;
+}
+.title svg {
+  color: #dbb2ff;
+}
+svg {
+  height: 15px;
+  width: 15px;
+  flex: none;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button {
+  appearance: none;
+  justify-content: center;
+  font: inherit;
+  cursor: pointer;
+  letter-spacing: -0.012em;
+  outline-offset: -2px;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+button:focus-visible {
+  outline: 2px solid #f4d5ff;
+}
+.sound {
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #d7c9e8;
+  border-radius: 7px;
+  min-height: 24px;
+  padding-inline: 2px;
+}
+.sound:hover {
+  color: #fff;
+}
+.switch {
+  display: block;
+  background: #574a68;
+  padding: 3px;
+  border-radius: 18px;
+  width: 28px;
+  height: 17px;
+  flex: none;
+}
+.switch::before {
+  content: "";
+  display: block;
+  border-radius: 50%;
+  width: 11px;
+  height: 11px;
+  background: #f9f5ff;
+  transition: transform 0.15s;
+}
+.sound[aria-checked="true"] .switch {
+  background: #d6a6ff;
+}
+.sound[aria-checked="true"] .switch::before {
+  background: #2c163d;
+  transform: translateX(11px);
+}
+.picks {
+  gap: 2px;
+  flex: 1 0 100%;
+  background: #110e1a;
+  border: 1px solid #49365c;
+  padding: 3px;
+  border-radius: 11px;
+}
+.picks button {
+  position: relative;
+  gap: 5px;
+  height: 30px;
+  border-radius: 7px;
+  flex: 1 1 auto;
+  padding: 0 7px;
+  white-space: nowrap;
+  font-weight: 550;
+  color: #cfc1dd;
+  transition:
+    background 0.14s,
+    color 0.14s;
+}
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.picks button:hover {
+  background: #382845;
+  color: white;
+}
+.picks button[aria-pressed="true"] {
+  background: #d8b1ff;
+  color: #231430;
+  font-weight: 720;
+}
+.picks button[aria-pressed="true"]:focus-visible {
+  outline-color: #512774;
+}
+.picks .speaker {
+  height: 12px;
+  width: 12px;
+  color: #e1b4ff;
+}
+.picks button[aria-pressed="true"] .speaker {
+  color: #351744;
+}
+.restore {
+  font: inherit;
+  letter-spacing: 0;
+  color: #d5c4e4;
+  border: 1px solid #655372;
+  background: #30233e;
+  padding: 1px 3px;
+  border-radius: 4px;
+  font-size: 10px;
+}
+@container focus (min-width:630px) {
+  .strip {
+    gap: 8px;
+  }
+  .meta {
+    display: contents;
+  }
+  .picks {
+    flex: 1;
+  }
+  .sound {
+    order: 1;
+  }
+  .title {
+    padding: 0 3px;
+  }
+}
+@container focus (max-width:480px) {
+  .picks button {
+    padding: 0 5px;
+    gap: 4px;
+    font-size: 11.5px;
+  }
+  .picks button > svg:not(.speaker) {
+    display: none;
+  }
+  .picks .speaker {
+    height: 11px;
+    width: 11px;
+  }
+}
+@container focus (max-width:322px) {
+  .strip {
+    padding: 6px 5px;
+    gap: 4px;
+  }
+  .picks {
+    gap: 1px;
+    padding: 2px;
+  }
+  .picks button {
+    padding: 0 3px;
+    font-size: 11px;
+    gap: 2px;
+  }
+  .title {
+    gap: 4px;
+  }
+  .sound {
+    font-size: 10.5px;
+    gap: 4px;
+  }
+  .sound .extra,
+  .picks .speaker {
+    display: none;
+  }
+}
+@container focus (max-width:267px) {
+  .picks button {
+    flex: 1 1 0;
+    padding: 0 2px;
+  }
+  .picks button > svg:not(.speaker) {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
+  .picks .label,
+  .title .restore {
+    display: none;
+  }
+  .picks button[aria-pressed="true"] .label {
+    display: block;
+  }
+  .picks button[aria-pressed="true"] {
+    flex: 1.7 1 30px;
+  }
+  .picks button[aria-pressed="true"] > svg:not(.speaker) {
+    display: none;
+  }
+  .sound .text {
+    display: none;
+  }
+  .sound .mini {
+    display: block;
+  }
+}
+@container focus (min-width:268px) {
+  .sound .mini {
+    display: none;
+  }
+}
+@container focus (max-width:190px) {
+  .title .text {
+    display: none;
+  }
+  .picks button[aria-pressed="true"] > svg:not(.speaker) {
+    display: block;
+  }
+  .picks button[aria-pressed="true"] .label {
+    display: none;
+  }
+  .picks button[aria-pressed="true"] {
+    flex: 1 1 0;
+  }
+}
+@media (max-height: 530px) {
+  .strip {
+    gap: 3px;
+    padding: 4px;
+  }
+  .picks button {
+    height: 26px;
+  }
+  .meta {
+    min-height: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+.audio {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mixer {
+  position: relative;
+  width: 26px;
+  height: 24px;
+  color: #e0d1ef;
+  background: #ffffff0d;
+  border-radius: 7px;
+}
+.mixer:hover,
+.mixer[aria-expanded="true"],
+.mixer.active {
+  background: #513465;
+  color: #f4deff;
+}
+.mixer.silent::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 1.5px;
+  background: currentColor;
+  transform: rotate(-47deg);
+}
+.sources {
+  order: 2;
+  flex: 1 1 100%;
+  display: grid;
+  gap: 6px;
+}
+.options {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.source {
+  font-size: 11.5px;
+  color: #ead9fc;
+  background: #ffffff0a;
+  border: 1px solid #ffffff15;
+  padding: 6px 2px;
+  border-radius: 7px;
+}
+.source[aria-pressed="true"] {
+  color: #eed4ff;
+  border-color: #cb94f5;
+  background: #80529944;
+}
+.source:hover {
+  background: #513465;
+}
+.note {
+  color: #c8b8d5;
+  font-size: 11px;
+  line-height: 1.35;
+}
+@container focus (min-width:630px) {
+  .audio {
+    order: 1;
+  }
+}
+@container focus (max-width:347px) {
+  .sound .text {
+    display: none;
+  }
+  .sound .mini {
+    display: block;
+  }
+  .audio {
+    gap: 4px;
+  }
+}
+@container focus (max-width:240px) {
+  .options {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@container focus (max-width:249px) {
+  .sound .mini {
+    display: none;
+  }
+}

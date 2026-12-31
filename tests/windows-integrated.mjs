@@ -126,6 +126,65 @@ async function app({ reader, home, untilFrame, movingPicture }) {
       );
     };
     await check("app-direita");
+    const original = await handle.boundingBox();
+    const slim = async (on) => {
+      await home.evaluate(async (slimRail) => {
+        const { prefs } = await chrome.storage.local.get("prefs");
+        await chrome.storage.local.set({ prefs: { ...prefs, slimRail } });
+      }, on);
+      const width = on ? 34 : 46;
+      await until(
+        reader,
+        ({ node, width }) =>
+          Math.abs(node.getBoundingClientRect().left - width) < 1,
+        { node: handle, width },
+      );
+      const rail = await railButton(reader, "Caderno", false);
+      assert.equal(rail.width, width);
+    };
+    await slim(true);
+    for (const [label, name] of [
+      ["Focar Página", "foco-pagina"],
+      ["Focar Player", "foco-player"],
+      ["Focar Caderno", "foco-app"],
+    ]) {
+      const old = await handle.boundingBox();
+      await railButton(reader, label);
+      await until(
+        reader,
+        ({ node, old }) => {
+          const b = node.getBoundingClientRect();
+          return (
+            (b.width !== old.width || b.y !== old.y) &&
+            Math.abs(
+              b.right -
+                document.querySelector("h1").getBoundingClientRect().left,
+            ) < 1
+          );
+        },
+        { node: handle, old },
+      );
+      await check(name);
+    }
+    await reader.locator("textarea").focus();
+    await reader.keyboard.press("Escape");
+    await until(
+      reader,
+      ({ node, original }) => {
+        const b = node.getBoundingClientRect();
+        return b.width === original.width && Math.abs(b.y - original.y) < 1;
+      },
+      { node: handle, original },
+    );
+    await slim(false);
+    assert.deepEqual(await handle.boundingBox(), original);
+    assert.equal(
+      await reader.locator("textarea").inputValue(),
+      "Página preservada",
+    );
+    report.checks.push(
+      "Foco em página, Player e aplicativo, Esc e barra nativa de 34 px.",
+    );
     await button("Abrir à esquerda dos ícones").click();
     await button("Abrir à direita dos ícones").waitFor();
     await check("app-esquerda");

@@ -91,7 +91,7 @@ def create_test_desktop(name):
 
 def check(home,profile,desk,name,output=Path("artifacts")):
     spaces = '--spaces' in sys.argv
-    folder=home/('Orla-Espacos-060' if spaces else 'Orla')/profile
+    folder=home/('Orla-Foco-070' if spaces else 'Orla')/profile
     title_prefix = 'Pessoal · Orla' if spaces else 'Nova aba · Orla'
     pref=folder/'Default'/'Preferences'
     audit='--audit' in sys.argv
@@ -102,7 +102,7 @@ def check(home,profile,desk,name,output=Path("artifacts")):
     if spaces and profile == "pessoal" and "--spaces-launcher" in sys.argv:
         # The preview's own script registers only the dedicated preview host.
         # Use a fixed filename and the repo as cwd, with no user-provided args.
-        command=[os.environ["COMSPEC"],"/d","/c","Abrir-Orla-Espacos.cmd"]
+        command=[os.environ["COMSPEC"],"/d","/c","Abrir-Orla-Foco.cmd"]
     # PrintWindow may return a white GPU surface on a hidden Windows desktop.
     # Only seed disposable test profiles, never change the packaged defaults.
     if (not audit and os.environ.get("ORLA_QA_SOFTWARE_PAINT") == "1"

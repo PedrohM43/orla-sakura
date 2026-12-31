@@ -66,6 +66,7 @@ import {
   headerHeight,
   measure,
   arrange,
+  iconWidth,
   floatingMovie,
 } from "../core/pane-layout";
 import {
@@ -74,6 +75,8 @@ import {
   type PlayerInfo,
 } from "../core/player-api";
 import { createPlayer } from "../core/player-view";
+import { createFocusBar } from "../core/focus-bar";
+import type { FocusState, FocusMode } from "../core/focus";
 import { change, clampPanelWidth } from "../core/settings";
 import { listenForMuse } from "../core/side-panel";
 import { Toggle, Row, usePrefs, type Props } from "./common";
@@ -531,6 +534,11 @@ function Body({
     const key = (e: globalThis.KeyboardEvent) => {
       if (
         e.key === "Escape" &&
+        !e.repeat &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.shiftKey &&
+        !e.altKey &&
         !e.defaultPrevented &&
         !e.isComposing &&
         !(
@@ -539,12 +547,16 @@ function Body({
         )
       ) {
         e.preventDefault();
-        void act({ type: "hide" });
+        void act(
+          s.focusActive
+            ? { type: "focus", mode: "together" }
+            : { type: "hide" },
+        );
       }
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [suspended, kind, act]);
+  }, [suspended, kind, act, s.focusActive]);
   if (!kind) return null;
   const close = () => void act({ type: "hide" });
   const heading: Record<Drawer, string> = {
@@ -773,8 +785,10 @@ function Bar({
   );
   return (
     <nav
-      className={"app-rail integrated edge-" + s.side}
-      style={{ [s.side]: shift }}
+      className={
+        "app-rail integrated edge-" + s.side + (s.slimRail ? " slim" : "")
+      }
+      style={{ [s.side]: shift, flexBasis: iconWidth(s.slimRail) }}
       aria-label="Barra do Orla"
       onKeyDown={navigateDock}
     >
@@ -883,13 +897,41 @@ function Bar({
   );
 }
 
+function FocusBar({
+  state,
+  act,
+}: {
+  state: FocusState;
+  act: (action: Action) => void;
+}) {
+  const slot = useRef<HTMLDivElement>(null);
+  const invoke = useRef(act);
+  const render = useRef<ReturnType<typeof createFocusBar> | null>(null);
+  useLayoutEffect(() => {
+    const host = document.createElement("div");
+    slot.current?.append(host);
+    render.current = createFocusBar(host, (action) => invoke.current(action));
+    return () => {
+      host.remove();
+      render.current = null;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    invoke.current = act;
+    render.current?.(state);
+  }, [state, act]);
+  return <div className="dock-focus" ref={slot} />;
+}
+
 function MovieCard({
   info,
+  mode,
   rect,
   toast,
   suspended,
 }: {
   info: PlayerInfo;
+  mode?: FocusMode;
   rect?: ReturnType<typeof floatingMovie>;
   toast: Props["toast"];
   suspended: boolean;
@@ -903,6 +945,11 @@ function MovieCard({
   useLayoutEffect(() => {
     if (!slot.current) return;
     const host = document.createElement("div");
+    host.addEventListener(
+      "orla-restore-focus",
+      () =>
+        void controlPane({ type: "focus", mode: "together" }).catch(() => {}),
+    );
     slot.current.append(host);
     const ui = createPlayer(host, (text) => feedback.current(text));
     controller.current = ui;
@@ -917,8 +964,9 @@ function MovieCard({
       "data-fixed-player",
       !rect,
     );
+    slot.current?.firstElementChild?.setAttribute("data-focus", mode ?? "");
     controller.current?.update(info, suspended);
-  }, [info, rect, suspended]);
+  }, [info, rect, suspended, mode]);
   return (
     <div
       className={"home-player" + (rect ? " floating" : "")}
@@ -975,6 +1023,32 @@ export function Dock({
 }: Props & { sidebar: boolean; rail: boolean; suspended?: boolean }) {
   const { p, toast } = props;
   const { state, act, offline, load } = useDrawer(toast);
+  useEffect(() => {
+    if (!state?.focus || !state.focusActive || suspended || sidebar || rail)
+      return;
+    const restore = (e: globalThis.KeyboardEvent) => {
+      if (
+        !e.isTrusted ||
+        e.key !== "Escape" ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        document.fullscreenElement ||
+        (e.target instanceof Element &&
+          e.target.closest(".home-player, .dock-focus [data-sound-open]")) ||
+        document.querySelector("dialog:modal, :popover-open")
+      )
+        return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) void act({ type: "focus", mode: "together" });
+    };
+    window.addEventListener("keydown", restore, true);
+    return () => window.removeEventListener("keydown", restore, true);
+  }, [state?.focus, state?.focusActive, suspended, sidebar, rail, act]);
   useNativeRail(state, p.dock);
   const [[vw, vh], resize] = useState([innerWidth, innerHeight]);
   useLayoutEffect(() => {
@@ -1088,8 +1162,16 @@ export function Dock({
             } as CSSProperties
           }
         >
+          {s.focus && !sidebar && !rail && (
+            <FocusBar state={s.focus} act={act} />
+          )}
           {movie && !floating && (
-            <MovieCard info={movie} suspended={suspended} toast={toast} />
+            <MovieCard
+              info={movie}
+              mode={s.focus?.mode}
+              suspended={suspended}
+              toast={toast}
+            />
           )}
           {showDrawer && (
             <Body s={s} act={act} props={props} suspended={suspended} />

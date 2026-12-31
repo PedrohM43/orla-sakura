@@ -137,7 +137,7 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         inPrivate=anonymous;
         privateSession=anonymous ? id : null;
 #if ORLA_SPACES
-        const string product = "Orla-Espacos-060";
+        const string product = "Orla-Foco-070";
 #else
         const string product = "Orla";
 #endif
@@ -316,6 +316,14 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
             c.DefaultBackgroundColor=Color.FromArgb(255,18,12,26);
             c.ZoomFactor=tile?1:.85;
             var web=c.CoreWebView2;
+            // Keep Escape available to the site. Only relay the first physical
+            // keystroke of the selected app, never page script or grid events.
+            if(!tile) c.AcceleratorKeyPressed+=(_,e)=>{
+                if(e.VirtualKey==27 && e.KeyEventKind==CoreWebView2KeyEventKind.KeyDown &&
+                   e.PhysicalKeyStatus.WasKeyDown==0 && Control.ModifierKeys==Keys.None &&
+                   Current(id,page) && selected==id && c.IsVisible && !web.ContainsFullScreenElement)
+                    output(new {type="focusEscape",id});
+            };
             var settings=web.Settings;
             settings.IsWebMessageEnabled=false;
             settings.AreHostObjectsAllowed=false;

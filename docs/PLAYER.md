@@ -1,6 +1,8 @@
 # Orla Player
 
-**Prévia 0.5.0** · O vídeo acompanha a navegação dentro da mesma janela.
+**Prévia 0.7.0** · O vídeo acompanha a navegação dentro da mesma janela.
+
+Com o Player encaixado, selecione **Player** na faixa de [Foco Inteligente](FOCO.md) para ampliar o vídeo. **Juntos** ou **Esc** restaura a divisão. O alto-falante da faixa controla as duas abas. O botão de volume do próprio Player continua controlando o vídeo na origem.
 
 ## Como assistir
 

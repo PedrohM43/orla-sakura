@@ -236,7 +236,13 @@ export function PanelSessions() {
 }
 export function Clear({ p, toast }: Props) {
   if (chrome.extension.inIncognitoContext)
-    return <p>Feche todas as janelas anônimas para encerrar a sessão. Downloads salvos, favoritos e alterações nas configurações gerais permanecem. Para limpar o perfil comum, abra esta opção em uma janela comum.</p>;
+    return (
+      <p>
+        Feche todas as janelas anônimas para encerrar a sessão. Downloads
+        salvos, favoritos e alterações nas configurações gerais permanecem. Para
+        limpar o perfil comum, abra esta opção em uma janela comum.
+      </p>
+    );
   return (
     <>
       <h3>Limpar ao fechar a última janela</h3>
@@ -457,9 +463,15 @@ export function BarSettings({ p, toast }: Pick<Props, "p" | "toast">) {
   return (
     <>
       {position("railSide", "Lado da barra de ícones")}
+      <Toggle
+        label="Barra lateral fina"
+        sub="Reduz a largura de 46 para 34 px e mantém os atalhos."
+        value={p.slimRail}
+        set={(slimRail) => save({ slimRail })}
+      />
       {position("openSide", "Abrir apps em relação aos ícones")}
       <div
-        className="bar-preview"
+        className={"bar-preview" + (p.slimRail ? " slim" : "")}
         role="img"
         aria-label={
           "Ordem salva, da esquerda para a direita. " + order.join(", ")
@@ -484,6 +496,12 @@ export function BarSettings({ p, toast }: Pick<Props, "p" | "toast">) {
         Esta ordem fica salva no perfil. Para mudar só nesta janela, use a seta
         do app para trocar a ordem ou a da barra para mover o conjunto.
       </p>
+      <Toggle
+        label="Foco Inteligente"
+        sub="Dê mais espaço à página, ao Player ou ao aplicativo. Esc restaura a divisão."
+        value={p.smartFocus}
+        set={(smartFocus) => save({ smartFocus })}
+      />
       <h3>Modo do painel</h3>
       <div
         className="choices bar-edges"
@@ -553,8 +571,8 @@ export function BarSettings({ p, toast }: Pick<Props, "p" | "toast">) {
       <h3>Orla Player</h3>
       <p>
         Clique com o botão direito em um vídeo e escolha “Enviar para o Orla
-        Player”. Durante a reprodução, mantenha a aba do vídeo aberta. Use
-        Shift e o botão direito para acessar o menu do site.
+        Player”. Durante a reprodução, mantenha a aba do vídeo aberta. Use Shift
+        e o botão direito para acessar o menu do site.
       </p>
       <p>
         Para salvar um vídeo compatível do YouTube, escolha “Baixar vídeo” ou

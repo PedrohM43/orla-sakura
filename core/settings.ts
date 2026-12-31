@@ -32,6 +32,8 @@ export const defaults = {
   menuTone: "auto" as Tone | "auto",
   dock: true,
   siteRailHidden: false,
+  slimRail: false,
+  smartFocus: true,
   railSide: "left" as "left" | "right",
   openSide: "right" as "left" | "right",
   panelPinned: true,
@@ -103,6 +105,8 @@ function normalizePanel(prefs: Settings) {
   else prefs.manualPhoto = prefs.manualPhoto === true;
   if (!Object.hasOwn(palettes, prefs.menuTone)) prefs.menuTone = "auto";
   prefs.player = playerPreferences(prefs.player);
+  prefs.slimRail = prefs.slimRail === true;
+  prefs.smartFocus = prefs.smartFocus !== false;
   if (prefs.railSide !== "left" && prefs.railSide !== "right")
     prefs.railSide = defaults.railSide;
   if (prefs.openSide !== "left" && prefs.openSide !== "right")

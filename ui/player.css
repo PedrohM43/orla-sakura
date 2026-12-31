@@ -488,3 +488,50 @@ input {
     display: none !important;
   }
 }
+:host([data-focus="player"]) .screen {
+  max-height: clamp(104px, calc(100dvh - 268px), 68dvh);
+}
+:host([data-focus="app"]) .screen {
+  aspect-ratio: auto;
+  min-height: 0;
+  height: clamp(96px, 13dvh, 132px);
+}
+:host([data-focus="app"]) .extras {
+  display: none;
+}
+/* When the app has priority, keep the whole picture and put playback
+   controls next to it. The app's viewport stays in place on hover. */
+@container (min-width:436px) {
+  :host([data-focus="app"]) .screen {
+    --thumbnail: clamp(171px, 23.1111dvh, 235px);
+    background: linear-gradient(108deg, #0f0916 15%, #21172f 100%);
+  }
+  :host([data-focus="app"]) .film {
+    width: var(--thumbnail);
+    border-radius: 8px;
+    background: #07050b;
+  }
+  :host([data-focus="app"]) .card .screen .tools {
+    left: calc(var(--thumbnail) + 7px);
+    background: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  :host([data-focus="app"]) .card .screen .top button {
+    pointer-events: auto;
+    background: #ffffff0e;
+  }
+  :host([data-focus="app"]) .card .screen .top button:hover {
+    background: #55316b;
+  }
+  :host([data-focus="app"]) .top {
+    padding: 6px 7px 0;
+  }
+  :host([data-focus="app"]) .bottom {
+    padding: 0 7px 5px;
+  }
+}
+:host([data-focus="app"])
+  .screen:has(.settings:not([hidden]), .failure:not([hidden])) {
+  height: min(35dvh, 240px);
+}

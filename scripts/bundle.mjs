@@ -69,7 +69,7 @@ export async function bundleInterface(
     manifest.permissions.push("nativeMessaging");
   }
   if (preview) manifest.version_name = "Orla · Prévia de interface";
-  if (spacesPreview) manifest.version_name = "Orla · Prévia de Espaços";
+  if (spacesPreview) manifest.version_name = "Orla · Prévia de Foco";
   manifest.key = JSON.parse(fs.readFileSync("extensions/identity.json")).key;
   const summary = JSON.parse(
     fs.readFileSync(out + "/rules/summary.json", "utf8"),
@@ -144,13 +144,16 @@ export async function bundleInterface(
       ),
       __ORLA_PANEL_NAME__: JSON.stringify(
         spacesPreview
-          ? "org.orla.painel.espacos060"
+          ? "org.orla.painel.foco070"
           : preview
             ? "org.orla.painel.previa"
             : "org.orla.painel",
       ),
       __ORLA_ART__: JSON.stringify(menuArt),
       __ORLA_PLAYER_ART__: JSON.stringify(playerIcons()),
+      __ORLA_FOCUS_CSS__: JSON.stringify(
+        fs.readFileSync("ui/focus.css", "utf8"),
+      ),
       __ORLA_PLAYER_CSS__: JSON.stringify(
         fs.readFileSync("ui/player.css", "utf8"),
       ),

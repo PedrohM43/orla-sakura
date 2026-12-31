@@ -124,6 +124,29 @@ button svg,
   width: 23px;
   height: 23px;
 }
+.rail.slim button {
+  width: 28px;
+  height: 31px;
+  border-radius: 8px;
+}
+.rail.slim .brand svg {
+  width: 22px;
+}
+.rail.slim .social svg,
+.rail.slim .letter {
+  width: 19px;
+  height: 19px;
+}
+.rail.slim .social::before {
+  left: -3px;
+}
+.rail.slim.right .social::before {
+  left: auto;
+  right: -3px;
+}
+.rail.slim .rule {
+  width: 21px;
+}
 .social[aria-pressed="true"]::before,
 .social.resting::before {
   content: "";
@@ -312,4 +335,11 @@ button svg,
   .missing {
     display: none !important;
   }
+}
+.focus-bar {
+  position: fixed;
+  display: block;
+  top: 0;
+  pointer-events: auto;
+  z-index: 6;
 }

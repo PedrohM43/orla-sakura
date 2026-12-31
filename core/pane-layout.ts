@@ -1,6 +1,9 @@
 import type { PlayerInfo } from "./player-api";
+import { focusWidth, type FocusMode } from "./focus";
 export type Edge = "left" | "right";
 export const railWidth = 46;
+export const slimRailWidth = 34;
+export const iconWidth = (slim?: boolean) => (slim ? slimRailWidth : railWidth);
 export const headerHeight = 56;
 export type Box = {
   vw: number;
@@ -39,13 +42,15 @@ export function arrange(
     width: number;
     pinned: boolean;
     showRail: boolean;
+    slimRail?: boolean;
+    focus?: { mode: FocusMode };
     menuWidth?: number;
     showPanel: boolean;
     hidden: boolean;
     drawer: string | null;
     player?: Pick<PlayerInfo, "floating">;
   },
-  rail = railWidth,
+  rail = iconWidth(s.slimRail),
 ) {
   const icons = s.showRail && !s.hidden ? (s.menuWidth ?? rail) : 0;
   const open = s.showPanel && !s.hidden && !!s.drawer;
@@ -58,7 +63,14 @@ export function arrange(
     : open
       ? s.width
       : 0;
-  const layout = placement(view, preferred, alone || s.pinned, icons);
+  const mode = s.focus?.mode;
+  const focused = !!mode && mode !== "together";
+  const layout = placement(
+    view,
+    focusWidth(mode, Math.max(0, view - icons), preferred, open),
+    alone || s.pinned || focused,
+    icons,
+  );
   // A native webview occupies real window pixels. If there's no usable
   // corner beside it, temporarily keep the video above the app.
   const floating =

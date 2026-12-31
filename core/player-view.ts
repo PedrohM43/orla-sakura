@@ -495,6 +495,17 @@ export function createPlayer(
       e.preventDefault();
       if (!settings.hidden) openSettings(false);
       else if (info?.floating) act({ kind: "float" });
+      else if (
+        host.dataset.focus &&
+        host.dataset.focus !== "together" &&
+        !e.repeat &&
+        !e.isComposing &&
+        !e.altKey &&
+        !e.ctrlKey &&
+        !e.shiftKey &&
+        !e.metaKey
+      )
+        host.dispatchEvent(new Event("orla-restore-focus"));
     } else if (
       !e.ctrlKey &&
       !e.metaKey &&

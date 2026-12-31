@@ -9,6 +9,17 @@ import {
   suspendedKey,
 } from "./spaces";
 import { belongsHere, isPrivate } from "./context";
+import {
+  bindSound,
+  clearSound,
+  chooseFocus,
+  setSource,
+  soundModes,
+  focusAvailable,
+  pageName,
+  type FocusChoice,
+} from "./focus";
+import { syncFocusAudio } from "./focus-audio";
 import { getApps, socialApps, type AppLink } from "./apps";
 import { assistantSite, assistantSites } from "./companion";
 import {
@@ -47,7 +58,7 @@ import {
 
 // This record is per normal browser window. It never owns another window
 // or a tab, and it contains neither service URLs nor browsing history.
-type Workspace = {
+type Workspace = FocusChoice & {
   side?: Edge;
   openSide?: Edge;
   drawer?: Drawer | null;
@@ -111,6 +122,8 @@ async function findApp(id: string | undefined, apps: AppLink[], p: Settings) {
   }
 }
 function setDrawer(ws: Workspace, kind: Drawer | null, app?: string) {
+  if (ws.drawer !== kind || ws.app !== app) chooseFocus(ws, "together");
+  if (kind && kind !== "app") clearSound(ws);
   ws.drawer = kind;
   if (app) ws.app = app;
   else delete ws.app;
@@ -164,6 +177,7 @@ async function notify(owner: number) {
   const tabs = await chrome.tabs.query({ windowId: owner });
   const active = tabs.find((t) => t.active);
   await Promise.allSettled([
+    syncFocusAudio(owner),
     session.set({ [revKey(owner)]: crypto.randomUUID() }),
     ...tabs
       .filter(
@@ -245,12 +259,46 @@ async function info(
     (allowed || hosted[panelKey(owner)])
       ? await playerInfo(owner, p, tabs, tab)
       : undefined;
+  const film = !!player && !player.floating;
+  const attached = !!app && allowed && ws.drawer === "app";
+  const focusEnabled =
+    p.smartFocus &&
+    allowed &&
+    showRail &&
+    !hidden &&
+    !native &&
+    !surface(sender) &&
+    !player?.floating &&
+    (attached || film) &&
+    (!ws.drawer || attached);
+  const mode = focusAvailable(ws.focus, film, attached) ? ws.focus : "together";
   const result: RailState = {
     role: allowed ? "site" : player ? "player" : "off",
     hidden,
     side,
     openSide,
     showRail: showRail && !externalIcons && (allowed || !player),
+    slimRail: p.slimRail,
+    focusActive: !!ws.focus && p.smartFocus && !hidden && allowed && showRail,
+    focus: focusEnabled
+      ? {
+          mode,
+          page: pageName(tab?.url),
+          app: attached ? app.name : undefined,
+          player: film,
+          canFollow:
+            film &&
+            !player.sourceHere &&
+            !pair &&
+            !!tab?.active &&
+            browser(tab.url),
+          follow: !!ws.followSound,
+          listening:
+            ws.soundPage === tab?.id && ws.soundPlayer === player?.id
+              ? ws.listening
+              : undefined,
+        }
+      : undefined,
     menuWidth:
       !native && allowed && showRail && !externalIcons
         ? menuWidth(owner)
@@ -360,6 +408,49 @@ async function run(
   }
   const before = JSON.stringify(ws);
   switch (a.type) {
+    case "focus": {
+      const f = result.focus;
+      if (
+        a.mode !== "together" &&
+        (!f ||
+          !focusAvailable(a.mode, f.player, !!f.app) ||
+          !(tab?.active || result.pair))
+      )
+        return result;
+      if (a.mode === "together" && !ws.focus && !ws.listening) return result;
+      if (f?.canFollow && result.player && tab?.id && a.mode !== "together")
+        bindSound(ws, tab.id, result.player.id);
+      chooseFocus(ws, a.mode);
+      break;
+    }
+    case "focusSound": {
+      if (
+        !result.focus?.canFollow ||
+        typeof a.value !== "boolean" ||
+        !tab?.active ||
+        !tab.id ||
+        !result.player
+      )
+        return result;
+      bindSound(ws, tab.id, result.player.id);
+      ws.followSound = a.value;
+      if (a.value) chooseFocus(ws, result.focus.mode);
+      else ws.listening = ws.savedSound;
+      break;
+    }
+    case "focusAudio": {
+      if (
+        !result.focus?.canFollow ||
+        !soundModes.includes(a.value) ||
+        !tab?.active ||
+        !tab.id ||
+        !result.player
+      )
+        return result;
+      bindSound(ws, tab.id, result.player.id);
+      setSource(ws, a.value);
+      break;
+    }
     case "move":
     case "movePanel":
       if (a.side !== "left" && a.side !== "right") return result;
@@ -432,11 +523,13 @@ async function run(
       setDrawer(ws, null);
       break;
     case "fix":
+      chooseFocus(ws, "together");
       p.panelPinned = !p.panelPinned;
       await change({ panelPinned: p.panelPinned });
       break;
     case "width":
       if (!Number.isFinite(a.width)) return result;
+      chooseFocus(ws, "together");
       p.panelWidth = Math.max(300, Math.min(740, Math.round(a.width)));
       await change({ panelWidth: p.panelWidth });
       break;
@@ -506,11 +599,17 @@ async function run(
     default:
       return result;
   }
+  if (ws.hidden) {
+    chooseFocus(ws, "together");
+    clearSound(ws);
+  }
   if (JSON.stringify(ws) !== before) {
     if (ws.drawer !== "app" || ws.app !== app?.id || ws.hidden) hideView(owner);
     await save(owner, ws);
   }
   refresh(owner);
+  if (a.type === "focus" || a.type === "focusSound" || a.type === "focusAudio")
+    await syncFocusAudio(owner);
   return (await info(owner, sender, ws, p, apps, tabs)).result;
 }
 
@@ -629,9 +728,9 @@ async function changes(changes: Record<string, chrome.storage.StorageChange>) {
     !video &&
     !appearance &&
     !links &&
-    !(["dock", "panelWidth", "panelPinned"] as const).some(
-      (key) => prev?.[key] !== next?.[key],
-    )
+    !(
+      ["dock", "panelWidth", "panelPinned", "slimRail", "smartFocus"] as const
+    ).some((key) => prev?.[key] !== next?.[key])
   )
     return;
   const wins = await chrome.windows.getAll({ windowTypes: ["normal"] });
@@ -653,6 +752,11 @@ async function changes(changes: Record<string, chrome.storage.StorageChange>) {
         if (side) delete ws.side;
         if (openSide) delete ws.openSide;
         if (hidden) delete ws.hidden;
+        if (hidden || !p.smartFocus || !p.dock) {
+          chooseFocus(ws, "together");
+          clearSound(ws);
+          if (!p.smartFocus) delete ws.followSound;
+        }
         if (links) {
           pruneViews(owner, ids);
           if (ws.app && !ids.has(ws.app)) setDrawer(ws, null);
@@ -799,6 +903,7 @@ export function trackPanes() {
   trackGrid();
   chrome.windows.onRemoved.addListener((owner) => {
     stopViews(owner);
+    void syncFocusAudio(owner, true).catch(ignore);
     void session.remove([
       paneKey(owner),
       revKey(owner),
@@ -824,6 +929,24 @@ export function trackPanes() {
   });
   session.onChanged.addListener((records) => {
     for (const key of Object.keys(records)) {
+      if (key.startsWith("player:")) {
+        const owner = Number(key.slice(7));
+        const { oldValue, newValue } = records[key] as {
+          oldValue?: { id: string };
+          newValue?: { id: string; floating: boolean };
+        };
+        if (!newValue || newValue.floating || oldValue?.id !== newValue.id) {
+          void locked(owner, async () => {
+            const ws = await load(owner);
+            if (ws.focus || ws.soundPlayer) {
+              chooseFocus(ws, "together");
+              clearSound(ws);
+              await save(owner, ws);
+            }
+            refresh(owner);
+          }).catch(ignore);
+        }
+      }
       if (key.startsWith("orla.activeSpace:"))
         refresh(Number(key.split(":")[1]));
       if (key.startsWith("panelOpen:") || key.startsWith("nativeRail:")) {
@@ -887,7 +1010,11 @@ export function trackPanes() {
           ws.hidden ??
           (browser(activeTab.url) && (await settings()).siteRailHidden)
         );
-        if (ws.hidden) hideView(owner);
+        if (ws.hidden) {
+          chooseFocus(ws, "together");
+          clearSound(ws);
+          hideView(owner);
+        }
         await save(owner, ws);
         refresh(owner);
       }).catch(ignore);

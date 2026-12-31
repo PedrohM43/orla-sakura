@@ -1,5 +1,5 @@
 import { menuBase, palettes } from "./atmosphere";
-import { arrange, railWidth, type Box } from "./pane-layout";
+import { arrange, iconWidth, type Box } from "./pane-layout";
 import { appButton, type RailState, type Action } from "./pane-api";
 
 // A new tab can pass through about:blank and either Chromium NTP URL
@@ -68,6 +68,7 @@ export function windowMenuPlan(
   // Snap to one physical pixel first. 46 DIP at 125% scaling must be
   // 58 px consistently, even when a tab is zoomed to 110%.
   const pixels = (dip: number) => Math.round((dip * scale) / zoom + 1e-6);
+  const railWidth = iconWidth(s.slimRail);
   const css = pixels(railWidth) / scale;
   const units = (n: number) => Math.round(n * scale);
   const vw = units(width),

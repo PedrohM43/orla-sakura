@@ -32,7 +32,7 @@ integrated = "--integrated" in sys.argv
 spaces = "--spaces" in sys.argv
 views = ("adicionar", "painel", "muse", "compacta", "oculta", "esquerda", "direita", "divisao", "quatro")
 if integrated:
-    views = ("flutuante", "muse", "app-direita", "app-esquerda", "barra-direita",
+    views = ("flutuante", "muse", "app-direita", "foco-pagina", "foco-player", "foco-app", "app-esquerda", "barra-direita",
              "barra-direita-invertida", "sobreposto", "recolhido", "sakura", "divisao", "troca")
 if spaces:
     if not integrated:
@@ -474,7 +474,7 @@ def session(temp, name, desktop):
                 report = json.loads(summary)
                 assert driver.wait(timeout=15) == 0 and report["ok"] and len(set(hashes.values())) + len(layouts) == len(views)
                 if integrated:
-                    assert len(layouts) == (len(views) - 1 if spaces else 6)
+                    assert len(layouts) == (len(views) - 1 if spaces else 9)
                     report["layouts"] = layouts
                 report["images"] = hashes
                 if spaces:
@@ -534,7 +534,7 @@ if __name__ == "__main__":
         if integrated:
             out = Path("artifacts") / ("integrated-dev" if dev else "integrated")
             report["scripts"].update({name: sha256(Path("tests") / name) for name in
-                                      ("windows-integrated.mjs", "player.mjs", "workspace.mjs")})
+                                      ("windows-integrated.mjs", "player.mjs", "movie-fixture.mjs", "workspace.mjs")})
         if spaces:
             out = Path("artifacts") / ("spaces-dev" if dev else "spaces-windows")
             report["scripts"]["windows-spaces.mjs"] = sha256(Path("tests/windows-spaces.mjs"))

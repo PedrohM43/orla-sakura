@@ -1,7 +1,14 @@
 import { pageInsets } from "./site-insets";
 import { menuBase } from "./atmosphere";
-import { arrange, floatingMovie, measure, headerHeight } from "./pane-layout";
+import {
+  arrange,
+  floatingMovie,
+  measure,
+  headerHeight,
+  iconWidth,
+} from "./pane-layout";
 import { createPlayer } from "./player-view";
+import { createFocusBar } from "./focus-bar";
 import { chooseVideo, commandPlayer } from "./player-api";
 import {
   appButton,
@@ -69,6 +76,7 @@ function install() {
     return artwork.get(name)!.cloneNode(true);
   }
   function detach() {
+    clearFocus();
     clearMovie();
     release();
     root?.remove();
@@ -93,6 +101,49 @@ function install() {
   let frameVersion = 0;
   let readyApp: string | undefined;
   let raf = 0;
+  let focusBar:
+    | {
+        host: HTMLDivElement;
+        render: ReturnType<typeof createFocusBar>;
+        observer: ResizeObserver;
+      }
+    | undefined;
+  function clearFocus() {
+    focusBar?.observer.disconnect();
+    focusBar?.host.remove();
+    focusBar = undefined;
+  }
+  function focusHeight() {
+    return Math.ceil(focusBar?.host.getBoundingClientRect().height ?? 0);
+  }
+  function positionFocus(s: RailState) {
+    if (!focusBar) return;
+    const { width, offset } = arrange(innerWidth, s);
+    const style = focusBar.host.style;
+    style.width = width + "px";
+    style.left = style.right = "auto";
+    style[s.side] = offset + "px";
+  }
+  function showFocus(s: RailState) {
+    if (!shadow || !s.focus) {
+      clearFocus();
+      return;
+    }
+    if (!focusBar) {
+      const host = document.createElement("div");
+      host.className = "focus-bar";
+      const render = createFocusBar(host, act);
+      const observer = new ResizeObserver(() => {
+        if (state) positionMovie(state);
+        reposition();
+      });
+      focusBar = { host, render, observer };
+      shadow.append(host);
+      observer.observe(host);
+    }
+    positionFocus(s);
+    focusBar.render(s.focus);
+  }
   let movie:
     | {
         host: HTMLDivElement;
@@ -115,6 +166,10 @@ function install() {
     if (!movie) {
       const host = document.createElement("div");
       host.className = "site-player";
+      host.addEventListener(
+        "orla-restore-focus",
+        () => void act({ type: "focus", mode: "together" }),
+      );
       shadow.append(host);
       const observer = new ResizeObserver(reposition);
       movie = { host, ui: createPlayer(host, message), observer };
@@ -128,6 +183,7 @@ function install() {
     const { host } = movie;
     const { width, offset, occupied, floating } = arrange(innerWidth, s);
     host.classList.toggle("with-panel", !!s.drawer && !floating);
+    host.dataset.focus = s.focus?.mode ?? "";
     host.style.setProperty(
       "--film-edge",
       !floating && !s.drawer
@@ -154,7 +210,7 @@ function install() {
       });
     } else {
       Object.assign(host.style, {
-        top: "0px",
+        top: focusHeight() + "px",
         bottom: "auto",
         left: "auto",
         right: "auto",
@@ -187,9 +243,10 @@ function install() {
     if (!frame || !state?.drawer || !state.showPanel) return;
     const { width, inline, offset, floating } = arrange(innerWidth, state);
     const y =
-      movie && !floating
+      focusHeight() +
+      (movie && !floating
         ? Math.ceil(movie.host.getBoundingClientRect().height)
-        : 0;
+        : 0);
     frame.style.top = y + "px";
     frame.style.height = "max(0px, calc(100dvh - " + y + "px))";
     const missing = shadow?.querySelector<HTMLElement>(".missing");
@@ -228,6 +285,7 @@ function install() {
     shadow
       ?.querySelector("nav")
       ?.style.setProperty(state.side, railOffset + "px");
+    positionFocus(state);
     positionMovie(state);
     insets.set(left, right);
     reposition();
@@ -309,6 +367,7 @@ function install() {
       return;
     }
     if (!root?.isConnected) {
+      clearFocus();
       clearMovie();
       release();
       last = "";
@@ -323,6 +382,8 @@ function install() {
       s.side,
       s.openSide,
       s.showRail,
+      s.slimRail,
+      s.focus,
       s.menuWidth,
       s.tone,
       s.autoTone,
@@ -346,6 +407,7 @@ function install() {
       return;
     }
     last = key;
+    showFocus(s);
     showMovie(s);
     const previous = shadow!.activeElement?.getAttribute("aria-label");
     const scroll = shadow!.querySelector(".items")?.scrollTop || 0;
@@ -358,6 +420,10 @@ function install() {
     }
     const right = s.side === "right";
     const bar = el("nav", (s.hidden ? "handle " : "rail ") + s.side);
+    if (!s.hidden) {
+      bar.style.width = iconWidth(s.slimRail) + "px";
+      bar.classList.toggle("slim", !!s.slimRail);
+    }
     bar.style.backgroundColor = menuBase(
       s.tone || "sakura",
       !!s.autoTone,
@@ -593,6 +659,34 @@ function install() {
     else update();
   });
   document.addEventListener("fullscreenchange", update);
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (
+        !e.isTrusted ||
+        e.key !== "Escape" ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        document.fullscreenElement ||
+        !focusBar ||
+        !state?.focusActive ||
+        !root?.isConnected ||
+        (focusBar.host.hasAttribute("data-sound-open") &&
+          shadow?.activeElement === focusBar.host) ||
+        (movie && shadow?.activeElement === movie.host) ||
+        document.querySelector("dialog:modal, :popover-open")
+      )
+        return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) void act({ type: "focus", mode: "together" });
+    },
+    true,
+  );
   window.addEventListener("pagehide", () => {
     conceal();
     detach();
