@@ -43,4 +43,5 @@ Depois de [configurar o ambiente de teste](ESPACOS.md), use `npm.cmd test` para 
 - `node tests/scenes.mjs` confere reprodução, áudio, rascunho, marcas, salvamento e restauração.
 - `node tests/rail-editor.mjs` verifica arraste, teclado, pastas, larguras e troca de lado.
 - `node tests/scenes-private.mjs` verifica o isolamento do perfil e o descarte dos dados anônimos.
+- `node tests/scenes-restart.mjs` alterna entre Pessoal e Gaming e confere os dados após reiniciar o navegador.
 - `python tests/windows-panel.py --integrated --scenes` mede a barra e o painel WebView2 no Windows com mídia local e uma conexão de teste no próprio computador.

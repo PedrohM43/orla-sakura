@@ -155,6 +155,7 @@ def toolbar_button(desktop, pid, command):
                 for msg, flags, row in [(0x201, 1, y), (0x200, 1, (finish + y) // 2),
                                         (0x200, 1, finish), (0x202, 0, finish)]:
                     assert ui.PostMessageW(control, msg, flags, x | ((row & 0xffff) << 16))
+                    time.sleep(.035)
             elif command["click"]:
                 assert ui.PostMessageW(control, 0xF5, 0, 0)  # BM_CLICK
             return dict(x=box.left-origin.x, y=box.top-origin.y,

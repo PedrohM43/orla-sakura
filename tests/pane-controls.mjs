@@ -7,7 +7,13 @@ let windowButton;
 export function nativeButtons(driver) {
   windowButton = driver;
 }
-export async function railButton(page, name, click = true, timeout = 9000) {
+export async function railButton(
+  page,
+  name,
+  click = true,
+  timeout = 9000,
+  cssClass,
+) {
   if (windowButton) {
     const result = await windowButton(name, click);
     if (result) return result;
@@ -32,6 +38,11 @@ export async function railButton(page, name, click = true, timeout = 9000) {
       if (node.nodeName !== "BUTTON" || label < 0) continue;
       labels.push(attrs[label + 1]);
       if (attrs[label + 1] !== name) continue;
+      if (
+        cssClass &&
+        !attrs[attrs.indexOf("class") + 1]?.split(" ").includes(cssClass)
+      )
+        continue;
       const nodeId = node.nodeId;
       try {
         if (click) await session.send("DOM.scrollIntoViewIfNeeded", { nodeId });

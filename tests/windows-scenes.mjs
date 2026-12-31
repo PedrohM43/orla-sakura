@@ -166,7 +166,11 @@ export async function exerciseScenes({ ctx, home, native, shot, signal }) {
           ? pic.x >= box.x + box.width - 1
           : pic.x + pic.w <= box.x + 1,
       );
-      assert.ok(sockets.size > 0);
+      // The first WebView2 instance starts asynchronously after the
+      // surface and video are already visible.
+      const deadline = performance.now() + 14500;
+      while (!sockets.size && performance.now() < deadline) await wait(120);
+      assert.ok(sockets.size > 0, "O painel nativo não abriu o destino local.");
       await signal(
         JSON.stringify({
           name,

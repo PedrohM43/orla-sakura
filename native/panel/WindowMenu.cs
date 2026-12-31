@@ -230,10 +230,14 @@ internal sealed class WindowMenu : Control {
             var p=bar.PointToClient(PointToScreen(here));
             return bar.buttons.Find(b=>b!=this && b.Visible && b.Movable && b.Bounds.Contains(p));
         }
+        bool Moved(Point here)=>Math.Abs(origin.X-here.X)+Math.Abs(origin.Y-here.Y)>=5;
         protected override void OnMouseMove(MouseEventArgs e) {
             base.OnMouseMove(e);
-            if(dragRevision==0 || e.Button!=MouseButtons.Left || !Capture)return;
-            if(!dragging && Math.Abs(origin.X-e.X)+Math.Abs(origin.Y-e.Y)<5)return;
+            // WinForms derives MouseMove.Button from current keyboard state,
+            // which can be ahead of the queued movement. A left press and
+            // this control's capture are the authoritative drag lifetime.
+            if(dragRevision==0 || !Capture)return;
+            if(!dragging && !Moved(e.Location))return;
             dragging=true;
             Cursor=Cursors.SizeNS;
             bar.Highlight(dragRevision==bar.revision ? Hit(e.Location) : null);
@@ -244,7 +248,10 @@ internal sealed class WindowMenu : Control {
             bar.ActionAt(index,false);
         }
         protected override void OnMouseUp(MouseEventArgs e) {
-            var destination=dragging && e.Button==MouseButtons.Left && dragRevision==bar.revision ? Hit(e.Location) : null;
+            // Very short gestures can reach MouseUp with no MouseMove.
+            var destination=dragRevision>0 && dragRevision==bar.revision &&
+                e.Button==MouseButtons.Left && (dragging || Moved(e.Location))
+                ? Hit(e.Location) : null;
             base.OnMouseUp(e);
             if(destination!=null && bar.Visible && bar.spec!=null)
                 bar.send(new { type="menuDrop", revision=dragRevision, index, onto=destination.index });
@@ -257,7 +264,7 @@ internal sealed class WindowMenu : Control {
         }
         protected override void OnMouseCaptureChanged(EventArgs e) {
             base.OnMouseCaptureChanged(e);
-            if(!Capture) { bar.Highlight(null); Cursor=Cursors.Hand; }
+            if(!Capture) { dragRevision=0; dragging=false; bar.Highlight(null); Cursor=Cursors.Hand; }
         }
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {
             if(keyData==Keys.Down||keyData==Keys.Up){
