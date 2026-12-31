@@ -491,6 +491,135 @@ input {
 :host([data-focus="player"]) .screen {
   max-height: var(--focus-limit, clamp(104px, calc(100dvh - 112px), 80dvh));
 }
+:host([data-scene]) {
+  height: 100%;
+  background: #08060d;
+  overflow: hidden;
+}
+:host([data-scene]) .card {
+  height: 100%;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: linear-gradient(180deg, #0b0812, #130e20);
+  padding: 0;
+}
+:host([data-scene]) .screen {
+  max-height: 100%;
+  min-height: 0;
+  aspect-ratio: 16/9;
+  flex: none;
+  border-radius: 0;
+}
+:host([data-scene]) .extras {
+  display: none;
+}
+.marks {
+  display: none;
+}
+:host([data-scene="work"]) .screen:has(+ .marks:not([hidden])) {
+  max-height: max(80px, calc(100% - 132px));
+}
+:host([data-scene="work"]) .marks:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px clamp(14px, 4cqw, 34px);
+  max-height: 132px;
+  border-top: 1px solid #dcc3ff1c;
+  overflow: auto;
+}
+.mark-heading,
+.mark-times,
+.mark-time {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.marks strong {
+  font-size: 15px;
+  font-weight: 630;
+}
+.marks small {
+  color: #bfb0ce;
+  font-size: 12px;
+  font-weight: 450;
+}
+.mark-heading small,
+.mark-time time {
+  font-variant-numeric: tabular-nums;
+}
+.mark-heading .mark-add,
+.mark-time {
+  background: #c892ff15;
+  border-radius: 10px;
+  border: 1px solid #ddc3ff32;
+  color: #eedcff;
+}
+.mark-heading .mark-add {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+  padding: 7px 11px;
+  width: auto;
+  height: auto;
+  font-size: 12px;
+}
+.mark-heading .mark-add:hover {
+  background: #d3a3ff33;
+}
+.mark-times {
+  overflow-x: auto;
+  padding-bottom: 5px;
+  scrollbar-width: thin;
+  min-height: 43px;
+}
+.mark-time {
+  gap: 0;
+  flex: none;
+}
+.mark-time button {
+  display: flex;
+  gap: 7px;
+  padding: 0 9px;
+  width: auto;
+  height: 32px;
+}
+.mark-time button svg {
+  width: 14px;
+  height: 14px;
+  color: #d7a9ff;
+}
+.mark-time button + button {
+  padding: 0 6px;
+}
+@container (max-width:400px) {
+  .mark-heading small,
+  .mark-add span {
+    display: none;
+  }
+  .marks strong {
+    font-size: 13px;
+  }
+}
+@media (max-height: 360px) {
+  :host([data-scene="work"]) .marks:not([hidden]) {
+    padding: 5px 12px;
+    gap: 4px;
+  }
+}
+:host([data-scene="cinema"]) .screen {
+  height: 100%;
+  background: #070609;
+}
+:host([data-scene="chat"]) .screen {
+  height: 100%;
+}
+:host([data-scene])
+  .screen:has(.settings:not([hidden]), .failure:not([hidden])) {
+  min-height: min(100%, 255px);
+}
 :host([data-focus="app"]) .screen {
   aspect-ratio: auto;
   min-height: 0;

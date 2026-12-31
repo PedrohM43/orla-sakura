@@ -1,6 +1,8 @@
 # Orla Player
 
-**Prévia 0.7.0** · O vídeo acompanha a navegação dentro da mesma janela.
+**Prévia 0.8.0** · O vídeo acompanha a navegação dentro da mesma janela.
+
+Na faixa [Cenas](CENAS.md), selecione **Trabalho** para escrever no Caderno ao lado do vídeo. Em vídeos que permitem avançar e voltar, **Marcar momento** cria um atalho de tempo válido enquanto aquele Player estiver aberto.
 
 Com o Player encaixado, selecione **Player** na faixa de [Foco Inteligente](FOCO.md) para ampliar o vídeo. **Juntos** ou **Esc** restaura a divisão. O alto-falante da faixa controla as duas abas. O botão de volume do próprio Player continua controlando o vídeo na origem.
 

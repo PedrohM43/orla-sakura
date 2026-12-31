@@ -9,6 +9,7 @@ export function pageInsets() {
     crypto.getRandomValues(new Uint32Array(1))[0].toString(16);
   let marked: Element[] = [];
   let left = 0,
+    toolbar = 0,
     right = 0,
     scheduled = 0,
     delayed = 0;
@@ -54,6 +55,12 @@ export function pageInsets() {
     if (left) xs.push(4, Math.round(left / 2), left - 2);
     if (right)
       xs.push(width - 5, width - Math.round(right / 2), width - right + 2);
+    if (toolbar)
+      xs.push(
+        Math.round(left + (width - left - right) / 2),
+        left + 12,
+        width - right - 12,
+      );
     // A bounded hit test catches sticky site navigation and fixed side
     // controls even in large applications, without scanning the whole DOM.
     const ys = [
@@ -91,8 +98,9 @@ export function pageInsets() {
       const fluidChild =
         el.parentElement === document.body &&
         (style.position === "static" || style.position === "relative");
+      const sticky = !!toolbar && style.position === "sticky";
       if (
-        (style.position !== "fixed" && !absolute && !fluidChild) ||
+        (style.position !== "fixed" && !absolute && !fluidChild && !sticky) ||
         style.visibility !== "visible" ||
         style.translate !== "none" ||
         (absolute && el !== document.body && el.offsetParent !== document.body)
@@ -117,6 +125,34 @@ export function pageInsets() {
       const gap = Math.max(0, r.left),
         end = Math.max(0, width - r.right);
       const usable = width - left - right;
+      const top = Number.parseFloat(style.top);
+      const shiftTop =
+        toolbar &&
+        Number.isFinite(top) &&
+        top >= 0 &&
+        top < toolbar &&
+        (style.position === "fixed" ||
+          sticky ||
+          (absolute && r.width >= width - 12)) &&
+        r.top >= -1 &&
+        r.top < toolbar &&
+        r.width >= Math.min(usable * 0.46, 350);
+      const yRule = shiftTop
+        ? "top:" +
+          (top + toolbar) +
+          "px!important;max-height:calc(100dvh - " +
+          toolbar +
+          "px)!important;"
+        : "";
+      if (sticky) {
+        if (yRule) {
+          rules.push(
+            `html:root:not(:fullscreen) [${key}="${marked.length}"]{${yRule}}`,
+          );
+          marked.push(el);
+        }
+        continue;
+      }
       if (fluidChild) {
         if (r.width > usable + 1 && r.width >= width - 1 && gap >= left - 1) {
           rules.push(
@@ -126,7 +162,8 @@ export function pageInsets() {
         }
         continue;
       }
-      if (gap >= left - 1 && end >= right - 1) continue;
+      const fits = gap >= left - 1 && end >= right - 1;
+      if (fits && !yRule) continue;
       if (absolute && r.width < width - 12) continue;
       // A transformed ancestor already supplies its own containing block.
       let within = false;
@@ -168,7 +205,7 @@ export function pageInsets() {
           (anchor === "left" ? "right" : "left") +
           ":auto!important;";
       rules.push(
-        `html:root:not(:fullscreen) [${key}="${marked.length}"]{${size}box-sizing:border-box!important;max-width:${usable}px!important}`,
+        `html:root:not(:fullscreen) [${key}="${marked.length}"]{${yRule}${fits ? "" : size}box-sizing:border-box!important;max-width:${usable}px!important}`,
       );
       marked.push(el);
     }
@@ -213,8 +250,8 @@ export function pageInsets() {
       if (idx >= 0) document.adoptedStyleSheets.splice(idx, 1);
     }
   }
-  function set(a: number, b: number) {
-    if (a + b === 0) {
+  function set(a: number, b: number, c = 0) {
+    if (a + b + c === 0) {
       stop();
       return;
     }
@@ -222,11 +259,13 @@ export function pageInsets() {
       watching &&
       a === left &&
       b === right &&
+      c === toolbar &&
       document.adoptedStyleSheets.includes(base)
     )
       return;
     left = a;
     right = b;
+    toolbar = c;
     if (!watching) {
       watching = true;
       window.addEventListener("load", defer);
@@ -243,6 +282,7 @@ export function pageInsets() {
       html:root:not(:fullscreen) {
         ${left ? "margin-left:" + left + "px!important;" : ""}
         ${right ? "margin-right:" + right + "px!important;" : ""}
+        ${toolbar ? "margin-top:" + toolbar + "px!important;scroll-padding-top:" + toolbar + "px!important;" : ""}
         max-width:calc(100% - ${left + right}px)!important;
         box-sizing:border-box!important
       }

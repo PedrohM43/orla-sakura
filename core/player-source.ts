@@ -30,7 +30,10 @@ import {
 declare const __ORLA_VIDEO_MENU_CSS__: string;
 const menuSurface = (host: HTMLElement) =>
   surfaceRoot(host, __ORLA_VIDEO_MENU_CSS__);
-const scope = globalThis as typeof globalThis & { __orlaVideo?: () => boolean };
+const scope = globalThis as typeof globalThis & {
+  __orlaVideo?: () => boolean;
+  __orlaSceneAttach?: () => Promise<void>;
+};
 const mediaText = "Aguarde o vídeo começar e tente outra vez.";
 const gone = "O vídeo original foi fechado ou substituído.";
 type Video = HTMLVideoElement;
@@ -460,11 +463,41 @@ function listen() {
     }
     reply({ ok: true });
   });
-  async function start(video: Video) {
+  // Called only from the isolated Orla toolbar's explicit user action.
+  // Ambiguous grids require selecting the exact video by right click.
+  if (window === top)
+    scope.__orlaSceneAttach = async () => {
+      const visible = Array.from(document.querySelectorAll("video")).filter(
+        (v) => {
+          const b = v.getBoundingClientRect();
+          const style = getComputedStyle(v);
+          return (
+            b.width >= 120 &&
+            b.height >= 70 &&
+            b.bottom > 0 &&
+            b.right > 0 &&
+            b.left < innerWidth &&
+            b.top < innerHeight &&
+            v.readyState >= 2 &&
+            v.videoWidth > 0 &&
+            style.visibility === "visible" &&
+            Number(style.opacity) > 0
+          );
+        },
+      );
+      const playing = visible.filter((v) => !v.paused && !v.ended);
+      const targets = playing.length ? playing : visible;
+      if (document.hidden || targets.length !== 1)
+        throw Error(
+          "Clique com o botão direito no vídeo desejado e escolha “Enviar para o Orla Player”.",
+        );
+      await start(targets[0], true);
+    };
+  async function start(video: Video, stay = false) {
     if (pending) throw Error("O player está abrindo.");
     const item = makeSource(video);
     item.preflight();
-    const resume = video.paused || video.ended;
+    const resume = !stay && (video.paused || video.ended);
     pending = item;
     try {
       if (resume) {
@@ -474,6 +507,7 @@ function listen() {
       const reply = await chrome.runtime.sendMessage({
         cmd: "orla-video-start",
         id: item.id,
+        stay,
       });
       if (!reply?.ok)
         throw Error(reply?.error || "Não foi possível iniciar o player.");

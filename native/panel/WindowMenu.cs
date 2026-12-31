@@ -15,6 +15,13 @@ internal sealed class WindowMenu : Control {
     readonly ToolTip tip=new() { ShowAlways=true,InitialDelay=450,ReshowDelay=120 };
     Layout? spec;
     int revision,offset,maximum;
+    MenuItemButton? target;
+    void Highlight(MenuItemButton? next) {
+        if(next==target)return;
+        target?.Invalidate();
+        target=next;
+        target?.Invalidate();
+    }
     bool updating;
     Color accent;
     const string PlayerTip="Clique com o botão direito em um vídeo e escolha “Enviar para o Orla Player”.";
@@ -60,7 +67,8 @@ internal sealed class WindowMenu : Control {
         var box=Orla.Painel.Layout.Parse(m.GetProperty("box"),menu:true);
         var list=m.GetProperty("buttons");
         int count=list.GetArrayLength();
-        if(count<1 || count>112 || rev<1)throw new InvalidDataException();
+        if(count<1 || count>128 || rev<1)throw new InvalidDataException();
+        Highlight(null);
         updating=true;
         SuspendLayout();
         try {
@@ -89,6 +97,8 @@ internal sealed class WindowMenu : Control {
                 button.IconKey=icon;
                 button.Graphic=art.GetValueOrDefault(icon);
                 button.Group=group;
+                button.Movable=group==1 && item.TryGetProperty("movable",out var movable) && movable.ValueKind==JsonValueKind.True;
+                button.Child=item.TryGetProperty("child",out var child) && child.ValueKind==JsonValueKind.True;
                 button.Active=item.GetProperty("active").GetBoolean();
                 button.Resting=item.GetProperty("resting").GetBoolean();
                 button.BackColor=BackColor;
@@ -192,9 +202,12 @@ internal sealed class WindowMenu : Control {
         readonly int index;
         internal Bitmap? Graphic;
         internal string IconKey="";
-        internal bool Active,Resting;
+        internal bool Active,Resting,Movable,Child;
         internal int Group;
         bool hover;
+        Point origin;
+        int dragRevision;
+        bool dragging;
         public MenuItemButton(WindowMenu owner,int id) {
             bar=owner;index=id;
             SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint,true);
@@ -205,11 +218,46 @@ internal sealed class WindowMenu : Control {
             TabIndex=id;
             UseMnemonic=false;
         }
-        protected override void OnClick(EventArgs e){base.OnClick(e);bar.ActionAt(index,false);}
+        // Keep drags inside this toolbar. The host sends only two button
+        // positions from the same revision, never clipboard or page data.
+        protected override void OnMouseDown(MouseEventArgs e) {
+            dragging=false;
+            dragRevision=e.Button==MouseButtons.Left && Movable ? bar.revision : 0;
+            origin=e.Location;
+            base.OnMouseDown(e);
+        }
+        MenuItemButton? Hit(Point here) {
+            var p=bar.PointToClient(PointToScreen(here));
+            return bar.buttons.Find(b=>b!=this && b.Visible && b.Movable && b.Bounds.Contains(p));
+        }
+        protected override void OnMouseMove(MouseEventArgs e) {
+            base.OnMouseMove(e);
+            if(dragRevision==0 || e.Button!=MouseButtons.Left || !Capture)return;
+            if(!dragging && Math.Abs(origin.X-e.X)+Math.Abs(origin.Y-e.Y)<5)return;
+            dragging=true;
+            Cursor=Cursors.SizeNS;
+            bar.Highlight(dragRevision==bar.revision ? Hit(e.Location) : null);
+        }
+        protected override void OnClick(EventArgs e){
+            if(dragging || (dragRevision>0 && dragRevision!=bar.revision))return;
+            base.OnClick(e);
+            bar.ActionAt(index,false);
+        }
         protected override void OnMouseUp(MouseEventArgs e) {
+            var destination=dragging && e.Button==MouseButtons.Left && dragRevision==bar.revision ? Hit(e.Location) : null;
             base.OnMouseUp(e);
-            if(e.Button==MouseButtons.Right&&(IconKey.StartsWith("app-")||IconKey=="letter"))
+            if(destination!=null && bar.Visible && bar.spec!=null)
+                bar.send(new { type="menuDrop", revision=dragRevision, index, onto=destination.index });
+            dragRevision=0;
+            dragging=false;
+            Cursor=Cursors.Hand;
+            bar.Highlight(null);
+            if(e.Button==MouseButtons.Right&&Movable)
                 bar.ActionAt(index,true);
+        }
+        protected override void OnMouseCaptureChanged(EventArgs e) {
+            base.OnMouseCaptureChanged(e);
+            if(!Capture) { bar.Highlight(null); Cursor=Cursors.Hand; }
         }
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {
             if(keyData==Keys.Down||keyData==Keys.Up){
@@ -228,7 +276,7 @@ internal sealed class WindowMenu : Control {
             g.InterpolationMode=InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode=PixelOffsetMode.HighQuality;
             int size=Math.Min(Width,Height);
-            if(Active||hover||Focused&&ShowFocusCues) {
+            if(Active||hover||Focused&&ShowFocusCues||bar.target==this) {
                 int gap=Math.Max(2,size/12),d=Math.Max(2,(size-gap*2)/2);
                 var r=Rectangle.Inflate(ClientRectangle,-gap,-gap);
                 using var path=new GraphicsPath();
@@ -239,7 +287,13 @@ internal sealed class WindowMenu : Control {
                 path.CloseFigure();
                 using var fill=new SolidBrush(Active?Color.FromArgb(106,bar.accent):Color.FromArgb(30,235,212,255));
                 g.FillPath(fill,path);
-                if(Focused&&ShowFocusCues)g.DrawPath(Pens.White,path);
+                if(Focused&&ShowFocusCues||bar.target==this)g.DrawPath(Pens.White,path);
+            }
+            if(Child) {
+                using var pen=new Pen(Color.FromArgb(170,bar.accent),Math.Max(1,Width/22));
+                int x=bar.spec?.Right==true ? Width-Width/7 : Width/7;
+                g.DrawLine(pen,x,Height/6,x,Height*5/6);
+                size=size*9/10;
             }
             if(Active||Resting) {
                 int stripe=Math.Max(2,Width/16),h=Active?Height/2:stripe+1;

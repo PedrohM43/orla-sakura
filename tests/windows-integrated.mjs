@@ -9,6 +9,7 @@ import { ext, origin } from "./browser.mjs";
 import { websiteInventory } from "./inventory.mjs";
 import { exerciseWorkspace } from "./workspace.mjs";
 import { exercisePlayer } from "./player.mjs";
+import { exerciseScenes } from "./windows-scenes.mjs";
 import { railButton, nativeButtons } from "./pane-controls.mjs";
 import { until } from "./until.mjs";
 
@@ -16,7 +17,18 @@ assert.equal(process.platform, "win32");
 const timer = setTimeout(() => process.exit(124), 135000);
 const channel = createInterface({ input: process.stdin });
 const lines = channel[Symbol.asyncIterator]();
+const scenes = process.argv.includes("--scenes");
 const toolbar = new Set([
+  ...(scenes
+    ? [
+        "Cenas",
+        "Instagram",
+        "WhatsApp",
+        "Adicionar aplicativo",
+        "Pasta Redes · 0",
+        "Pasta Redes · 1",
+      ]
+    : []),
   "Meu espaço",
   "Orla Player",
   "Mover barra para a direita",
@@ -30,11 +42,14 @@ const toolbar = new Set([
 ]);
 nativeButtons(async (name, click) => {
   if (!toolbar.has(name)) return;
-  console.log("toolbar " + JSON.stringify({ name, click }));
+  return native(name, click);
+});
+async function native(name, click, drop) {
+  console.log("toolbar " + JSON.stringify({ name, click, drop }));
   const reply = JSON.parse((await lines.next()).value);
   assert.ok(reply.width > 0 && reply.height > 0, name);
   return reply;
-});
+}
 const address = (await lines.next()).value;
 assert(
   /^ws:\/\/127\.0\.0\.1:\d+\/devtools\/browser\/[a-f0-9-]{36}$/.test(address),
@@ -293,18 +308,22 @@ try {
     p.on("pageerror", (e) => report.errors.push(e.message));
   });
   await signal("ready");
-  await navigationMenu();
-  await exercisePlayer(ctx, home, {
-    progress: (text) => report.checks.push(text),
-    floating: (page) => shot("flutuante", page),
-    muse: (page) => shot("muse", page),
-    app,
-    sakura: (page) => shot("sakura", page),
-  });
-  assert.equal(ctx.pages().length, 3);
-  for (const p of ctx.pages()) if (p !== home) await p.close();
-  await home.bringToFront();
-  report.workspace = await exerciseWorkspace(ctx, home, (name) => shot(name));
+  if (scenes) {
+    report.scenes = await exerciseScenes({ ctx, home, native, shot, signal });
+  } else {
+    await navigationMenu();
+    await exercisePlayer(ctx, home, {
+      progress: (text) => report.checks.push(text),
+      floating: (page) => shot("flutuante", page),
+      muse: (page) => shot("muse", page),
+      app,
+      sakura: (page) => shot("sakura", page),
+    });
+    assert.equal(ctx.pages().length, 3);
+    for (const p of ctx.pages()) if (p !== home) await p.close();
+    await home.bringToFront();
+    report.workspace = await exerciseWorkspace(ctx, home, (name) => shot(name));
+  }
   assert.deepEqual(report.errors, []);
   assert.equal(report.crashes, 0);
   report.finished = new Date().toISOString();

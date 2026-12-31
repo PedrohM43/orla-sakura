@@ -1,6 +1,6 @@
-# Foco Inteligente · Orla 0.7.0
+# Foco Inteligente · Orla 0.8.0
 
-Na prévia local para Windows, abra **Abrir-Orla-Foco.cmd** depois de compilar e preparar o pacote. O iniciador registra o painel deste perfil e abre os [Espaços](ESPACOS.md). A 0.7.0 usa `%LOCALAPPDATA%\Orla-Foco-070`. Logins, preferências e arquivos da 0.6.0 ficam separados.
+Na prévia local para Windows, abra **Abrir-Orla-Cenas.cmd** depois de compilar e preparar o pacote. O iniciador registra o painel deste perfil e abre os [Espaços](ESPACOS.md). A 0.8.0 usa `%LOCALAPPDATA%\Orla-Cenas-080`. Os perfis das versões anteriores ficam separados. Para guardar uma disposição com som e aplicativo, veja [Cenas](CENAS.md).
 
 ## Use a faixa Foco
 
@@ -29,7 +29,7 @@ O ajuste atua nas abas inteiras. O Orla respeita abas já silenciadas. A opção
 
 ## Ajuste a largura
 
-Na engrenagem **Configurações da barra**, ative **Barra lateral fina** para passar de **46 px** a **34 px**. A preferência vale dos dois lados e fica salva no perfil. Para ocultar a faixa sem mexer nos ícones, desative **Foco Inteligente** nessa mesma tela.
+Na engrenagem **Configurações da barra**, ajuste a largura de **32 a 72 px** ou ative **Barra lateral fina** para usar **34 px**. A preferência vale dos dois lados e fica salva no perfil. Para ocultar a faixa sem mexer nos ícones, desative **Foco Inteligente** nessa mesma tela.
 
 ## Verificação local
 

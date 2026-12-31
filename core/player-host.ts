@@ -13,6 +13,7 @@ import {
   sourceName,
   type PlayerInfo,
   type PlayerAction,
+  momentLimit,
   type Corner,
 } from "./player-api";
 
@@ -24,6 +25,7 @@ type Ticket = {
   tab: number;
   frame: number;
   document: string;
+  moments?: number[];
   floating: boolean;
   corner: Corner;
   large: boolean;
@@ -122,6 +124,7 @@ export async function playerInfo(
     floating: item.floating,
     large: item.large,
     sourceHere: current.id === item.tab,
+    moments: item.moments,
     pages: p.player.tabs
       ? tabs
           .filter(eligible)
@@ -166,6 +169,7 @@ async function start(
   sender: Sender,
   id: string,
   reveal: (owner: number, split: boolean) => Promise<void>,
+  stay = false,
 ) {
   if (!validSender(sender) || !/^[a-f0-9]{32}$/.test(id)) throw Error(gone);
   const owner = sender.tab!.windowId,
@@ -186,6 +190,7 @@ async function start(
     );
     if (!ack?.ready) throw Error(gone);
     const old = await ticket(owner);
+    if (stay && old) throw Error("O Player já está aberto nesta janela.");
     if (old && old.id !== id)
       await unbind(
         owner,
@@ -212,7 +217,7 @@ async function start(
   }
   const tabs = await chrome.tabs.query({ windowId: owner });
   const origin = tabs.find((t) => t.id === source);
-  if (origin?.active && (origin.splitViewId ?? -1) < 0) {
+  if (!stay && origin?.active && (origin.splitViewId ?? -1) < 0) {
     const previous = await destination(tabs, source);
     if (previous?.id) {
       const [live, current, next] = await Promise.all([
@@ -254,6 +259,21 @@ async function act(sender: Sender, id: string, a: PlayerAction) {
         if (a.kind !== "close" && tabs.some((t) => t.id === item.tab))
           await chrome.tabs.update(item.tab, { active: true });
         return;
+      case "mark":
+      case "unmark": {
+        // Markers belong to this live Player ticket only. A new video,
+        // closing the player or a browser restart discards the list.
+        if (!Number.isSafeInteger(a.at) || a.at < 0) return;
+        const times = new Set(item.moments);
+        if (a.kind === "mark") {
+          if (times.has(a.at)) return;
+          if (times.size >= momentLimit)
+            throw Error("Remova uma marca antes de adicionar outra.");
+          times.add(a.at);
+        } else times.delete(a.at);
+        item.moments = [...times].sort((x, y) => x - y);
+        break;
+      }
       case "float":
         item.floating = !item.floating;
         break;
@@ -427,7 +447,7 @@ export function trackPlayer(
     const owner = s.tab.windowId;
     let work: Promise<unknown>;
     if (m?.cmd === "orla-video-start" && typeof m.id === "string")
-      work = start(s, m.id, reveal);
+      work = start(s, m.id, reveal, m.stay === true);
     else if (
       (m?.cmd === "orla-video-observe" ||
         m?.cmd === "orla-video-mux" ||

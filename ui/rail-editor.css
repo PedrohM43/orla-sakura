@@ -1,0 +1,233 @@
+.rail-size,
+.rail-edit {
+  min-width: 0;
+  container-type: inline-size;
+}
+.rail-size {
+  padding: 12px 2px 8px;
+}
+.rail-size label,
+.rail-size-line,
+.rail-size-picks,
+.rail-entry-line,
+.rail-name,
+.rail-folder-move,
+.rail-edit-title,
+.rail-edit .rail-grip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rail-size label,
+.rail-edit-title {
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rail-size output {
+  color: #dfbcff;
+  font-variant-numeric: tabular-nums;
+}
+.rail-size-line {
+  padding: 10px 0;
+  font-size: 11px;
+  color: #c8bfd8;
+}
+.rail-size .rail-size-line input[type="range"] {
+  flex: 1;
+  min-width: 40px;
+  width: auto;
+  accent-color: #d3a5ff;
+  cursor: ew-resize;
+  padding: 0;
+  margin: 0;
+}
+.rail-size-picks,
+.rail-name {
+  gap: 4px;
+}
+.rail-size-picks button,
+.rail-edit .rail-new,
+.rail-confirm button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #b38df015;
+  border: 1px solid #bea4ef30;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 570;
+  border-radius: 8px;
+  min-height: 31px;
+  gap: 5px;
+  padding: 5px 7px;
+  white-space: nowrap;
+}
+.rail-size-picks button {
+  flex: 1;
+  padding: 5px 2px;
+}
+.rail-size-picks button[aria-pressed="true"],
+.rail-edit .rail-new:hover,
+.rail-size-picks button:hover,
+.rail-confirm button:hover {
+  background: #bc79fa32;
+  border-color: #cb9aff8a;
+}
+.rail-edit .rail-new svg {
+  height: 15px;
+  width: 15px;
+}
+.rail-edit-title {
+  margin: 8px 0;
+}
+.rail-edit-title h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.rail-edit-list {
+  margin: 8px 0 11px;
+}
+.rail-edit summary {
+  font-size: 12px;
+  color: #dcbbff;
+  cursor: pointer;
+  padding-bottom: 7px;
+}
+.rail-entry {
+  border-bottom: 1px solid #c8a4f21d;
+  padding: 6px 2px 7px;
+  min-width: 0;
+}
+.rail-entry-line {
+  gap: 2px;
+}
+.rail-entry.group {
+  margin-top: 6px;
+  border-radius: 9px;
+  background: #7548a236;
+  color: #efddff;
+}
+.rail-entry.child {
+  margin-inline-start: 10px;
+  border-inline-start: 2px solid #c39bf65e;
+  padding-inline-start: 4px;
+}
+.rail-edit .rail-grip,
+.rail-title {
+  cursor: grab;
+  user-select: none;
+}
+.rail-edit .rail-grip {
+  gap: 3px;
+  flex: none;
+  padding: 4px 1px;
+}
+.rail-edit .rail-grip svg {
+  height: 17px;
+  width: 17px;
+  pointer-events: none;
+}
+.rail-edit .rail-grip svg:first-child {
+  width: 13px;
+  opacity: 0.56;
+}
+.rail-title,
+.rail-folder-move small {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-title {
+  font-size: 12px;
+  font-weight: 600;
+  padding-inline-start: 4px;
+}
+.rail-title small {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  color: #cbb9df;
+}
+.rail-entry .icon,
+.rail-name .icon {
+  width: 26px;
+  height: 28px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.rail-entry .icon svg,
+.rail-name .icon svg {
+  width: 14px;
+  height: 14px;
+}
+.rail-entry .icon:disabled {
+  opacity: 0.3;
+}
+.rail-folder-move {
+  padding: 1px 2px 0 37px;
+}
+.rail-folder-move small {
+  font-size: 11px;
+  color: #c0b3cc;
+}
+.rail-edit .rail-folder-move select {
+  font: inherit;
+  font-size: 11px;
+  width: 48%;
+  padding: 3px 4px;
+  border-radius: 7px;
+  min-height: 25px;
+  height: 25px;
+}
+.rail-name input {
+  min-width: 40px;
+  flex: 1;
+}
+.rail-edit .rail-confirm {
+  padding: 7px 5px;
+  background: #201726;
+  border-radius: 7px;
+}
+.rail-edit .rail-confirm button {
+  display: inline-flex;
+  margin-right: 5px;
+}
+.rail-entry[data-moving],
+.app-rail [data-moving] {
+  opacity: 0.55;
+}
+.rail-entry[data-drop],
+.app-rail [data-drop] {
+  background: #59376b;
+  outline: 2px solid #d3a8f1;
+  outline-offset: -2px;
+  border-radius: 9px;
+}
+.app-rail.integrated button.child {
+  box-shadow: inset 2px 0 #c9a4fa88;
+}
+.root .app-rail.integrated button.folder {
+  color: #e7c7ff;
+}
+.app-rail.integrated [draggable] svg {
+  pointer-events: none;
+}
+@container (max-width:228px) {
+  .rail-entry .icon {
+    width: 22px;
+  }
+  .rail-edit .rail-grip > svg:first-child,
+  .rail-folder-move small {
+    display: none;
+  }
+  .rail-edit .rail-folder-move select {
+    width: 100%;
+  }
+  .rail-size-picks {
+    flex-wrap: wrap;
+  }
+}

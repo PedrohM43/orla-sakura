@@ -65,7 +65,7 @@ fn data_home() -> io::Result<PathBuf> {
     let root =
         PathBuf::from(env::var_os(var).ok_or_else(|| io::Error::other("Sem pasta do usuário"))?);
     if cfg!(all(windows, feature = "spaces-preview")) {
-        Ok(root.join("Orla-Foco-070"))
+        Ok(root.join("Orla-Cenas-080"))
     } else if cfg!(windows) {
         Ok(root.join("Orla"))
     } else if cfg!(target_os = "macos") {

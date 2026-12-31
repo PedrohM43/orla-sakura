@@ -5,6 +5,15 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   House,
+  Clapperboard,
+  Folder,
+  FolderOpen,
+  MessagesSquare,
+  BriefcaseBusiness,
+  ArrowLeftRight,
+  Save,
+  Check,
+  Trash2,
   Layers,
   Gauge,
   ShieldCheck,
@@ -44,6 +53,9 @@ export async function railIcons() {
   const { AppIcon, Wave } = await tsImport("../ui/glyphs.tsx", import.meta.url);
   const components = {
     home: House,
+    scenes: Clapperboard,
+    folder: Folder,
+    folderOpen: FolderOpen,
     spaces: Layers,
     control: Gauge,
     shield: ShieldCheck,
@@ -86,6 +98,14 @@ export async function railIcons() {
 
 export function playerIcons() {
   const icons = {
+    chat: MessagesSquare,
+    work: BriefcaseBusiness,
+    cinema: Clapperboard,
+    flip: ArrowLeftRight,
+    save: Save,
+    done: Check,
+    add: Plus,
+    remove: Trash2,
     download: Download,
     video: PictureInPicture2,
     play: Play,

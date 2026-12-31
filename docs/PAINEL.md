@@ -1,6 +1,6 @@
-# Painel integrado do Orla · Prévia 0.7.0
+# Painel integrado do Orla · Prévia 0.8.0
 
-Em **Configurações da barra**, ative **Barra lateral fina** para passar de 46 para 34 px. O [Foco Inteligente](FOCO.md) ajusta o espaço do app, do Player e da página sem substituir a largura salva.
+Em **Configurações da barra**, ajuste a largura de 32 a 72 px. A barra começa com 46 px. O [Foco Inteligente](FOCO.md) ajusta o espaço do app, do Player e da página sem substituir a largura salva. Para mudar a ordem dos apps ou criar pastas, veja [Cenas e organização da barra](CENAS.md).
 
 A edição para Windows x64 exibe cada serviço em uma área filha da janela do Orla. O conteúdo do aplicativo é carregado pelo Microsoft Edge WebView2. A barra usa a extensão local do Orla, com ícones incluídos no pacote. Não é preciso abrir uma aba do aplicativo nem mover outra janela.
 

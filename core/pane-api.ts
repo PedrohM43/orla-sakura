@@ -4,9 +4,12 @@ import type { Tone } from "./atmosphere";
 import type { Viewport } from "./window-menu";
 import type { Assistant } from "./companion";
 import type { FocusState, FocusMode, FocusSource } from "./focus";
+import type { RailEdit, RailPlan } from "./rail-plan";
+import type { SceneAction, SceneView } from "./scene-presets";
 
 export type RailItem = { id: string; name: string; host: string };
 export type Drawer =
+  | "notebook"
   | "control"
   | "muse"
   | "apps"
@@ -31,6 +34,15 @@ export type RailState = {
   openSide: Edge;
   showRail: boolean;
   slimRail?: boolean;
+  railPx?: number;
+  railPlan?: RailPlan;
+  spaceId?: string;
+  spaceName?: string;
+  scenes?: SceneView;
+  sceneActive?: boolean;
+  sceneTop?: number;
+  stage?: boolean;
+  expanded?: string;
   focus?: FocusState;
   focusActive?: boolean;
   menuWidth?: number;
@@ -49,6 +61,7 @@ export type RailState = {
 };
 export type BrowserControl = "reload" | "back" | "home" | "smaller" | "larger";
 export type Action =
+  | SceneAction
   | {
       type:
         | "state"
@@ -67,6 +80,9 @@ export type Action =
   | { type: "pin"; url: string; split: false }
   | { type: "move" | "movePanel"; side: Edge }
   | { type: "width"; width: number }
+  | { type: "railSize"; width: number }
+  | { type: "folder"; id: string }
+  | { type: "organize"; edit: RailEdit; space: string }
   | { type: "focus"; mode: FocusMode }
   | { type: "focusSound"; value: boolean }
   | { type: "focusAudio"; value: FocusSource }

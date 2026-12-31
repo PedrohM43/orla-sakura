@@ -1,4 +1,6 @@
 import { pageInsets } from "./site-insets";
+import { railIcons } from "./rail-plan";
+import { connectRailDrag, railClass } from "./rail-drag";
 import { menuBase } from "./atmosphere";
 import {
   arrange,
@@ -9,6 +11,7 @@ import {
 } from "./pane-layout";
 import { createPlayer } from "./player-view";
 import { createFocusBar } from "./focus-bar";
+import { createSceneBar } from "./scene-bar";
 import { chooseVideo, commandPlayer } from "./player-api";
 import {
   appButton,
@@ -76,6 +79,7 @@ function install() {
     return artwork.get(name)!.cloneNode(true);
   }
   function detach() {
+    sceneBar = undefined;
     clearFocus();
     clearMovie();
     release();
@@ -96,6 +100,23 @@ function install() {
   }
 
   let state: RailState | undefined;
+  let sceneBar:
+    | { host: HTMLDivElement; render: ReturnType<typeof createSceneBar> }
+    | undefined;
+  function scenes(s: RailState) {
+    if (!shadow || !s.scenes) {
+      sceneBar?.host.remove();
+      sceneBar = undefined;
+      return;
+    }
+    if (!sceneBar) {
+      const host = document.createElement("div");
+      host.className = "site-scenes";
+      sceneBar = { host, render: createSceneBar(host, act) };
+      shadow.append(host);
+    }
+    sceneBar.render(s.scenes);
+  }
   let frame: HTMLIFrameElement | undefined;
   let timer = 0;
   let frameVersion = 0;
@@ -120,6 +141,7 @@ function install() {
     if (!focusBar) return;
     const { width, offset } = arrange(innerWidth, s);
     const style = focusBar.host.style;
+    style.top = (s.sceneTop ?? 0) + "px";
     style.width = width + "px";
     style.left = style.right = "auto";
     style[s.side] = offset + "px";
@@ -168,7 +190,12 @@ function install() {
       host.className = "site-player";
       host.addEventListener(
         "orla-restore-focus",
-        () => void act({ type: "focus", mode: "together" }),
+        () =>
+          void act(
+            state?.stage
+              ? { type: "scenes" }
+              : { type: "focus", mode: "together" },
+          ),
       );
       shadow.append(host);
       const observer = new ResizeObserver(reposition);
@@ -181,7 +208,32 @@ function install() {
   function positionMovie(s: RailState) {
     if (!movie || !s.player) return;
     const { host } = movie;
-    const { width, offset, occupied, floating } = arrange(innerWidth, s);
+    const { width, offset, occupied, floating, left, right } = arrange(
+      innerWidth,
+      s,
+    );
+    const top = s.sceneTop ?? 0;
+    if (s.stage) {
+      host.classList.remove("with-panel");
+      host.dataset.scene =
+        s.drawer === "notebook"
+          ? "work"
+          : s.drawer === "app"
+            ? "chat"
+            : "cinema";
+      host.dataset.focus = "";
+      host.setAttribute("data-fixed-player", "");
+      Object.assign(host.style, {
+        top: top + "px",
+        bottom: "0px",
+        left: left + "px",
+        right: right + "px",
+        width: "auto",
+        height: "auto",
+      });
+      return;
+    }
+    delete host.dataset.scene;
     host.classList.toggle("with-panel", !!s.drawer && !floating);
     host.dataset.focus = s.focus?.mode ?? "";
     host.style.setProperty(
@@ -196,7 +248,7 @@ function install() {
     if (floating) {
       const rect = floatingMovie(
         innerWidth,
-        innerHeight,
+        innerHeight - top,
         s.side,
         occupied,
         s.player,
@@ -205,12 +257,12 @@ function install() {
         width: rect.width + "px",
         left: rect.left + "px",
         right: "auto",
-        top: rect.top === "auto" ? "auto" : rect.top + "px",
+        top: rect.top === "auto" ? "auto" : rect.top + top + "px",
         bottom: rect.bottom === "auto" ? "auto" : rect.bottom + "px",
       });
     } else {
       Object.assign(host.style, {
-        top: focusHeight() + "px",
+        top: top + focusHeight() + "px",
         bottom: "auto",
         left: "auto",
         right: "auto",
@@ -243,8 +295,9 @@ function install() {
     if (!frame || !state?.drawer || !state.showPanel) return;
     const { width, inline, offset, floating } = arrange(innerWidth, state);
     const y =
+      (state.sceneTop ?? 0) +
       focusHeight() +
-      (movie && !floating
+      (movie && !floating && !state.stage
         ? Math.ceil(movie.host.getBoundingClientRect().height)
         : 0);
     frame.style.top = y + "px";
@@ -287,7 +340,7 @@ function install() {
       ?.style.setProperty(state.side, railOffset + "px");
     positionFocus(state);
     positionMovie(state);
-    insets.set(left, right);
+    insets.set(left, right, state.sceneTop ?? 0);
     reposition();
   }
   function blocked() {
@@ -344,6 +397,15 @@ function install() {
   async function act(action: Action) {
     const rev = ++sequence;
     try {
+      if (action.type === "sceneVideo") {
+        const attach = (
+          globalThis as { __orlaSceneAttach?: () => Promise<void> }
+        ).__orlaSceneAttach;
+        if (!attach || !state?.scenes?.canPlay) throw Error(chooseVideo);
+        await attach();
+        update();
+        return;
+      }
       const result = await requestPane(action);
       if (rev === sequence) render(result);
       else update();
@@ -368,6 +430,7 @@ function install() {
     }
     if (!root?.isConnected) {
       clearFocus();
+      sceneBar = undefined;
       clearMovie();
       release();
       last = "";
@@ -383,6 +446,13 @@ function install() {
       s.openSide,
       s.showRail,
       s.slimRail,
+      s.railPx,
+      s.railPlan,
+      s.expanded,
+      s.spaceId,
+      s.scenes,
+      s.stage,
+      s.sceneTop,
       s.focus,
       s.menuWidth,
       s.tone,
@@ -407,6 +477,7 @@ function install() {
       return;
     }
     last = key;
+    scenes(s);
     showFocus(s);
     showMovie(s);
     const previous = shadow!.activeElement?.getAttribute("aria-label");
@@ -421,8 +492,9 @@ function install() {
     const right = s.side === "right";
     const bar = el("nav", (s.hidden ? "handle " : "rail ") + s.side);
     if (!s.hidden) {
-      bar.style.width = iconWidth(s.slimRail) + "px";
-      bar.classList.toggle("slim", !!s.slimRail);
+      bar.style.width = iconWidth(s.slimRail, s.railPx) + "px";
+      bar.style.top = (s.sceneTop ?? 0) + "px";
+      bar.className += railClass(s);
     }
     bar.style.backgroundColor = menuBase(
       s.tone || "sakura",
@@ -466,6 +538,7 @@ function install() {
       bar.append(
         logo,
         button("Espaços de trabalho", "spaces", { type: "spaces" }),
+        button("Cenas", "scenes", { type: "scenes" }, !!s.scenes),
         button(
           "Meu espaço",
           "panel",
@@ -483,11 +556,33 @@ function install() {
           !!s.player,
         ),
       );
-      for (const app of s.apps) {
+      connectRailDrag(list, s.spaceId ?? "personal", act);
+      for (const app of railIcons(s)) {
         const { action, pressed } = appButton(s, app.id);
-        const b = button(app.name, "app-" + app.id, action, pressed, app.name);
-        b.title = app.name + " · " + app.host;
-        b.className = "social" + (s.resting.includes(app.id) ? " resting" : "");
+        const open = s.expanded === app.id;
+        const b = app.folder
+          ? button(
+              "Pasta " + app.name,
+              open ? "folderOpen" : "folder",
+              { type: "folder", id: app.id },
+              open ||
+                !!(
+                  s.drawer === "app" &&
+                  s.current &&
+                  app.folder.items.includes(s.current.id)
+                ),
+            )
+          : button(app.name, "app-" + app.id, action, pressed, app.name);
+        if (app.folder) b.setAttribute("aria-expanded", String(open));
+        b.title =
+          app.name +
+          " · " +
+          (app.folder ? app.folder.items.length + " apps" : app.host);
+        b.draggable = true;
+        b.dataset.orlaItem = app.id;
+        b.className =
+          (app.folder ? "folder" : app.child ? "social child" : "social") +
+          (s.resting.includes(app.id) ? " resting" : "");
         b.addEventListener("contextmenu", (e) => {
           if (e.isTrusted) {
             e.preventDefault();
@@ -555,7 +650,7 @@ function install() {
         return;
       if (e.key === "Escape" && s.drawer) {
         e.stopPropagation();
-        void act({ type: "hide" });
+        void act(s.scenes ? { type: "scenes" } : { type: "hide" });
         return;
       }
       if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
@@ -662,6 +757,31 @@ function install() {
   window.addEventListener(
     "keydown",
     (e) => {
+      if (
+        e.isTrusted &&
+        e.key === "Escape" &&
+        state?.scenes &&
+        !state.focusActive &&
+        !document.fullscreenElement &&
+        !e.defaultPrevented &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        !e.metaKey &&
+        !e.isComposing &&
+        !document.querySelector("dialog:modal, :popover-open") &&
+        !(
+          e.target instanceof Element &&
+          e.target.closest("input,textarea,select,[contenteditable]")
+        ) &&
+        (!movie || shadow?.activeElement !== movie.host) &&
+        (!sceneBar || shadow?.activeElement !== sceneBar.host)
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) void act({ type: "scenes" });
+        return;
+      }
       if (
         !e.isTrusted ||
         e.key !== "Escape" ||

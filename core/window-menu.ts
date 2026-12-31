@@ -1,6 +1,7 @@
 import { menuBase, palettes } from "./atmosphere";
 import { arrange, iconWidth, type Box } from "./pane-layout";
 import { appButton, type RailState, type Action } from "./pane-api";
+import { railIcons } from "./rail-plan";
 
 // A new tab can pass through about:blank and either Chromium NTP URL
 // before the extension or the destination site has its first document.
@@ -29,6 +30,8 @@ type MenuKey = {
   active: boolean;
   resting: boolean;
   group: number;
+  movable?: boolean;
+  child?: boolean;
 };
 export type MenuPlan = {
   buttons: MenuKey[];
@@ -37,6 +40,8 @@ export type MenuPlan = {
   width: number;
   base: string;
   accent: string;
+  dragIds?: Record<number, string>;
+  space?: string;
 };
 
 // The geometry of the host tab is in CSS pixels. Convert to physical pixels
@@ -68,22 +73,24 @@ export function windowMenuPlan(
   // Snap to one physical pixel first. 46 DIP at 125% scaling must be
   // 58 px consistently, even when a tab is zoomed to 110%.
   const pixels = (dip: number) => Math.round((dip * scale) / zoom + 1e-6);
-  const railWidth = iconWidth(s.slimRail);
+  const railWidth = iconWidth(s.slimRail, s.railPx);
   const css = pixels(railWidth) / scale;
   const units = (n: number) => Math.round(n * scale);
   const vw = units(width),
     vh = units(height);
   const { railOffset } = arrange(width, { ...s, menuWidth: css });
+  const top = s.hidden ? 0 : units(s.sceneTop ?? 0);
   const w = pixels(s.hidden ? 17 : railWidth),
-    h = s.hidden ? Math.min(vh, pixels(62)) : vh;
+    h = s.hidden ? Math.min(vh, pixels(62)) : vh - top;
   const right = s.side === "right";
   const x = right ? vw - units(railOffset + scrollbar) - w : units(railOffset);
-  const y = s.hidden ? Math.round((vh - h) / 2) : 0;
+  const y = s.hidden ? Math.round((vh - h) / 2) : top;
   if (w < 9 || w > 300 || h < 38 || vh < 100 || vw < 100 || x < 0 || x + w > vw)
     return;
   const box = { vw, vh, x, y, w, h, right, pair: s.pair, outside: 0 };
   const buttons: MenuKey[] = [];
   const actions: MenuCommand[] = [];
+  const dragIds: Record<number, string> = {};
   const add = (
     group: number,
     icon: string,
@@ -102,6 +109,7 @@ export function windowMenuPlan(
   else {
     add(0, "wave", "Início do Orla", { type: "home" });
     add(0, "spaces", "Espaços de trabalho", { type: "spaces" });
+    add(0, "scenes", "Cenas", { type: "scenes" }, !!s.scenes);
     add(0, "panel", "Meu espaço", { type: "panel" }, s.drawer === "panel");
     add(
       1,
@@ -110,7 +118,25 @@ export function windowMenuPlan(
       { type: "closePlayer" },
       !!s.player,
     );
-    for (const app of s.apps) {
+    for (const app of railIcons(s)) {
+      dragIds[buttons.length] = app.id;
+      if (app.folder) {
+        const open = s.expanded === app.id;
+        add(
+          1,
+          open ? "folderOpen" : "folder",
+          "Pasta " + app.name + " · " + app.folder.items.length,
+          { type: "folder", id: app.id },
+          open ||
+            !!(
+              s.drawer === "app" &&
+              s.current &&
+              app.folder.items.includes(s.current.id)
+            ),
+        );
+        buttons[buttons.length - 1].movable = true;
+        continue;
+      }
       const { pressed, action } = appButton(s, app.id);
       const icon = [
         "whatsapp",
@@ -123,6 +149,9 @@ export function windowMenuPlan(
         ? "app-" + app.id
         : "letter";
       add(1, icon, app.name, action, pressed, s.resting.includes(app.id));
+      const last = buttons[buttons.length - 1];
+      last.movable = true;
+      if (app.child) last.child = true;
     }
     add(
       1,
@@ -177,6 +206,8 @@ export function windowMenuPlan(
   return {
     buttons,
     actions,
+    dragIds,
+    space: s.spaceId,
     box,
     width: css,
     base: menuBase(s.tone || "sakura", !!s.autoTone, s.black),

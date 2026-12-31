@@ -2,6 +2,7 @@ export type Corner = "tl" | "tr" | "bl" | "br";
 export const playerKey = (owner: number) => "player:" + owner;
 export const corners: readonly Corner[] = ["tl", "tr", "bl", "br"];
 export const playerDefaults = { minimal: true, tabs: false, chapters: false };
+export const momentLimit = 20;
 export type PlayerPrefs = typeof playerDefaults;
 export type PlayerInfo = PlayerPrefs & {
   id: string;
@@ -9,6 +10,7 @@ export type PlayerInfo = PlayerPrefs & {
   large: boolean;
   corner: Corner;
   sourceHere: boolean;
+  moments?: number[];
   pages?: { id: number; title: string; active: boolean; source: boolean }[];
 };
 export type Chapter = { at: number; label: string };
@@ -30,6 +32,7 @@ export type MediaPacket = {
   chapters?: Chapter[];
 };
 export type PlayerAction =
+  | { kind: "mark" | "unmark"; at: number }
   | { kind: "close" | "return" | "split" | "float" | "size" }
   | { kind: "corner"; corner: Corner }
   | { kind: "preference"; key: keyof PlayerPrefs; value: boolean }

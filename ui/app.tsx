@@ -116,6 +116,7 @@ function Time({ format, stamp }: { format: boolean; stamp: number }) {
 }
 function App() {
   const [spaces, spacesOpen] = useState(location.hash === "#espacos");
+  const [stage, setStage] = useState(false);
   const p = usePrefs();
   const view = useAmbience(p, !rail && !sidebar);
   const photo = p.sceneMode === "photo" && view.photo;
@@ -322,7 +323,13 @@ function App() {
       }
     >
       {(p.dock || rail || sidebar) && (
-        <Dock {...props} rail={rail} sidebar={sidebar} suspended={open} />
+        <Dock
+          {...props}
+          rail={rail}
+          sidebar={sidebar}
+          suspended={open}
+          onStage={setStage}
+        />
       )}
       {rail ? null : sidebar ? (
         <div className="body">
@@ -335,7 +342,7 @@ function App() {
       ) : spaces ? (
         <SpacesBoard
           {...props}
-          suspended={open}
+          suspended={open || stage}
           close={() => {
             history.replaceState(null, "", location.pathname);
             spacesOpen(false);

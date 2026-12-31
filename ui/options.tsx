@@ -8,6 +8,7 @@ import {
   type StoreEntry,
 } from "../core/web-store";
 import { controlPane } from "../core/pane-api";
+import { RailWidthControl } from "./rail-editor";
 import { ShieldPanel } from "./shield";
 import {
   change,
@@ -463,12 +464,7 @@ export function BarSettings({ p, toast }: Pick<Props, "p" | "toast">) {
   return (
     <>
       {position("railSide", "Lado da barra de ícones")}
-      <Toggle
-        label="Barra lateral fina"
-        sub="Reduz a largura de 46 para 34 px e mantém os atalhos."
-        value={p.slimRail}
-        set={(slimRail) => save({ slimRail })}
-      />
+      <RailWidthControl p={p} toast={toast} />
       {position("openSide", "Abrir apps em relação aos ícones")}
       <div
         className={"bar-preview" + (p.slimRail ? " slim" : "")}

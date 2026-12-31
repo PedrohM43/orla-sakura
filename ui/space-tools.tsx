@@ -180,7 +180,7 @@ export function SpaceNotes({
   index,
   tasks,
 }: {
-  space: Space;
+  space: Pick<Space, "id">;
   index: number;
   tasks: boolean;
 }) {

@@ -1,10 +1,10 @@
-# Espaços inteligentes e Orla Control 2.0 · Prévia local 0.7.0
+# Espaços inteligentes e Orla Control 2.0 · Prévia local 0.8.0
 
 A variante de desenvolvimento para Windows x64 tem perfil e registro de painel próprios. O instalador e o ZIP publicados da [versão 0.5.0](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0) continuam disponíveis com a interface anterior.
 
 ## Como experimentar
 
-1. Com a prévia compilada, abra **Abrir-Orla-Foco.cmd**. Use o ícone de camadas da barra para voltar aos Espaços. Na faixa superior, clique no nome do espaço ou use **Alt + Shift + 1** a **9** quando a grade estiver em foco. Esses atalhos ficam inativos durante a edição de texto.
+1. Com a prévia compilada, abra **Abrir-Orla-Cenas.cmd**. Use o ícone de camadas da barra para voltar aos Espaços. Na faixa superior, clique no nome do espaço ou use **Alt + Shift + 1** a **9** quando a grade estiver em foco. Esses atalhos ficam inativos durante a edição de texto.
 2. Escolha de uma a quatro páginas. A terceira opção reserva a altura inteira para a primeira página e empilha as outras duas à direita. Em uma janela estreita, as páginas ficam em coluna. Arraste os divisores, ajuste com as setas ou dê dois cliques para centralizar.
 3. Clique no título para trocar o conteúdo. A alça de pontos permite arrastar uma página para outra posição. Também é possível clicar na alça e no destino. O botão de ampliar preserva a divisão. Use **Esc** para voltar.
 4. Em **Abas abertas**, arraste um endereço para uma página ou clique nos dois em sequência. O Orla abre uma cópia do endereço na grade e mantém a aba comum. O painel tem sessão própria. Informações preenchidas, o ponto de reprodução e a rolagem da aba não são transferidos.
@@ -51,7 +51,7 @@ Ao digitar na barra de endereço, a lista de sugestões aparece à frente dos si
 
 ## Compilar e conferir a variante de desenvolvimento
 
-Somente a compilação com `--spaces-preview` usa a pasta `%LOCALAPPDATA%\Orla-Foco-070` e o registro `org.orla.painel.foco070`. Nesse caso, abra **Abrir-Orla-Foco.cmd** na raiz das fontes para registrar o painel e entrar diretamente em Espaços. Depois de fechar a prévia, `.\Abrir-Orla-Foco.cmd --remover-registro` remove esse registro e preserva os perfis e as notas.
+Somente a compilação com `--spaces-preview` usa a pasta `%LOCALAPPDATA%\Orla-Cenas-080` e o registro `org.orla.painel.cenas080`. Nesse caso, abra **Abrir-Orla-Cenas.cmd** na raiz das fontes para registrar o painel e entrar diretamente em Espaços. Depois de fechar a prévia, `.\Abrir-Orla-Cenas.cmd --remover-registro` remove esse registro e preserva os perfis e as notas.
 
 Com os [pré-requisitos do Orla](BUILD.md) já instalados, execute em uma cópia separada do projeto. Os comandos criam a pasta local `release\Orla`.
 

@@ -14,6 +14,8 @@ const cases = [
   "panes",
   "site-insets",
   "focus",
+  "scenes",
+  "rail-editor",
   "player",
   "video-download",
   "video-parts",

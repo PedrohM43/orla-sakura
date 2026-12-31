@@ -3,6 +3,7 @@ import {
   commandPlayer,
   receiverName,
   unavailableVideo,
+  momentLimit,
   stamp,
   type Chapter,
   type Corner,
@@ -148,7 +149,60 @@ export function createPlayer(
   bottom.append(seek, controls);
   screen.append(view, loading, top, bottom, message, errorBox, settings);
   extras.append(choices, rows);
-  card.append(screen, extras);
+  const marks = node("section", "marks");
+  const markTitle = node("div", "mark-heading");
+  const markTimes = node("div", "mark-times");
+  const markCount = node("small");
+  const markAdd = button(
+    "add",
+    "Marcar momento",
+    () => {
+      if (!current || current.live || current.end <= current.start) return;
+      const at = Math.floor(current.time);
+      if (info?.moments?.includes(at)) {
+        announce("Momento já marcado em " + stamp(at));
+        return;
+      }
+      act({ kind: "mark", at });
+    },
+    "mark-add",
+    true,
+  );
+  markAdd.disabled = true;
+  marks.hidden = true;
+  markTitle.append(node("strong", "", "Momentos do vídeo"), markCount, markAdd);
+  marks.append(markTitle, markTimes);
+  let markKey: string | undefined;
+  function renderMarks(times: number[] = []) {
+    const key = times.join(",");
+    if (markKey === key) return;
+    markKey = key;
+    markCount.textContent = times.length + " / " + momentLimit;
+    markTimes.replaceChildren();
+    for (const at of times) {
+      const group = node("div", "mark-time");
+      const jump = button("play", "Ir para " + stamp(at), () =>
+        control({ op: "seek", value: at }),
+      );
+      jump.append(node("time", "", stamp(at)));
+      group.append(
+        jump,
+        button("close", "Remover marca em " + stamp(at), () =>
+          act({ kind: "unmark", at }),
+        ),
+      );
+      markTimes.append(group);
+    }
+    if (!times.length)
+      markTimes.append(
+        node(
+          "small",
+          "",
+          "Marque um trecho para voltar a ele enquanto o Player estiver aberto.",
+        ),
+      );
+  }
+  card.append(screen, marks, extras);
   shadow.append(card);
   const setText = (el: Element, text: string) => {
     if (el.textContent !== text) el.textContent = text;
@@ -373,6 +427,9 @@ export function createPlayer(
   function status(m: MediaPacket) {
     // Never retain an encoded frame in the UI state.
     current = { ...m, picture: undefined };
+    const unavailable = m.live || m.end <= m.start;
+    if (marks.hidden !== unavailable) marks.hidden = unavailable;
+    if (markAdd.disabled !== unavailable) markAdd.disabled = unavailable;
     card.classList.toggle("paused", m.paused);
     const quiet = m.muted || m.volume === 0;
     nameButton(
@@ -496,8 +553,8 @@ export function createPlayer(
       if (!settings.hidden) openSettings(false);
       else if (info?.floating) act({ kind: "float" });
       else if (
-        host.dataset.focus &&
-        host.dataset.focus !== "together" &&
+        (host.dataset.scene ||
+          (host.dataset.focus && host.dataset.focus !== "together")) &&
         !e.repeat &&
         !e.isComposing &&
         !e.altKey &&
@@ -676,6 +733,8 @@ export function createPlayer(
       view.width = view.height = 1;
       firstPicture = true;
       current = undefined;
+      marks.hidden = true;
+      markAdd.disabled = true;
       chapterList = [];
       listKey = "";
       rows.replaceChildren();
@@ -714,6 +773,7 @@ export function createPlayer(
     }
     suspended = blocked;
     info = next;
+    renderMarks(next.moments);
     if (!info.chapters) chapterList = [];
     card.classList.toggle("minimal", info.minimal);
     card.classList.toggle("floating", info.floating);

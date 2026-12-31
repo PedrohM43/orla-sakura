@@ -1,5 +1,6 @@
 import { defaultKeys, defaultGestures } from "./customize";
 import { playerDefaults, playerPreferences } from "./player-api";
+import { clampRail, railWidth } from "./pane-layout";
 import { palettes, type SceneMode, type Tone } from "./atmosphere";
 export type Mode = "standard" | "strict" | "aggressive";
 export type Link = { title: string; url: string; icon?: string };
@@ -33,6 +34,7 @@ export const defaults = {
   dock: true,
   siteRailHidden: false,
   slimRail: false,
+  railPx: railWidth,
   smartFocus: true,
   railSide: "left" as "left" | "right",
   openSide: "right" as "left" | "right",
@@ -106,6 +108,7 @@ function normalizePanel(prefs: Settings) {
   if (!Object.hasOwn(palettes, prefs.menuTone)) prefs.menuTone = "auto";
   prefs.player = playerPreferences(prefs.player);
   prefs.slimRail = prefs.slimRail === true;
+  prefs.railPx = clampRail(prefs.railPx);
   prefs.smartFocus = prefs.smartFocus !== false;
   if (prefs.railSide !== "left" && prefs.railSide !== "right")
     prefs.railSide = defaults.railSide;

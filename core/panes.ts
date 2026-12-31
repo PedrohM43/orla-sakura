@@ -1,5 +1,14 @@
 import { sessionStore, profileOrPrivate } from "./session";
 import {
+  editRail,
+  normalizeRail,
+  railPlanKey,
+  privateWidthKey,
+} from "./rail-plan";
+import { clampRail, iconWidth } from "./pane-layout";
+import { describeScenes, changeScene } from "./scene-service";
+import { leaveScenes, sceneKey, type SceneWindow } from "./scene-presets";
+import {
   activeSpace,
   visibleApps,
   activeKey,
@@ -17,7 +26,6 @@ import {
   soundModes,
   focusAvailable,
   pageName,
-  type FocusChoice,
 } from "./focus";
 import { syncFocusAudio } from "./focus-audio";
 import { getApps, socialApps, type AppLink } from "./apps";
@@ -29,7 +37,6 @@ import {
   type RailState,
   type Drawer,
 } from "./pane-api";
-import type { Edge } from "./pane-layout";
 import { menuTransition, windowMenuPlan, type Viewport } from "./window-menu";
 import { resolveScene, resolveTone } from "./atmosphere";
 import { readWeather, updateWeather, weatherKey } from "./weather";
@@ -58,13 +65,7 @@ import {
 
 // This record is per normal browser window. It never owns another window
 // or a tab, and it contains neither service URLs nor browsing history.
-type Workspace = FocusChoice & {
-  side?: Edge;
-  openSide?: Edge;
-  drawer?: Drawer | null;
-  app?: string;
-  hidden?: boolean;
-};
+type Workspace = SceneWindow;
 type Sender = chrome.runtime.MessageSender;
 type Tab = chrome.tabs.Tab;
 const session = sessionStore();
@@ -272,13 +273,38 @@ async function info(
     (attached || film) &&
     (!ws.drawer || attached);
   const mode = focusAvailable(ws.focus, film, attached) ? ws.focus : "together";
+  const space = await activeSpace(owner);
+  const spaceId = space?.id ?? "personal";
+  const railApps = visibleApps(apps, space?.apps).map(item);
+  const key = railPlanKey(spaceId);
+  const custom = await profileOrPrivate().get([
+    key,
+    ...(isPrivate ? [privateWidthKey] : []),
+    ...(ws.sceneRun ? [sceneKey(spaceId)] : []),
+  ]);
+  const railPx =
+    isPrivate && typeof custom[privateWidthKey] === "number"
+      ? clampRail(custom[privateWidthKey])
+      : iconWidth(p.slimRail, p.railPx);
+  const railPlan = normalizeRail(
+    custom[key],
+    railApps.map((a) => a.id),
+  );
   const result: RailState = {
     role: allowed ? "site" : player ? "player" : "off",
     hidden,
     side,
     openSide,
     showRail: showRail && !externalIcons && (allowed || !player),
-    slimRail: p.slimRail,
+    slimRail: railPx === 34,
+    railPx,
+    spaceId,
+    spaceName: space?.name ?? "Pessoal",
+    sceneActive: !!ws.sceneRun,
+    railPlan,
+    expanded: railPlan.folders.some((f) => f.id === ws.expanded)
+      ? ws.expanded
+      : undefined,
     focusActive: !!ws.focus && p.smartFocus && !hidden && allowed && showRail,
     focus: focusEnabled
       ? {
@@ -307,18 +333,27 @@ async function info(
     autoTone: p.menuTone === "auto",
     black: p.theme === "black",
     showPanel: showRail,
-    apps: visibleApps(apps, (await activeSpace(owner))?.apps).map(item),
+    apps: railApps,
     drawer:
       hidden || !allowed || (ws.drawer === "app" && !app)
         ? null
         : (ws.drawer ?? null),
     current: app ? item(app) : undefined,
     pair,
-    pinned: p.panelPinned,
-    width: p.panelWidth,
+    pinned: ws.sceneRun?.pinned ?? p.panelPinned,
+    width: ws.sceneRun?.width ?? p.panelWidth,
     player,
     ...viewInfo(owner, app?.id),
   };
+  if (!native && !surface(sender))
+    describeScenes(
+      result,
+      ws,
+      p,
+      custom[sceneKey(spaceId)],
+      tab,
+      topSite(sender),
+    );
   return { result, app, tab, native };
 }
 
@@ -408,8 +443,72 @@ async function run(
   }
   const before = JSON.stringify(ws);
   switch (a.type) {
+    case "scenes":
+    case "selectScene":
+    case "saveScene":
+    case "deleteScene":
+    case "sceneStage":
+    case "sceneSound":
+    case "sceneSwap": {
+      await changeScene(a, result, ws, p, tab);
+      if (ws.drawer === "app") retryView(owner);
+      break;
+    }
+    case "railSize": {
+      if (topSite(sender) || !Number.isFinite(a.width)) return result;
+      const width = clampRail(a.width);
+      if (isPrivate) await profileOrPrivate().set({ [privateWidthKey]: width });
+      else {
+        p.railPx = width;
+        p.slimRail = width === 34;
+        await change({ railPx: width, slimRail: p.slimRail });
+      }
+      break;
+    }
+    case "folder": {
+      if (!result.railPlan?.folders.some((f) => f.id === a.id)) return result;
+      if (ws.expanded === a.id) delete ws.expanded;
+      else ws.expanded = a.id;
+      break;
+    }
+    case "organize": {
+      if (!result.spaceId || result.spaceId !== a.space)
+        throw Error("O espaço mudou. Atualize a barra.");
+      const key = railPlanKey(a.space);
+      if (topSite(sender) && a.edit?.op !== "drop") return result;
+      await navigator.locks.request("orla-rail:" + a.space, async () => {
+        const store = profileOrPrivate();
+        const [data, space, latest] = await Promise.all([
+          store.get(key),
+          activeSpace(owner),
+          getApps(),
+        ]);
+        if ((space?.id ?? "personal") !== a.space)
+          throw Error("O espaço mudou.");
+        const ids = visibleApps(latest, space?.apps).map((x) => x.id);
+        const next = editRail(data[key], ids, a.edit);
+        if (a.edit.op === "reset") await store.remove(key);
+        else await store.set({ [key]: next });
+        if (a.edit.op === "create") ws.expanded = next.folders.at(-1)?.id;
+        const edit = a.edit;
+        if (
+          edit.op === "drop" &&
+          next.folders.some(
+            (f) => f.id === edit.onto && f.items.includes(edit.id),
+          )
+        )
+          ws.expanded = edit.onto;
+        if (a.edit.op === "assign" && a.edit.folder)
+          ws.expanded = a.edit.folder;
+      });
+      break;
+    }
     case "focus": {
       const f = result.focus;
+      if (a.mode === "together" && ws.sceneRun && !ws.focus && !ws.listening) {
+        leaveScenes(ws);
+        break;
+      }
       if (
         a.mode !== "together" &&
         (!f ||
@@ -524,12 +623,20 @@ async function run(
       break;
     case "fix":
       chooseFocus(ws, "together");
+      if (ws.sceneRun?.active) {
+        ws.sceneRun.pinned = !result.pinned;
+        break;
+      }
       p.panelPinned = !p.panelPinned;
       await change({ panelPinned: p.panelPinned });
       break;
     case "width":
       if (!Number.isFinite(a.width)) return result;
       chooseFocus(ws, "together");
+      if (ws.sceneRun?.active) {
+        ws.sceneRun.width = Math.max(300, Math.min(740, Math.round(a.width)));
+        break;
+      }
       p.panelWidth = Math.max(300, Math.min(740, Math.round(a.width)));
       await change({ panelWidth: p.panelWidth });
       break;
@@ -589,6 +696,7 @@ async function run(
       );
       break;
     case "panel":
+    case "notebook":
     case "divide":
     case "apps":
     case "shield":
@@ -608,7 +716,17 @@ async function run(
     await save(owner, ws);
   }
   refresh(owner);
-  if (a.type === "focus" || a.type === "focusSound" || a.type === "focusAudio")
+  if (
+    a.type === "focus" ||
+    a.type === "focusSound" ||
+    a.type === "focusAudio" ||
+    a.type === "scenes" ||
+    a.type === "selectScene" ||
+    a.type === "saveScene" ||
+    a.type === "deleteScene" ||
+    a.type === "sceneSound" ||
+    a.type === "sceneStage"
+  )
     await syncFocusAudio(owner);
   return (await info(owner, sender, ws, p, apps, tabs)).result;
 }
@@ -729,7 +847,14 @@ async function changes(changes: Record<string, chrome.storage.StorageChange>) {
     !appearance &&
     !links &&
     !(
-      ["dock", "panelWidth", "panelPinned", "slimRail", "smartFocus"] as const
+      [
+        "dock",
+        "panelWidth",
+        "panelPinned",
+        "slimRail",
+        "railPx",
+        "smartFocus",
+      ] as const
     ).some((key) => prev?.[key] !== next?.[key])
   )
     return;
@@ -764,6 +889,7 @@ async function changes(changes: Record<string, chrome.storage.StorageChange>) {
             setDrawer(ws, null);
         }
         if (!p.dock) {
+          delete ws.sceneRun;
           setDrawer(ws, null);
           stopViews(owner);
           await stopPlayer(owner);
@@ -821,6 +947,16 @@ export function trackPanes() {
         setDrawer(ws, "divide");
         hideView(owner);
       } else if (ws.drawer === undefined) ws.drawer = null;
+      if (!split && ws.sceneRun?.active) {
+        const key = "player:" + owner;
+        const ticket = (await session.get(key))[key] as
+          { id?: string; tab?: number } | undefined;
+        if (ticket?.id) {
+          ws.sceneRun.player = ticket.id;
+          ws.sceneRun.tab = ticket.tab;
+          ws.sceneRun.stage = true;
+        }
+      }
       await save(owner, ws);
       refresh(owner);
     });
@@ -919,7 +1055,14 @@ export function trackPanes() {
       void changes(records).catch(ignore);
   });
   profileOrPrivate().onChanged.addListener((records) => {
-    if (records[spacesKey])
+    if (isPrivate && records.apps) void changes(records).catch(ignore);
+    if (
+      records[spacesKey] ||
+      records[privateWidthKey] ||
+      Object.keys(records).some(
+        (k) => k.startsWith(railPlanKey("")) || k.startsWith(sceneKey("")),
+      )
+    )
       void chrome.windows
         .getAll({ windowTypes: ["normal"] })
         .then((wins) => {
@@ -938,17 +1081,42 @@ export function trackPanes() {
         if (!newValue || newValue.floating || oldValue?.id !== newValue.id) {
           void locked(owner, async () => {
             const ws = await load(owner);
-            if (ws.focus || ws.soundPlayer) {
+            if (
+              ws.focus ||
+              ws.soundPlayer ||
+              (!newValue && ws.sceneRun?.player === oldValue?.id && !!oldValue)
+            ) {
               chooseFocus(ws, "together");
               clearSound(ws);
+              if (
+                !newValue &&
+                ws.sceneRun?.player === oldValue?.id &&
+                ws.sceneRun
+              ) {
+                delete ws.sceneRun.player;
+                delete ws.sceneRun.tab;
+              }
               await save(owner, ws);
             }
             refresh(owner);
           }).catch(ignore);
         }
       }
-      if (key.startsWith("orla.activeSpace:"))
-        refresh(Number(key.split(":")[1]));
+      if (key.startsWith("orla.activeSpace:")) {
+        const owner = Number(key.split(":")[1]);
+        void locked(owner, async () => {
+          const ws = await load(owner);
+          if (
+            ws.sceneRun &&
+            ws.sceneRun.space !== ((await activeSpace(owner))?.id ?? "personal")
+          ) {
+            leaveScenes(ws);
+            hideView(owner);
+            await save(owner, ws);
+          }
+          refresh(owner);
+        }).catch(ignore);
+      }
       if (key.startsWith("panelOpen:") || key.startsWith("nativeRail:")) {
         const owner = Number(key.split(":")[1]);
         hideWindowMenu(owner);
@@ -976,6 +1144,19 @@ export function trackPanes() {
     refresh(windowId);
   });
   chrome.tabs.onUpdated.addListener((id, detail, tab) => {
+    // A mute applied to a bare page belongs to that page, not to the
+    // next document that happens to occupy the same tab.
+    if (detail.status === "loading" && belongsHere(tab)) {
+      const owner = tab.windowId;
+      void locked(owner, async () => {
+        const ws = await load(owner);
+        if (ws.sceneRun?.tab === id && !ws.sceneRun.player) {
+          delete ws.sceneRun.tab;
+          await save(owner, ws);
+          refresh(owner);
+        }
+      }).catch(ignore);
+    }
     if (detail.status === "loading" || "splitViewId" in detail)
       hideGrid(tab.windowId, id);
     if (detail.status || detail.url) suspendRestricted(tab);

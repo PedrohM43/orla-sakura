@@ -3,7 +3,7 @@ import { sessionStore } from "./session";
 import { paneKey } from "./pane-api";
 import { panelKey } from "./side-panel";
 import { playerKey } from "./player-api";
-import type { FocusChoice } from "./focus";
+import type { SceneWindow } from "./scene-presets";
 
 type Player = { id: string; tab: number; floating: boolean };
 const session = sessionStore();
@@ -35,9 +35,17 @@ export function syncFocusAudio(owner: number, closed = false) {
       panelKey(owner),
     ]);
     const prior = (records[id] as number[] | undefined) ?? [];
-    const choice = records[paneKey(owner)] as
-      (FocusChoice & { hidden?: boolean; drawer?: string }) | undefined;
+    const choice = records[paneKey(owner)] as SceneWindow | undefined;
     const player = records[playerKey(owner)] as Player | undefined;
+    const run = choice?.sceneRun;
+    const active = !closed && !records[panelKey(owner)] && !choice?.hidden;
+    const sceneMute =
+      active &&
+      run?.active &&
+      run.muted &&
+      !choice?.listening &&
+      run.tab !== undefined &&
+      (run.player ? player?.id === run.player : !player);
     const enabled =
       !closed &&
       !records[panelKey(owner)] &&
@@ -48,10 +56,11 @@ export function syncFocusAudio(owner: number, closed = false) {
       player &&
       !player.floating &&
       player.id === choice.soundPlayer;
-    if (!enabled && !prior.length) return;
-    const tabs = enabled
-      ? await chrome.tabs.query({ windowId: owner }).catch(() => [])
-      : [];
+    if (!enabled && !sceneMute && !prior.length) return;
+    const tabs =
+      enabled || sceneMute
+        ? await chrome.tabs.query({ windowId: owner }).catch(() => [])
+        : [];
     const valid = (t: chrome.tabs.Tab) =>
       belongsHere(t) && !t.discarded && /^https?:\/\//.test(t.url || "");
     const page = tabs.find(
@@ -65,7 +74,17 @@ export function syncFocusAudio(owner: number, closed = false) {
       (t) => t.id === player?.tab && !t.active && valid(t),
     );
     const next: number[] = [];
-    if (page?.id && source?.id) {
+    const sceneSource = sceneMute
+      ? tabs.find(
+          (t) =>
+            t.id === (player?.tab ?? run?.tab) &&
+            valid(t) &&
+            (player || t.active) &&
+            (t.splitViewId ?? -1) < 0,
+        )
+      : undefined;
+    if (sceneSource?.id) next.push(sceneSource.id);
+    if (enabled && page?.id && source?.id) {
       if (choice?.listening === "player" || choice?.listening === "silent")
         next.push(page.id);
       if (choice?.listening === "page" || choice?.listening === "silent")
@@ -84,7 +103,9 @@ export function syncFocusAudio(owner: number, closed = false) {
           !valid(live) ||
           !live.mutedInfo ||
           live.mutedInfo.muted ||
-          live.active !== (tabId === page?.id)
+          (tabId === sceneSource?.id
+            ? !player && !live.active
+            : live.active !== (tabId === page?.id))
         )
           continue;
         held.add(tabId);

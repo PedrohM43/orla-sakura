@@ -1,4 +1,5 @@
-import { belongsHere } from "./context";
+import { belongsHere, isPrivate } from "./context";
+import { profileOrPrivate } from "./session";
 import { assistantSites } from "./companion";
 // Applications are loaded only into the integrated view on request. No
 // requests are issued on startup or merely to render icons in the dock.
@@ -114,6 +115,10 @@ function cleanList(input: AppLink[], strict: boolean) {
 }
 
 export async function getApps(): Promise<AppLink[]> {
+  if (isPrivate) {
+    const local = (await profileOrPrivate().get("apps")).apps;
+    if (Array.isArray(local)) return cleanList(local, false);
+  }
   const { apps } = await chrome.storage.local.get("apps");
   return cleanList(Array.isArray(apps) ? apps : socialApps, false);
 }
@@ -125,7 +130,7 @@ export async function saveApps(edit: AppEdit | AppLink[]): Promise<void> {
   await navigator.locks.request("orla-app-list", async () => {
     const next = typeof edit === "function" ? edit(await getApps()) : edit;
     const clean = cleanList(next, true);
-    await chrome.storage.local.set({ apps: clean });
+    await profileOrPrivate().set({ apps: clean });
   });
 }
 export const moveApp =

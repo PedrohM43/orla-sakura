@@ -30,10 +30,15 @@ dev = "--development" in sys.argv
 extension = Path("dist").resolve() if dev else root / "extension"
 integrated = "--integrated" in sys.argv
 spaces = "--spaces" in sys.argv
+scenes = "--scenes" in sys.argv
 views = ("adicionar", "painel", "muse", "compacta", "oculta", "esquerda", "direita", "divisao", "quatro")
 if integrated:
     views = ("flutuante", "muse", "app-direita", "foco-pagina", "foco-player", "foco-app", "app-esquerda", "barra-direita",
              "barra-direita-invertida", "sobreposto", "recolhido", "sakura", "divisao", "troca")
+if scenes:
+    if not integrated or spaces:
+        raise RuntimeError("Use --integrated --scenes")
+    views = ("pastas", "trabalho", "cinema", "app-cena", "app-invertido", "recolhido")
 if spaces:
     if not integrated:
         raise RuntimeError("Use --integrated with --spaces")
@@ -136,7 +141,21 @@ def toolbar_button(desktop, pid, command):
             center = w.POINT((box.left+box.right)//2-origin.x, (box.top+box.bottom)//2-origin.y)
             if ui.ChildWindowFromPointEx(parent, center, 1) != menu:
                 continue
-            if command["click"]:
+            if scenes and command.get("drop"):
+                # Send input only to the matched child in this isolated test
+                # window. No desktop switch, cursor motion, global key or hook.
+                target = find_control(menu, command["drop"])
+                if not target:
+                    continue
+                end = w.RECT()
+                assert ui.GetWindowRect(target, c.byref(end))
+                x = (box.right - box.left) // 2
+                y = (box.bottom - box.top) // 2
+                finish = (end.top + end.bottom) // 2 - box.top
+                for msg, flags, row in [(0x201, 1, y), (0x200, 1, (finish + y) // 2),
+                                        (0x200, 1, finish), (0x202, 0, finish)]:
+                    assert ui.PostMessageW(control, msg, flags, x | ((row & 0xffff) << 16))
+            elif command["click"]:
                 assert ui.PostMessageW(control, 0xF5, 0, 0)  # BM_CLICK
             return dict(x=box.left-origin.x, y=box.top-origin.y,
                         width=box.right-box.left, height=box.bottom-box.top, toolbar=menu)
@@ -382,7 +401,7 @@ def session(temp, name, desktop):
         script = "tests/windows-integrated.mjs" if integrated else "tests/windows-panel.mjs"
         if spaces:
             script = "tests/windows-spaces.mjs"
-        with subprocess.Popen(["node", script], stdin=subprocess.PIPE,
+        with subprocess.Popen(["node", script] + (["--scenes"] if scenes else []), stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE, text=True, encoding="utf8", env=env,
                               creationflags=subprocess.CREATE_NO_WINDOW) as driver:
             try:
@@ -474,7 +493,7 @@ def session(temp, name, desktop):
                 report = json.loads(summary)
                 assert driver.wait(timeout=15) == 0 and report["ok"] and len(set(hashes.values())) + len(layouts) == len(views)
                 if integrated:
-                    assert len(layouts) == (len(views) - 1 if spaces else 9)
+                    assert len(layouts) == (3 if scenes else len(views) - 1 if spaces else 9)
                     report["layouts"] = layouts
                 report["images"] = hashes
                 if spaces:
@@ -538,6 +557,9 @@ if __name__ == "__main__":
         if spaces:
             out = Path("artifacts") / ("spaces-dev" if dev else "spaces-windows")
             report["scripts"]["windows-spaces.mjs"] = sha256(Path("tests/windows-spaces.mjs"))
+        if scenes:
+            out = Path("artifacts") / ("cenas-dev" if dev else "cenas-windows")
+            report["scripts"]["windows-scenes.mjs"] = sha256(Path("tests/windows-scenes.mjs"))
         out.mkdir(exist_ok=True, parents=True)
         for view in report["images"]:
             image = folder / ("janela-" + view + ".png")

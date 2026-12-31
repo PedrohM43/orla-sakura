@@ -137,7 +137,7 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         inPrivate=anonymous;
         privateSession=anonymous ? id : null;
 #if ORLA_SPACES
-        const string product = "Orla-Foco-070";
+        const string product = "Orla-Cenas-080";
 #else
         const string product = "Orla";
 #endif

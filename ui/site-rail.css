@@ -124,6 +124,23 @@ button svg,
   width: 23px;
   height: 23px;
 }
+.rail button.folder {
+  color: #e8caff;
+}
+.rail button.child {
+  border-inline-start: 2px solid #c9a4fa88;
+}
+.rail button[data-moving] {
+  opacity: 0.55;
+}
+.rail button[draggable="true"] {
+  -webkit-user-drag: element;
+}
+.rail button[data-drop] {
+  background: #523165;
+  outline: 2px solid #e5caff;
+  outline-offset: -2px;
+}
 .rail.slim button {
   width: 28px;
   height: 31px;
@@ -294,6 +311,23 @@ button svg,
 }
 .notice {
   z-index: 7;
+}
+.site-scenes {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 50px;
+  z-index: 8;
+  pointer-events: auto;
+}
+.site-player[data-scene] {
+  background: #09070e;
+  overflow: hidden;
+}
+@media print {
+  .site-scenes,
+  .site-player[data-scene] {
+    display: none !important;
+  }
 }
 .missing {
   position: fixed;

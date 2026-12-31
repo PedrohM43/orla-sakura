@@ -1,4 +1,6 @@
 import { sessionStore } from "../core/session";
+import { isPrivate } from "../core/context";
+import { editSpaces } from "../core/spaces";
 import { createPortal } from "react-dom";
 
 import {
@@ -12,14 +14,14 @@ import {
   type KeyboardEvent,
 } from "react";
 import {
-  ArrowDown,
-  ArrowUp,
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
   Columns2,
+  Clapperboard,
+  NotebookPen,
   Puzzle,
   ShieldCheck,
   Palette,
@@ -34,7 +36,6 @@ import {
   PinOff,
   X,
   Plus,
-  Trash2,
   Minus,
   RefreshCw,
   SlidersHorizontal,
@@ -42,12 +43,13 @@ import {
   LoaderCircle,
   PictureInPicture2,
   Sparkles,
+  Folder,
+  FolderOpen,
 } from "lucide-react";
 import {
   appOrigins,
   getApps,
   saveApps,
-  moveApp,
   type AppEdit,
   makeApp,
   socialApps,
@@ -76,6 +78,9 @@ import {
 } from "../core/player-api";
 import { createPlayer } from "../core/player-view";
 import { createFocusBar } from "../core/focus-bar";
+import { createSceneBar } from "../core/scene-bar";
+import { SpaceNotes } from "./space-tools";
+import type { SceneView } from "../core/scene-presets";
 import type { FocusState, FocusMode } from "../core/focus";
 import { change, clampPanelWidth } from "../core/settings";
 import { listenForMuse } from "../core/side-panel";
@@ -87,6 +92,9 @@ import { Muse } from "./muse";
 import { Panel } from "./panel";
 import { Layers as SpacesIcon, Gauge as ControlIcon } from "lucide-react";
 import { OrlaControl } from "./orla-control";
+import { railIcons } from "../core/rail-plan";
+import { connectRailDrag, railClass } from "../core/rail-drag";
+import { RailEditor } from "./rail-editor";
 
 const inside = location.pathname === "/surface.html";
 const native = location.pathname === "/panel.html";
@@ -141,9 +149,11 @@ function useApps() {
     };
     reload();
     chrome.storage.local.onChanged.addListener(changed);
+    if (isPrivate) sessionStore().onChanged.addListener(changed);
     return () => {
       ready = false;
       chrome.storage.local.onChanged.removeListener(changed);
+      if (isPrivate) sessionStore().onChanged.removeListener(changed);
     };
   }, []);
   return items;
@@ -550,16 +560,19 @@ function Body({
         void act(
           s.focusActive
             ? { type: "focus", mode: "together" }
-            : { type: "hide" },
+            : s.sceneActive
+              ? { type: "scenes" }
+              : { type: "hide" },
         );
       }
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [suspended, kind, act, s.focusActive]);
+  }, [suspended, kind, act, s.focusActive, s.sceneActive]);
   if (!kind) return null;
   const close = () => void act({ type: "hide" });
   const heading: Record<Drawer, string> = {
+    notebook: "Caderno",
     control: "Orla Control",
     shield: "Bloqueador de anúncios",
     apps: "Aplicativos",
@@ -571,15 +584,17 @@ function Body({
     muse: "Muse",
   };
   const Icon =
-    kind === "shield"
-      ? ShieldCheck
-      : kind === "apps"
-        ? Plus
-        : kind === "options"
-          ? Settings
-          : kind === "history"
-            ? History
-            : PanelsTopLeft;
+    kind === "notebook"
+      ? NotebookPen
+      : kind === "shield"
+        ? ShieldCheck
+        : kind === "apps"
+          ? Plus
+          : kind === "options"
+            ? Settings
+            : kind === "history"
+              ? History
+              : PanelsTopLeft;
   if (kind === "app" && app)
     return <AppView key={app} s={s} act={act} suspended={suspended} />;
   if (kind === "muse")
@@ -607,7 +622,30 @@ function Body({
         </Small>
       </div>
       <div key={kind} className="body drawer-body">
-        {kind === "control" ? (
+        {kind === "notebook" ? (
+          <section
+            className="scene-book"
+            key={s.spaceId}
+            aria-label="Caderno da cena Trabalho"
+          >
+            <div className="book-cover" aria-hidden="true" />
+            <div className="book-sheet">
+              <div className="book-space">
+                <NotebookPen size={15} /> Caderno · {s.spaceName}
+              </div>
+              <SpaceNotes
+                space={{ id: s.spaceId ?? "personal" }}
+                index={4}
+                tasks
+              />
+              <SpaceNotes
+                space={{ id: s.spaceId ?? "personal" }}
+                index={4}
+                tasks={false}
+              />
+            </div>
+          </section>
+        ) : kind === "control" ? (
           <OrlaControl p={props.p} />
         ) : kind === "shield" ? (
           <ShieldPanel {...props} />
@@ -752,6 +790,17 @@ function Bar({
   toast,
 }: Handle & { shift: number; toast: Props["toast"] }) {
   const right = s.side === "right";
+  const list = useRef<HTMLDivElement>(null);
+  const send = useRef(act);
+  send.current = act;
+  useEffect(() => {
+    if (!s.hidden && list.current && s.spaceId)
+      return connectRailDrag(
+        list.current,
+        s.spaceId,
+        (a) => void send.current(a),
+      );
+  }, [s.hidden, s.spaceId]);
   if (s.hidden)
     return (
       <button
@@ -785,10 +834,8 @@ function Bar({
   );
   return (
     <nav
-      className={
-        "app-rail integrated edge-" + s.side + (s.slimRail ? " slim" : "")
-      }
-      style={{ [s.side]: shift, flexBasis: iconWidth(s.slimRail) }}
+      className={"app-rail integrated edge-" + s.side + railClass(s)}
+      style={{ [s.side]: shift, flexBasis: iconWidth(s.slimRail, s.railPx) }}
       aria-label="Barra do Orla"
       onKeyDown={navigateDock}
     >
@@ -800,6 +847,7 @@ function Bar({
         "dock-logo",
       )}
       {btn("Espaços de trabalho", <SpacesIcon />, { type: "spaces" })}
+      {btn("Cenas", <Clapperboard />, { type: "scenes" }, !!s.sceneActive)}
       {btn(
         "Meu espaço",
         <PanelsTopLeft />,
@@ -807,7 +855,7 @@ function Bar({
         s.drawer === "panel" || s.drawer === "divide",
       )}
       <div className="dock-line" />
-      <div className="dock-scroll">
+      <div className="dock-scroll" ref={list}>
         {btn(
           s.player ? "Fechar o Orla Player e pausar" : "Orla Player",
           <PictureInPicture2 />,
@@ -819,25 +867,57 @@ function Bar({
           },
           !!s.player,
         )}
-        {s.apps.map((app) => {
+        {railIcons(s).map((app) => {
           const { action, pressed } = appButton(s, app.id);
+          const open = s.expanded === app.id;
           return (
             <button
               key={app.id}
               type="button"
-              title={app.name + " · " + app.host}
-              aria-label={app.name}
-              className={
-                "social-button" + (s.resting.includes(app.id) ? " resting" : "")
+              draggable
+              data-orla-item={app.id}
+              title={
+                app.name +
+                " · " +
+                (app.folder ? app.folder.items.length + " apps" : app.host)
               }
-              aria-pressed={pressed}
-              onClick={() => void act(action)}
+              aria-label={app.folder ? "Pasta " + app.name : app.name}
+              aria-expanded={app.folder ? open : undefined}
+              className={
+                (app.folder
+                  ? "dock-action folder"
+                  : app.child
+                    ? "social-button child"
+                    : "social-button") +
+                (s.resting.includes(app.id) ? " resting" : "")
+              }
+              aria-pressed={
+                app.folder
+                  ? open ||
+                    !!(
+                      s.drawer === "app" &&
+                      s.current &&
+                      app.folder.items.includes(s.current.id)
+                    )
+                  : pressed
+              }
+              onClick={() =>
+                void act(app.folder ? { type: "folder", id: app.id } : action)
+              }
               onContextMenu={(e) => {
                 e.preventDefault();
                 void act({ type: "apps" });
               }}
             >
-              <AppIcon {...app} />
+              {app.folder ? (
+                open ? (
+                  <FolderOpen />
+                ) : (
+                  <Folder />
+                )
+              ) : (
+                <AppIcon {...app} />
+              )}
             </button>
           );
         })}
@@ -897,6 +977,25 @@ function Bar({
   );
 }
 
+function SceneBar({ state, act }: { state: SceneView; act: Act }) {
+  const slot = useRef<HTMLDivElement>(null);
+  const invoke = useRef(act);
+  const render = useRef<ReturnType<typeof createSceneBar> | null>(null);
+  useLayoutEffect(() => {
+    const host = document.createElement("div");
+    slot.current?.append(host);
+    render.current = createSceneBar(host, (a) => invoke.current(a));
+    return () => {
+      host.remove();
+      render.current = null;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    invoke.current = act;
+    render.current?.(state);
+  }, [act, state]);
+  return <div className="dock-scenes" ref={slot} />;
+}
 function FocusBar({
   state,
   act,
@@ -925,12 +1024,14 @@ function FocusBar({
 
 function MovieCard({
   info,
+  stage,
   mode,
   rect,
   toast,
   suspended,
 }: {
   info: PlayerInfo;
+  stage?: "work" | "chat" | "cinema";
   mode?: FocusMode;
   rect?: ReturnType<typeof floatingMovie>;
   toast: Props["toast"];
@@ -948,7 +1049,11 @@ function MovieCard({
     host.addEventListener(
       "orla-restore-focus",
       () =>
-        void controlPane({ type: "focus", mode: "together" }).catch(() => {}),
+        void controlPane(
+          host.dataset.scene
+            ? { type: "scenes" }
+            : { type: "focus", mode: "together" },
+        ).catch(() => {}),
     );
     slot.current.append(host);
     const ui = createPlayer(host, (text) => feedback.current(text));
@@ -965,11 +1070,18 @@ function MovieCard({
       !rect,
     );
     slot.current?.firstElementChild?.setAttribute("data-focus", mode ?? "");
+    if (stage)
+      slot.current?.firstElementChild?.setAttribute("data-scene", stage);
+    else slot.current?.firstElementChild?.removeAttribute("data-scene");
     controller.current?.update(info, suspended);
-  }, [info, rect, suspended, mode]);
+  }, [info, rect, suspended, mode, stage]);
   return (
     <div
-      className={"home-player" + (rect ? " floating" : "")}
+      className={
+        "home-player" +
+        (rect ? " floating" : "") +
+        (stage ? " scene-movie" : "")
+      }
       style={rect}
       ref={slot}
     />
@@ -987,7 +1099,7 @@ function useNativeRail(state: RailState | undefined, enabled: boolean) {
       !state.hidden &&
       // The optional Linux native slot is fixed at 46 px. A slim rail
       // belongs in the page, like a right-aligned or outside panel.
-      !state.slimRail &&
+      iconWidth(state.slimRail, state.railPx) === 46 &&
       state.side === "left" &&
       state.openSide === "right";
   useEffect(() => {
@@ -1021,13 +1133,28 @@ function useNativeRail(state: RailState | undefined, enabled: boolean) {
 export function Dock({
   sidebar,
   rail,
+  onStage,
   suspended = false,
   ...props
-}: Props & { sidebar: boolean; rail: boolean; suspended?: boolean }) {
+}: Props & {
+  sidebar: boolean;
+  rail: boolean;
+  suspended?: boolean;
+  onStage?: (show: boolean) => void;
+}) {
   const { p, toast } = props;
   const { state, act, offline, load } = useDrawer(toast);
+  useLayoutEffect(() => {
+    onStage?.(!!state?.stage);
+    return () => onStage?.(false);
+  }, [state?.stage, onStage]);
   useEffect(() => {
-    if (!state?.focus || !state.focusActive || suspended || sidebar || rail)
+    if (
+      (!state?.scenes && (!state?.focus || !state.focusActive)) ||
+      suspended ||
+      sidebar ||
+      rail
+    )
       return;
     const restore = (e: globalThis.KeyboardEvent) => {
       if (
@@ -1041,17 +1168,32 @@ export function Dock({
         e.shiftKey ||
         document.fullscreenElement ||
         (e.target instanceof Element &&
-          e.target.closest(".home-player, .dock-focus [data-sound-open]")) ||
+          e.target.closest(
+            ".home-player, .dock-focus [data-sound-open],.dock-scenes,input,textarea,select,[contenteditable]",
+          )) ||
         document.querySelector("dialog:modal, :popover-open")
       )
         return;
       e.preventDefault();
       e.stopPropagation();
-      if (!e.repeat) void act({ type: "focus", mode: "together" });
+      if (!e.repeat)
+        void act(
+          state.focusActive
+            ? { type: "focus", mode: "together" }
+            : { type: "scenes" },
+        );
     };
     window.addEventListener("keydown", restore, true);
     return () => window.removeEventListener("keydown", restore, true);
-  }, [state?.focus, state?.focusActive, suspended, sidebar, rail, act]);
+  }, [
+    state?.focus,
+    state?.focusActive,
+    state?.scenes,
+    suspended,
+    sidebar,
+    rail,
+    act,
+  ]);
   useNativeRail(state, p.dock);
   const [[vw, vh], resize] = useState([innerWidth, innerHeight]);
   useLayoutEffect(() => {
@@ -1097,9 +1239,10 @@ export function Dock({
     s.player && s.showPanel && !s.hidden && !sidebar && !rail
       ? s.player
       : undefined;
-  const grouped = showDrawer || !!(movie && !floating);
+  const grouped = showDrawer || !!(movie && !floating && !s.stage);
   return (
     <>
+      {s.scenes && <SceneBar state={s.scenes} act={act} />}
       {tools &&
         createPortal(
           <>
@@ -1168,7 +1311,7 @@ export function Dock({
           {s.focus && !sidebar && !rail && (
             <FocusBar state={s.focus} act={act} />
           )}
-          {movie && !floating && (
+          {movie && !floating && !s.stage && (
             <MovieCard
               info={movie}
               mode={s.focus?.mode}
@@ -1181,6 +1324,20 @@ export function Dock({
           )}
           {showDrawer && !sidebar && <Resize s={s} act={act} />}
         </section>
+      )}
+      {s.stage && movie && (
+        <MovieCard
+          info={movie}
+          stage={
+            s.drawer === "notebook"
+              ? "work"
+              : s.drawer === "app"
+                ? "chat"
+                : "cinema"
+          }
+          suspended={suspended}
+          toast={toast}
+        />
       )}
       {movie && floating && (
         <MovieCard
@@ -1199,6 +1356,14 @@ export function AppsManager({
   compact = false,
 }: Props & { compact?: boolean }) {
   const items = useApps();
+  const { state: railState } = useDrawer(toast);
+  async function include(id: string) {
+    if (!railState?.spaceId) return;
+    await editSpaces((data) => {
+      const space = data.list.find((x) => x.id === railState.spaceId);
+      if (space?.apps && !space.apps.includes(id)) space.apps.push(id);
+    });
+  }
   const [sites, setSites] = useState<ReturnType<typeof appOrigins>>([]);
   useEffect(() => {
     let active = true;
@@ -1247,6 +1412,21 @@ export function AppsManager({
           <BarSettings p={p} toast={toast} />
         </>
       )}
+      {railState?.railPlan && (
+        <RailEditor
+          key={railState.spaceId}
+          s={railState}
+          toast={toast}
+          extra={items.filter(
+            (x) => !railState.apps.some((a) => a.id === x.id),
+          )}
+          include={include}
+          remove={async (id) => {
+            if (await update((list) => list.filter((x) => x.id !== id)))
+              toast("Ícone retirado. A sessão do app foi mantida.");
+          }}
+        />
+      )}
       <h3>Adicionar aplicativo</h3>
       <form
         className="stack app-form"
@@ -1260,6 +1440,7 @@ export function AppsManager({
               String(data.get("url")),
             );
             if (await update((list) => [...list, app])) {
+              await include(app.id);
               if (!p.dock) await change({ dock: true });
               form.reset();
               toast("Aplicativo adicionado.");
@@ -1326,58 +1507,6 @@ export function AppsManager({
           Adicionar à barra
         </button>
       </form>
-      <h3>Na barra</h3>
-      {chrome.runtime
-        .getManifest()
-        .permissions?.includes("nativeMessaging") && (
-        <p>
-          Retirar um ícone mantém a conta conectada. Para sair, use o menu do
-          app ou encerre as sessões abaixo.
-        </p>
-      )}
-      {items.map((item, i) => (
-        <div className="app-entry" key={item.id}>
-          <span className="dock-sample">
-            <AppIcon {...item} />
-          </span>
-          <span>
-            {item.name}
-            <small>{new URL(item.url).hostname}</small>
-          </span>
-          <button
-            disabled={!i}
-            className="icon"
-            title={"Subir " + item.name}
-            onClick={() => void update(moveApp(item.id, -1))}
-          >
-            <ArrowUp />
-          </button>
-          <button
-            disabled={i === items.length - 1}
-            className="icon"
-            title={"Descer " + item.name}
-            onClick={() => void update(moveApp(item.id, 1))}
-          >
-            <ArrowDown />
-          </button>
-          <button
-            className="icon"
-            title={"Retirar " + item.name}
-            onClick={async () => {
-              if (await update((list) => list.filter((x) => x.id !== item.id)))
-                toast(
-                  chrome.runtime
-                    .getManifest()
-                    .permissions?.includes("nativeMessaging")
-                    ? "Ícone retirado. A sessão do app foi mantida."
-                    : "Ícone retirado.",
-                );
-            }}
-          >
-            <Trash2 />
-          </button>
-        </div>
-      ))}
       {hidden.length > 0 && (
         <>
           <h3>Disponíveis</h3>
@@ -1385,7 +1514,10 @@ export function AppsManager({
             <button
               key={item.id}
               className="row"
-              onClick={() => void update((list) => [...list, item])}
+              onClick={async () => {
+                if (await update((list) => [...list, item]))
+                  await include(item.id);
+              }}
             >
               <span className="dock-sample">
                 <AppIcon {...item} />

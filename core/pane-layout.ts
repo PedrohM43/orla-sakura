@@ -3,7 +3,12 @@ import { focusWidth, type FocusMode } from "./focus";
 export type Edge = "left" | "right";
 export const railWidth = 46;
 export const slimRailWidth = 34;
-export const iconWidth = (slim?: boolean) => (slim ? slimRailWidth : railWidth);
+export const clampRail = (n: unknown) =>
+  typeof n === "number" && Number.isFinite(n)
+    ? Math.max(32, Math.min(72, Math.round(n)))
+    : railWidth;
+export const iconWidth = (slim?: boolean, width?: number) =>
+  slim ? slimRailWidth : clampRail(width);
 export const headerHeight = 56;
 export type Box = {
   vw: number;
@@ -43,18 +48,20 @@ export function arrange(
     pinned: boolean;
     showRail: boolean;
     slimRail?: boolean;
+    railPx?: number;
     focus?: { mode: FocusMode };
     menuWidth?: number;
     showPanel: boolean;
     hidden: boolean;
     drawer: string | null;
+    stage?: boolean;
     player?: Pick<PlayerInfo, "floating">;
   },
-  rail = iconWidth(s.slimRail),
+  rail = iconWidth(s.slimRail, s.railPx),
 ) {
   const icons = s.showRail && !s.hidden ? (s.menuWidth ?? rail) : 0;
   const open = s.showPanel && !s.hidden && !!s.drawer;
-  const movie = s.showPanel && !s.hidden && !!s.player;
+  const movie = s.showPanel && !s.hidden && !!s.player && !s.stage;
   // The player alone reserves its own space, even if the user normally
   // overlays apps. Opening an app reuses that column instead of adding one.
   const alone = movie && !s.player?.floating && !open;
@@ -68,7 +75,7 @@ export function arrange(
   const layout = placement(
     view,
     focusWidth(mode, Math.max(0, view - icons), preferred, open),
-    alone || s.pinned || focused,
+    alone || s.pinned || focused || !!s.stage,
     icons,
   );
   // A native webview occupies real window pixels. If there's no usable

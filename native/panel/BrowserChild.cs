@@ -243,8 +243,11 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
             left=spec.Right ? client.Width-spec.Width : 0;
         }
         if(menu && !spec.Pair && !resizing && top>=22) previousTop=top;
-        int h2=resizing && spec.H==spec.Height ? Math.Max(0,client.Height-top) : spec.H;
-        int y=resizing && spec.H<spec.Height ? Math.Max(0,(client.Height-top-h2)/2) : spec.Y;
+        // A full-height rail can start below the Scenes toolbar. Retain
+        // that inset while Chromium is still reporting the previous size.
+        bool extendsToBottom = spec.H + spec.Y == spec.Height;
+        int h2=resizing && extendsToBottom ? Math.Max(0,client.Height-top-spec.Y) : spec.H;
+        int y=resizing && !extendsToBottom && spec.H<spec.Height ? Math.Max(0,(client.Height-top-h2)/2) : spec.Y;
         var desired=new Rectangle(left+spec.X,top+y,spec.W,h2);
         var safe=Rectangle.Intersect(desired,new Rectangle(0,Math.Max(0,top),client.Width,client.Height-Math.Max(0,top)));
         // Never draw a menu in the browser's navigation strip if the

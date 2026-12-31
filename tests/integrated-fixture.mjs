@@ -18,8 +18,8 @@ function simulatedPanel() {
   chrome.runtime.connectNative = (target) => {
     const name = chrome.runtime.getManifest().version_name;
     const expected =
-      name === "Orla · Prévia de Foco"
-        ? "org.orla.painel.foco070"
+      name === "Orla · Prévia de Cenas"
+        ? "org.orla.painel.cenas080"
         : name === "Orla · Prévia de interface"
           ? "org.orla.painel.previa"
           : "org.orla.painel";

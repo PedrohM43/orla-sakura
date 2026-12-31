@@ -148,12 +148,26 @@ async function start(owner: number, passive = false) {
       return;
     }
     if (
-      msg.type === "menuAction" &&
+      (msg.type === "menuAction" || msg.type === "menuDrop") &&
       link.shown &&
       link.plan &&
       link.menuRevision === msg.revision &&
       Number.isInteger(msg.index)
     ) {
+      if (msg.type === "menuDrop") {
+        const { space, dragIds } = link.plan;
+        const id = dragIds?.[msg.index];
+        const onto = Number.isInteger(msg.onto)
+          ? dragIds?.[msg.onto]
+          : undefined;
+        if (space && id && onto && id !== onto)
+          invoke(owner, {
+            type: "organize",
+            edit: { op: "drop", id, onto },
+            space,
+          });
+        return;
+      }
       const action = link.plan.actions[msg.index];
       if (action) invoke(owner, msg.edit === true ? { type: "apps" } : action);
       return;
