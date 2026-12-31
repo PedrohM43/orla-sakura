@@ -4,6 +4,8 @@ mod integrity;
 #[cfg(windows)]
 mod network;
 #[cfg(windows)]
+mod private_start;
+#[cfg(windows)]
 mod profile_extension;
 #[cfg(any(windows, target_os = "linux", test))]
 mod startup;
@@ -195,6 +197,10 @@ fn run() -> io::Result<()> {
     // Use the verified tree for the independent uBO extension, including
     // secondary profiles where the Orla UI is copied for DNR indexing.
     let origin = root.join("extension").join("ublock");
+    #[cfg(any(windows, target_os = "linux"))]
+    let use_landing = startup::use_landing(&default);
+    #[cfg(windows)]
+    let _prepare = private_start::prepare(root, &user, &ext, &origin);
     if origin.join("manifest.json").is_file() {
         extensions.push(',');
         extensions.push_str(&origin.display().to_string());
@@ -216,7 +222,7 @@ fn run() -> io::Result<()> {
     #[cfg(any(windows, target_os = "linux"))]
     {
         let landing = ext.join("inicio-orla.html");
-        if landing.is_file() && startup::use_landing(&default) {
+        if landing.is_file() && use_landing {
             cmd.arg(landing);
         }
     }

@@ -41,6 +41,9 @@ def main():
         host = json.loads((work / "extensions/identity.json").read_bytes())
         assert manifest["externally_connectable"] == {"ids": [host["id"]]}
         assert manifest["incognito"] == "split" and manifest["manifest_version"] == 2
+        for name in ("prepare-private.js", "prepare-private.html"):
+            assert (product / name).read_bytes() == (root / "extensions" / name).read_bytes()
+            assert name not in manifest["web_accessible_resources"]
         if os.environ.get("ORLA_UBLOCK"):
             sample = Path(os.environ["ORLA_UBLOCK"]).resolve(strict=True)
             assert tree(sample) == tree(product)

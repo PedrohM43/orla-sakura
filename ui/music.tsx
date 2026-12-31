@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   CirclePlay,
   Cloud,
+  Compass,
   Disc3,
   EyeOff,
   Headphones,
@@ -49,6 +50,7 @@ import type { Action } from "../core/pane-api";
 type Props = {
   mode: "player" | "footer" | "quick";
   state?: MusicState;
+  canReturn?: boolean;
   act: (a: Action) => Promise<void>;
 };
 function SymbolOf({ service }: { service: Service }) {
@@ -137,6 +139,8 @@ function useMedia(state: MusicState | undefined) {
     void read();
     return () => {
       live = false;
+      seq.current++;
+      reload.current = () => {};
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", read);
     };
@@ -157,7 +161,7 @@ function useMedia(state: MusicState | undefined) {
   };
   return { data, loaded, command };
 }
-export function Music({ mode, state, act }: Props) {
+export function Music({ mode, state, act, canReturn = false }: Props) {
   const player = mode === "player",
     quick = mode === "quick",
     footer = mode === "footer";
@@ -263,16 +267,40 @@ export function Music({ mode, state, act }: Props) {
       </button>
     );
   };
+  const browse = (back = false) => {
+    if (!service) return;
+    expand(false);
+    void act({ type: "musicBrowse", provider: service.id, back });
+  };
   const modes = (
     <div className="song-modes">
+      {player && service && !chooser && (
+        <button
+          className="song-browse"
+          title={canReturn ? "Voltar à página" : "Navegar no " + service.name}
+          aria-label={canReturn ? "Voltar à página" : "Navegar"}
+          onClick={() => browse(canReturn)}
+        >
+          {canReturn ? <ChevronLeft /> : <Compass />}
+          <span>{canReturn ? "Voltar à página" : "Navegar"}</span>
+        </button>
+      )}
       {!player && (
-        <button title="No Player" onClick={() => setMode("player")}>
+        <button
+          title="No Player"
+          aria-label="No Player"
+          onClick={() => setMode("player")}
+        >
           <PanelLeft />
           <span>No Player</span>
         </button>
       )}
       {!footer && service && (
-        <button title="Rodapé" onClick={() => setMode("footer")}>
+        <button
+          title="Rodapé"
+          aria-label="Rodapé"
+          onClick={() => setMode("footer")}
+        >
           <PanelBottom />
           <span>Rodapé</span>
         </button>
@@ -280,6 +308,7 @@ export function Music({ mode, state, act }: Props) {
       {!quick && (
         <button
           title={service ? "Ocultar" : "Fechar"}
+          aria-label={service ? "Ocultar" : "Fechar"}
           onClick={() => setMode("hidden")}
         >
           {service ? (
@@ -296,8 +325,16 @@ export function Music({ mode, state, act }: Props) {
   );
   const top = (
     <div className="song-head">
-      {chooser && service ? (
-        <button aria-label="Voltar ao Player" onClick={() => select(false)}>
+      {service ? (
+        <button
+          aria-label={chooser ? "Voltar ao Player" : "Voltar aos serviços"}
+          title={chooser ? "Voltar ao Player" : "Voltar aos serviços"}
+          className="song-back"
+          onClick={() => {
+            expand(false);
+            select(!chooser);
+          }}
+        >
           <ChevronLeft />
         </button>
       ) : (
@@ -320,8 +357,8 @@ export function Music({ mode, state, act }: Props) {
           </div>
           <h2>Onde você quer ouvir?</h2>
           <p>
-            Escolha o serviço, dê play e volte pelo botão <b>No Player</b>. A
-            música acompanha suas abas.
+            Escolha o serviço, dê play e use <b>Voltar ao Player</b>. A música
+            acompanha suas abas.
           </p>
           <div className="song-services">
             {services.map((p) => {
@@ -468,7 +505,7 @@ export function Music({ mode, state, act }: Props) {
       {!footer && <span>{supports("volume") ? volume + "%" : "—"}</span>}
     </div>
   );
-  const library = () => open(service, state?.tab ? "open" : "panel");
+  const library = () => (state?.tab ? open(service, "open") : browse());
   return (
     <section
       aria-label="Orla Music"

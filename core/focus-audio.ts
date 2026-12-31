@@ -3,10 +3,10 @@ import { sessionStore } from "./session";
 import { paneKey } from "./pane-api";
 import { panelKey } from "./side-panel";
 import { playerKey } from "./player-api";
-import { type MediaSeat, sourceInWindow } from "./media-tab";
+import { sourceInWindow } from "./media-tab";
 import type { SceneWindow } from "./scene-presets";
 
-type Player = { id: string; tab: number; floating: boolean; seat?: MediaSeat };
+type Player = { id: string; tab: number; floating: boolean };
 const session = sessionStore();
 const key = (owner: number) => "focus-muted:" + owner;
 
@@ -73,12 +73,9 @@ export function syncFocusAudio(owner: number, closed = false) {
     );
     const media =
       player && (enabled || sceneMute)
-        ? await sourceInWindow(tabs, player.tab, player.seat)
+        ? sourceInWindow(tabs, player.tab)
         : undefined;
-    const source =
-      media && (!media.active || player?.seat) && valid(media)
-        ? media
-        : undefined;
+    const source = media && !media.active && valid(media) ? media : undefined;
     const next: number[] = [];
     const sceneSource = sceneMute
       ? (source ??
@@ -106,17 +103,13 @@ export function syncFocusAudio(owner: number, closed = false) {
         if (held.has(tabId)) continue;
         const live = await chrome.tabs.get(tabId);
         if (
-          live.windowId !==
-            (tabId === source?.id && player?.seat
-              ? player.seat.window
-              : owner) ||
+          live.windowId !== owner ||
           !valid(live) ||
           !live.mutedInfo ||
           live.mutedInfo.muted ||
           (tabId === sceneSource?.id
             ? !player && !live.active
-            : !(tabId === source?.id && player?.seat) &&
-              live.active !== (tabId === page?.id))
+            : live.active !== (tabId === page?.id))
         )
           continue;
         held.add(tabId);

@@ -1,0 +1,48 @@
+<!-- The site owns the audio object, outside the DOM. Use the same structure
+     with a local silent WAV in Chromium and WebView2, with no streaming. -->
+<div data-testid="miniplayer_container" class="page-player miniplayer_container">
+  <button data-testid="play_button_play">Play</button>
+  <h2 data-testid="item_title">Faixa local</h2>
+  <div data-testid="item_subtitle">Orla</div>
+  <button data-testid="previous_track_button">Back</button>
+  <button data-testid="next_track_button">Next</button>
+  <button data-testid="shuffle_play_button_off">Shuffle</button>
+  <button data-testid="repeat_button_off">Repeat</button>
+  <p data-testid="elapsed_time">0:00</p>
+  <input type="range" data-testid="progress_bar" min="0" max="0" step="1" />
+  <p data-testid="remaining_time">0:00</p>
+  <section data-testid="volume_menu">
+    <input type="range" data-testid="volume_menu_bar" min="0" max="100" step="1" />
+  </section>
+</div>
+<script>
+  const audio = document.querySelector("audio");
+  audio.remove();
+  const test = (id) => document.querySelector('[data-testid="' + id + '"]');
+  const play = test("play_button_play");
+  const bar = test("progress_bar");
+  const volume = test("volume_menu_bar");
+  const clock = (t) => Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+  const sync = () => {
+    const duration = Math.floor(audio.duration || 0);
+    const position = Math.floor(audio.currentTime);
+    play.dataset.testid = audio.paused ? "play_button_play" : "play_button_pause";
+    test("elapsed_time").textContent = clock(position);
+    test("remaining_time").textContent = "−" + clock(duration - position);
+    bar.max = duration;
+    bar.value = position;
+    volume.value = Math.round(audio.volume * 100);
+  };
+  play.onclick = () => audio.paused ? audio.play() : audio.pause();
+  volume.oninput = () => (audio.volume = volume.valueAsNumber / 100);
+  bar.oninput = () => (audio.currentTime = bar.valueAsNumber);
+  for (const event of ["loadedmetadata", "play", "pause", "timeupdate","volumechange"]) {
+    audio.addEventListener(event, sync);
+  }
+  for (const cmd of ["previous_track_button", "next_track_button"]) {
+    test(cmd).onclick = () => (document.body.dataset.transport = cmd);
+  }
+  // Test harness access only. The bridge runs in an isolated world for tabs.
+  window.localTrack = audio;
+  sync();
+</script>

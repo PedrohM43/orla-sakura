@@ -109,13 +109,16 @@ try {
       const music = p.locator("details[open]").filter({
         has: p.locator("summary", { hasText: "Orla Music" }),
       });
-      for (const name of ["No Player", "Rodapé", "Ocultar"])
+      for (const name of [
+        "Voltar ao Player",
+        "Navegar",
+        "No Player",
+        "Rodapé",
+        "Ocultar",
+      ])
         assert(await music.getByText(name, { exact: true }).isVisible());
       assert(
-        await p
-          .getByText("Permitir em modo anônimo", { exact: true })
-          .first()
-          .isVisible(),
+        await p.getByText("Ctrl+Shift+N", { exact: true }).first().isVisible(),
       );
       const spaces = p.locator("details[open]").filter({
         has: p.locator("summary", { hasText: "Espaços inteligentes" }),

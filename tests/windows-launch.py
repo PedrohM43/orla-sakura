@@ -164,6 +164,9 @@ def check(home,profile,desk,name,output=Path("artifacts")):
     started=p.create_time()
     assert '--no-sandbox' not in p.cmdline()
     assert '--site-per-process' in p.cmdline()
+    if not audit:
+        assert not any(a.startswith(('--remote-debugging', '--headless', '--enable-automation'))
+                       for a in p.cmdline()), 'A janela interativa herdou opções de configuração'
     handles={}
     @callback
     def collect(hwnd,_):
@@ -190,6 +193,34 @@ def check(home,profile,desk,name,output=Path("artifacts")):
         print(profile,list(handles.values()),flush=True)
         window=next((h for h,t in handles.items() if title_prefix in t), None)
         assert window is not None, f"Missing {title_prefix} for {profile}"
+        if '--private-start' in sys.argv and not audit:
+            assert (folder/'Orla-private-components-v1').is_file(), 'Preparo incompleto'
+            def component_flags():
+                stores = json.loads((folder/'Default'/'Secure Preferences').read_bytes())
+                settings = stores.get('extensions',{}).get('settings',{})
+                return [{k:v for k,v in settings.get(json.loads((component/'identity.json').read_bytes())['id'],{}).items()
+                         if k in ('incognito','location','disable_reasons')}
+                        for component in (Path('extensions'),Path('extensions/ublock'))]
+            print('antes da guia anônima',component_flags(),flush=True)
+            # Ask the existing, isolated process for a native private window.
+            # No extension settings, supplied URL, CDP, global keys or real desktop.
+            # IDC_NEW_INCOGNITO_WINDOW in the pinned chrome_command_ids.h,
+            # the same browser command used by Ctrl+Shift+N.
+            assert ui.PostMessageW(window, 0x111, 34001, 0)
+            private = None
+            deadline = time.monotonic()+20
+            while time.monotonic()<deadline:
+                handles.clear()
+                ui.EnumDesktopWindows(desk,collect,0)
+                private=next((h for h,t in handles.items() if 'Guia anônima · Orla' in t),None)
+                if private and window in handles:break
+                time.sleep(.15)
+            assert private and window in handles, (list(handles.values()),component_flags())
+            for attempt in range(14):
+                if snapshot(private,output/('private-window-'+profile+'.png')):break
+                time.sleep(.35)
+            else:raise RuntimeError('A guia anônima do Orla não foi pintada')
+            print('OK guia nativa sem ativação manual',profile,flush=True)
         if spaces:
             assert not (home / 'Orla' / profile / 'Default' / 'Preferences').exists()
         if "--verify-icon" in sys.argv:
@@ -210,7 +241,7 @@ def check(home,profile,desk,name,output=Path("artifacts")):
             else:raise RuntimeError('The new tab did not paint')
     finally:
         for h,title in handles.items():
-            if h==extension_error or 'Chromium' in title or 'Orla' in title:
+            if h==extension_error or 'Chromium' in title or 'Orla' in title or 'anônima' in title:
                 ui.PostMessageW(h,0x10,0,0)
         try:p.wait(timeout=15)
         except psutil.TimeoutExpired:
@@ -220,6 +251,13 @@ def check(home,profile,desk,name,output=Path("artifacts")):
         summary=summarize(netlog,"Windows",handles[window],root,duration,before)
         if inspect:service.attach(summary,network,duration,root,__file__)
     settings=json.loads(pref.read_text(encoding='utf-8'))
+    if '--private-start' in sys.argv and not audit:
+        secured=json.loads((folder/'Default'/'Secure Preferences').read_bytes())
+        for component in (Path('extensions'),Path('extensions/ublock')):
+            key=json.loads((component/'identity.json').read_bytes())['id']
+            entry=secured['extensions']['settings'][key]
+            assert entry.get('incognito') is True and not entry.get('disable_reasons')
+            assert entry['location']==8
     result=dict(profile=profile,title=handles[window],vertical=settings.get('vertical_tabs',{}).get('enabled',False),https=settings.get('https_only_mode_enabled'),preload=settings.get('net',{}).get('network_prediction_options'),colorScheme=settings.get('browser',{}).get('theme',{}).get('color_scheme2'))
     assert result['vertical']==(profile=='trabalho') and result['https'] and result['preload']==2,result
     if inspect:result["service"]=network[0]

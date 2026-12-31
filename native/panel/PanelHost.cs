@@ -174,6 +174,7 @@ internal sealed partial class PanelHost(Action<object> output, nint hint, bool t
         output(new {
             type="status", id, host=front.Host, loading=front.Loading,
             subview=page.Detail!=null, canBack=page.Detail!=null || c?.CoreWebView2.CanGoBack==true,
+            canForward=page.Detail==null && c?.CoreWebView2.CanGoForward==true,
             zoom=(int)Math.Round((c?.ZoomFactor ?? 1) * 100),
             error=front.Error
         });
@@ -326,6 +327,7 @@ internal sealed partial class PanelHost(Action<object> output, nint hint, bool t
                             else core.Navigate(item.Home);
                             break;
                         case "back": if(core.CanGoBack)core.GoBack(); break;
+                        case "forward": if(item.Detail==null && core.CanGoForward)core.GoForward(); break;
                         case "home": core.Navigate(item.Home); break;
                         case "smaller":
                         case "larger":

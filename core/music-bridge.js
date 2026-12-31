@@ -37,16 +37,23 @@ export function musicBridge(provider, command, value) {
       queue: '[data-testid="queue-panel"] [data-testid="tracklist-row"]',
     },
     deezer: {
-      root: '.player-bottom,[data-testid="player"]',
+      root: '[data-testid="miniplayer_container"],.page-player.miniplayer_container',
       title: '[data-testid="item_title"],.track-title a',
-      artist: 'a[href*="/artist/"]',
+      artist: '[data-testid="item_subtitle"],a[href*="/artist/"]',
+      cover: '[data-testid="item_cover"] img,img[data-testid="item_cover"]',
       toggle:
         '[data-testid="play_button_pause"],[data-testid="play_button_play"]',
       next: '[data-testid="next_track_button"]',
       previous: '[data-testid="previous_track_button"]',
-      shuffle: '[data-testid="shuffle_button"]',
-      repeat: '[data-testid="repeat_button"]',
+      shuffle:
+        'button[data-testid^="shuffle_play_button_"],[data-testid="shuffle_button"]',
+      repeat:
+        'button[data-testid^="repeat_button_"],[data-testid="repeat_button"]',
       like: '[data-testid="favorite_button"]',
+      time: '[data-testid="elapsed_time"]',
+      remaining: '[data-testid="remaining_time"]',
+      position: 'input[type="range"][data-testid="progress_bar"]',
+      volume: 'input[type="range"][data-testid="volume_menu_bar"]',
       queue: '.queuelist [data-testid="track"]',
     },
     youtube: {
@@ -99,7 +106,12 @@ export function musicBridge(provider, command, value) {
   }[provider];
   const text = (node) =>
     node?.textContent?.trim().replace(/\s+/g, " ").slice(0, 130) || "";
-  const root = document.querySelector(spec.root);
+  const deezer = provider === "deezer";
+  const root =
+    document.querySelector(spec.root) ||
+    (deezer
+      ? document.querySelector('.player-bottom,[data-testid="player"]')
+      : null);
   const field = (key) => (spec[key] ? root?.querySelector(spec[key]) : null);
   const seconds = (s) =>
     /^\d{1,3}(:\d{1,2}){1,2}$/.test(s)
@@ -113,11 +125,20 @@ export function musicBridge(provider, command, value) {
     media.find((el) => el.duration > 0) ||
     media[0];
   const meta = navigator.mediaSession?.metadata;
-  const paused =
-    audio?.paused ??
-    (navigator.mediaSession?.playbackState !== "playing" &&
-      !field("toggle")?.classList.contains("playing") &&
-      !/pause|pausar/i.test(field("toggle")?.getAttribute("aria-label") || ""));
+  // Deezer may play a detached Audio while an unrelated preview is in the
+  // DOM. The name of its transport describes the *next* action.
+  const playState = field("toggle")?.dataset.testid;
+  const servicePlaying =
+    deezer &&
+    (playState === "play_button_pause" || playState === "play_button_play");
+  const paused = servicePlaying
+    ? playState === "play_button_play"
+    : (audio?.paused ??
+      (navigator.mediaSession?.playbackState !== "playing" &&
+        !field("toggle")?.classList.contains("playing") &&
+        !/pause|pausar/i.test(
+          field("toggle")?.getAttribute("aria-label") || "",
+        )));
   const buttons = {};
   const active = [];
   for (const name of [
@@ -139,15 +160,71 @@ export function musicBridge(provider, command, value) {
     buttons[name] = b;
     if (
       b.getAttribute("aria-pressed") === "true" ||
+      (deezer &&
+        /^(shuffle_play|repeat)_button_(on|one|all|track|list)$/.test(
+          b.dataset.testid || "",
+        )) ||
       b.dataset.active === "true" ||
       b.classList.contains("m-active") ||
       b.classList.contains("active")
     )
       active.push(name);
   }
-  const length = Number.isFinite(audio?.duration)
-    ? audio.duration
-    : seconds(text(field("length")));
+  // Only read the selected service's own sliders. A playback position can be
+  // in seconds, milliseconds, or a fraction of the whole track.
+  function slider(key) {
+    const input = field(key);
+    if (!input || !input.isConnected) return;
+    const min = Number(input.min || 0),
+      max = Number(input.max || 100);
+    if (
+      !Number.isFinite(max - min) ||
+      max <= min ||
+      !Number.isFinite(input.valueAsNumber)
+    )
+      return;
+    const ratio = () => (input.valueAsNumber - min) / (max - min);
+    const enabled =
+      !input.matches(":disabled") &&
+      input.getAttribute("aria-disabled") !== "true";
+    function set(fraction) {
+      if (!enabled || !Number.isFinite(fraction)) return;
+      const target = min + Math.max(0, Math.min(1, fraction)) * (max - min);
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )?.set;
+      if (!setter) return;
+      setter.call(input, String(target));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    return { max, ratio, enabled, set };
+  }
+  const position = slider("position"),
+    volume = slider("volume");
+  const elapsed = seconds(text(field("time")));
+  const remaining = seconds(text(field("remaining")).replace(/^[-−–]\s*/, ""));
+  const total = remaining ? elapsed + remaining : 0;
+  const duration = Number.isFinite(audio?.duration) ? audio.duration : 0;
+  const upper = position?.max || 0;
+  const rangeSeconds =
+    upper >= 10000 && (!total || Math.abs(upper / 1000 - total) < 2)
+      ? upper / 1000
+      : upper;
+  const length = !deezer
+    ? duration || seconds(text(field("length")))
+    : rangeSeconds > 1 &&
+        (!total ||
+          Math.abs(rangeSeconds - total) <= 2 ||
+          Math.abs(rangeSeconds - remaining) <= 1)
+      ? rangeSeconds
+      : total || duration;
+  const nativeClock = deezer && (!!position || total > 0);
+  const transportAudio =
+    nativeClock && servicePlaying && audio?.paused !== paused
+      ? undefined
+      : audio;
   const rows = [];
   if (spec.queue) {
     for (const item of Array.from(document.querySelectorAll(spec.queue)).slice(
@@ -189,21 +266,23 @@ export function musicBridge(provider, command, value) {
     }
   }
   if (command === "pause") {
-    if (audio && !audio.paused) audio.pause();
+    if (servicePlaying && buttons.toggle) {
+      if (!paused) buttons.toggle.click();
+    } else if (transportAudio && !transportAudio.paused) transportAudio.pause();
     else if (!paused) buttons.toggle?.click();
-  } else if (command === "toggle" && !buttons.toggle && audio) {
-    if (audio.paused) void audio.play().catch(() => {});
-    else audio.pause();
-  } else if (command === "volume" && audio && Number.isFinite(value)) {
-    audio.volume = Math.min(1, Math.max(0, value));
-    audio.muted = value === 0;
-  } else if (
-    command === "seek" &&
-    audio &&
-    Number.isFinite(value) &&
-    Number.isFinite(audio.duration)
-  ) {
-    audio.currentTime = Math.min(audio.duration, Math.max(0, value));
+  } else if (command === "toggle" && !field("toggle") && transportAudio) {
+    if (transportAudio.paused) void transportAudio.play().catch(() => {});
+    else transportAudio.pause();
+  } else if (command === "volume" && Number.isFinite(value)) {
+    if (volume) volume.set(value);
+    else if (transportAudio) {
+      transportAudio.volume = Math.min(1, Math.max(0, value));
+      transportAudio.muted = value === 0;
+    }
+  } else if (command === "seek" && Number.isFinite(value)) {
+    if (position && length) position.set(value / length);
+    else if (transportAudio && duration)
+      transportAudio.currentTime = Math.min(duration, Math.max(0, value));
   } else if (command === "queue" && Number.isInteger(value)) {
     rows[value]?.trigger?.click();
   } else if (Object.hasOwn(buttons, command)) buttons[command].click();
@@ -217,23 +296,33 @@ export function musicBridge(provider, command, value) {
     buttons.toggle
   );
   const supported = Object.keys(buttons);
-  if (audio) {
-    if (!buttons.toggle) supported.push("toggle");
-    supported.push("volume");
-    if (Number.isFinite(audio.duration) && audio.duration > 0)
-      supported.push("seek");
-  }
+  if (transportAudio && !field("toggle")) supported.push("toggle");
+  if (volume ? volume.enabled : transportAudio) supported.push("volume");
+  if (position ? position.enabled && length : transportAudio && duration)
+    supported.push("seek");
   if (rows.length && rows.every((row) => row.trigger)) supported.push("queue");
+  const progressTime = position ? position.ratio() * length : elapsed;
+  const time = nativeClock
+    ? (command === "seek" && position?.enabled) ||
+      !elapsed ||
+      Math.abs(progressTime - elapsed) <= 1
+      ? progressTime
+      : elapsed
+    : (transportAudio?.currentTime ?? elapsed);
   return {
     available,
-    paused: audio?.paused ?? paused,
+    paused: servicePlaying ? paused : (transportAudio?.paused ?? paused),
     title: (meta?.title || text(field("title"))).slice(0, 140),
     artist: (meta?.artist || text(field("artist"))).slice(0, 130),
     album: (meta?.album || "").slice(0, 120),
     cover: cover.length <= 1400 ? cover : "",
-    time: audio?.currentTime || seconds(text(field("time"))),
+    time,
     length,
-    volume: audio?.muted ? 0 : (audio?.volume ?? 1),
+    volume: volume
+      ? volume.ratio()
+      : transportAudio?.muted
+        ? 0
+        : (transportAudio?.volume ?? 1),
     supported,
     active,
     queue: rows.map(({ artist, title, duration, cover }) => ({

@@ -4,6 +4,10 @@ Na **prévia 0.4.3.11**, o Escudo integra o [uBlock Origin completo 1.78.2](../e
 
 ## Guias anônimas
 
+No Windows, a partir desta revisão do Orla 0.9.1, o **Orla.exe** prepara automaticamente a interface e o uBlock Origin do pacote para as janelas anônimas. Ambos podem ler e alterar as páginas em que atuam. Abra com **Ctrl+Shift+N**. A preparação respeita recusas anteriores e mantém as escolhas para outras extensões.
+
+Caso queira rever uma permissão desativada ou use outro motor, siga estas etapas.
+
 1. Em uma janela comum, abra **Bloqueador de anúncios → Configurar guias anônimas**.
 2. Nas telas de **uBlock Origin · Orla** e **Orla**, ative **Permitir em modo anônimo** para cada componente que você deseja usar. Os dois precisam dessa permissão para a integração completa. Durante o uso, as extensões podem ler e modificar páginas compatíveis.
 3. Feche as janelas do Orla e reabra pelo atalho. Confira **Permitido em guias anônimas** no Escudo e use **Ctrl+Shift+N**.

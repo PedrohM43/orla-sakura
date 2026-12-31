@@ -38,6 +38,7 @@ const snap = async (p, name) => {
   if (!off) await p.screenshot({ path: "artifacts/music-" + name + ".png" });
 };
 const cover = fs.readFileSync("assets/chuva-noturna.png");
+const deezer = fs.readFileSync("tests/deezer-controls.html", "utf8");
 const artwork = ["luar", "solar", "sakura"].map((file) =>
   fs.readFileSync("assets/" + file + ".png"),
 );
@@ -61,7 +62,7 @@ const queue = [
   .join("");
 async function demo(source, asset) {
   await source.evaluate(async (art) => {
-    const media = document.querySelector("audio");
+    const media = window.localTrack || document.querySelector("audio");
     const pcm = new Uint8Array(44 + 8000 * 152);
     pcm.fill(128, 44);
     const dv = new DataView(pcm.buffer);
@@ -131,7 +132,9 @@ try {
         "<!doctype html><meta charset=utf-8><audio controls></audio>" +
         (url === services[0][1]
           ? controls + '<aside data-testid="queue-panel">' + queue + "</aside>"
-          : ""),
+          : url === services[1][1]
+            ? deezer
+            : ""),
     });
   });
   const open = async (url) => {
@@ -440,6 +443,87 @@ try {
       provider,
       { timeout: 5000 },
     );
+    if (provider === "Deezer") {
+      const original = await source.evaluate(() => performance.timeOrigin);
+      const timeline = async (p) => {
+        await until(
+          p,
+          () => {
+            const slider = document.querySelector(".song-time input");
+            return (
+              slider?.max === "152" &&
+              slider.valueAsNumber > 10 &&
+              !slider.disabled &&
+              !document.querySelector(".song-play")?.disabled &&
+              document
+                .querySelector(".song-play")
+                ?.getAttribute("aria-label") === "Pausar música"
+            );
+          },
+          null,
+          { timeout: 7500 },
+        );
+        const start = Number(
+          await p.getByLabel("Posição da música").inputValue(),
+        );
+        await until(
+          p,
+          (v) => document.querySelector(".song-time input")?.valueAsNumber > v,
+          start,
+          { timeout: 5500 },
+        );
+      };
+      await timeline(home);
+      await snap(home, "deezer");
+      await click(home, "Voltar aos serviços");
+      await click(home, "Voltar ao Player");
+      await click(home, "Navegar");
+      await until(source, () => !document.hidden);
+      const linked = await music(source, "player");
+      await click(linked, "Voltar à página");
+      await until(home, () => !document.hidden);
+      await timeline(home);
+      await click(home, "Próxima faixa");
+      await until(
+        source,
+        () => document.body.dataset.transport === "next_track_button",
+      );
+      await click(home, "Rodapé");
+      await home.locator(".song-footer").waitFor({ timeout: 4500 });
+      await timeline(home);
+      await home.getByLabel("Posição da música").fill("17");
+      await until(
+        source,
+        () => localTrack.currentTime >= 17 && localTrack.currentTime < 23,
+      );
+      await home.getByLabel("Volume da música").fill("32");
+      await until(source, () => localTrack.volume === 0.32);
+      await snap(home, "deezer-rodape");
+      await click(home, "Ocultar");
+      await home.locator(".songs").waitFor({ state: "hidden", timeout: 5000 });
+      const now = await source.evaluate(() => localTrack.currentTime);
+      await until(source, (v) => localTrack.currentTime > v + 1, now, {
+        timeout: 5500,
+      });
+      await click(home, "Orla Music");
+      await home.locator(".song-quick").waitFor({ timeout: 4500 });
+      await timeline(home);
+      await snap(home, "deezer-rapido");
+      await click(home, "Pausar música");
+      await until(source, () => localTrack.paused);
+      await click(home, "Reproduzir música");
+      await until(source, () => !localTrack.paused);
+      await click(home, "No Player");
+      await timeline(home);
+      assert.equal(
+        await source.evaluate(() => performance.timeOrigin),
+        original,
+      );
+      assert.equal(loads, 2);
+      console.log(
+        "OK Deezer desconectado do DOM, tempo nos três modos, avançar, posição, volume e navegação sem recarga",
+      );
+    }
   }
   await click(home, "Pausar e desconectar");
   await until(source, () => document.querySelector("audio").paused);

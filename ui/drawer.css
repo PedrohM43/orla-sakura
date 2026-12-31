@@ -620,6 +620,27 @@
 .orla-drawer .pane-return svg {
   flex: none;
 }
+.orla-drawer .music-browser .pane-return {
+  display: inline-flex;
+  justify-content: center;
+}
+@container (max-width:425px) {
+  .music-browser .music-return-verb {
+    display: none;
+  }
+  .music-browser .drawer-name > svg {
+    display: none;
+  }
+  .orla-drawer .music-browser {
+    padding-inline: 9px 6px;
+    gap: 1px;
+  }
+}
+@container (max-width:350px) {
+  .orla-drawer .music-browser .pane-return span {
+    display: none;
+  }
+}
 @container (max-width:305px) {
   .orla-drawer .pane-return span {
     display: none;

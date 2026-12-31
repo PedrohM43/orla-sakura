@@ -381,6 +381,12 @@ async function info(
     pinned: ws.sceneRun?.pinned ?? p.panelPinned,
     width: ws.sceneRun?.width ?? p.panelWidth,
     music: ws.music,
+    musicReturn:
+      !!ws.music?.returnTab &&
+      active?.id === ws.music.tab &&
+      tabs.some(
+        (t) => t.id === ws.music?.returnTab && belongsHere(t) && !t.discarded,
+      ),
     heldVideo: audioPanel && !!video,
     player,
     ...viewInfo(owner, app?.id),
@@ -469,7 +475,10 @@ async function run(
     return result;
   }
   if (a.type === "navigate") {
-    if (!app || !["back", "reload", "home", "larger", "smaller"].includes(a.op))
+    if (
+      !app ||
+      !["back", "forward", "reload", "home", "larger", "smaller"].includes(a.op)
+    )
       return result;
     if (
       a.op === "reload" &&
@@ -511,6 +520,49 @@ async function run(
         await mediaCommand(owner, m, "pause").catch(ignore);
         delete ws.music;
       } else m.mode = a.mode;
+      break;
+    }
+    case "musicBrowse": {
+      const m = ws.music;
+      const provider = serviceById(m?.provider);
+      if (
+        !m ||
+        !provider ||
+        a.provider !== provider.id ||
+        ws.drawer !== "music" ||
+        !(await trustedUI(sender))
+      )
+        return result;
+      if (m.tab === undefined) {
+        if (a.back) return result;
+        // Reattach the cached service controller, even when it is paused.
+        retryView(owner);
+        setDrawer(ws, "app", musicApp(provider.id));
+      } else {
+        // Only use ids held by this window. Never pick another tab playing
+        // the same service, or create a new one just to browse its library.
+        const here = tabs.find((t) => t.active && belongsHere(t));
+        const source = tabs.find((t) => t.id === m.tab && belongsHere(t));
+        if (
+          !here?.id ||
+          !source?.id ||
+          source.discarded ||
+          source.pendingUrl ||
+          !matchesService(provider, source.url)
+        )
+          throw Error("Reconecte a aba do serviço para navegar.");
+        if (a.back) {
+          const previous = tabs.find(
+            (t) => t.id === m.returnTab && belongsHere(t) && !t.discarded,
+          );
+          if (here.id !== source.id || !previous?.id) return result;
+          await chrome.tabs.update(previous.id, { active: true });
+          delete m.returnTab;
+        } else if (here.id !== source.id) {
+          await chrome.tabs.update(source.id, { active: true });
+          m.returnTab = here.id;
+        }
+      }
       break;
     }
     case "musicService": {

@@ -33,6 +33,12 @@ O prazo máximo de cinco minutos começa com a primeira tentativa. Cada aba prec
 
 O Orla não lê credenciais nem valores dos cookies nesse fluxo. Mantém os números das abas e seus prazos na memória da sessão. Registra localmente se há limpeza pendente e se a barra já conseguiu exibir o aviso de primeira utilização. Remover a regra preserva os dados dos sites. A [documentação do Chromium sobre armazenamento de extensões](https://developer.chrome.com/docs/extensions/reference/api/storage#storage_areas) descreve o ciclo de vida dos dados temporários.
 
+### Janela anônima no Windows
+
+Na primeira abertura desta revisão por perfil, o iniciador confere a integridade dos arquivos e verifica as permissões dos dois componentes integrados. A interface do Orla e o uBlock Origin do pacote podem ler e alterar páginas anônimas compatíveis. A configuração respeita extensões desativadas e permissões negadas explicitamente. Outras extensões conservam as permissões escolhidas pelo usuário.
+
+A preparação usa um processo temporário do Chromium, sem páginas de início e com a rede externa bloqueada para essa etapa. O iniciador solicita a instalação dos componentes ao próprio motor por dois canais locais anônimos, sem abrir uma porta de depuração. O Chromium grava as permissões. A janela de uso normal inicia sem os canais de preparação. Consulte [o Escudo](ESCUDO.md#guias-anônimas) para conferir ou revogar o acesso.
+
 ### Controles de execução
 
 - A confirmação de isolamento deve ser feita por processo. O Orla solicita `NetworkServiceSandbox`. Verifique o processo utilitário de rede com `--verify-network` nos testes de abertura e com `node tests/network-sandbox.mjs` na sessão de controle. No Windows, os testes verificam a classificação do serviço e o token [AppContainer](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation). No Linux, conferem o tipo do serviço e os indicadores [Seccomp](https://docs.kernel.org/userspace-api/seccomp_filter.html) e [NoNewPrivs](https://docs.kernel.org/userspace-api/no_new_privs.html) em `/proc`. O teste `node tests/sandbox.mjs` trata os demais diagnósticos separadamente.

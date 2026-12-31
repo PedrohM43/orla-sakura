@@ -42,10 +42,12 @@ export type MusicMode = "player" | "footer" | "hidden";
 export type MusicState = {
   provider?: MusicId;
   tab?: number;
+  returnTab?: number;
   mode: MusicMode;
   quick?: boolean;
 };
 export type MusicAction =
+  | { type: "musicBrowse"; provider: MusicId; back: boolean }
   | { type: "musicMode"; mode: MusicMode | "dismiss" | "end" }
   | { type: "musicService"; provider: MusicId; use: "panel" | "tab" | "open" };
 export type MusicCommand =

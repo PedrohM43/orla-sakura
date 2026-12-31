@@ -40,7 +40,6 @@ type Ticket = {
 };
 const session = sessionStore();
 const marker = (tab: number) => "player-owner:" + tab;
-const seatKey = (win: number) => "player-seat:" + win;
 const base = chrome.runtime.getURL("");
 const eligible = (tab: Tab) =>
   !!tab.id &&
@@ -122,7 +121,7 @@ export async function playerInfo(
   if (!current || !belongsHere(current) || !p.dock) return;
   const item = await ticket(owner);
   if (!item) return;
-  const source = await sourceInWindow(tabs, item.tab, item.seat);
+  const source = sourceInWindow(tabs, item.tab);
   if (!source) return;
   return {
     ...p.player,
@@ -154,19 +153,10 @@ export async function playerInfo(
       : undefined,
   };
 }
-async function unbind(
-  owner: number,
-  item: Ticket,
-  pause: boolean,
-  closing = false,
-) {
+async function unbind(owner: number, item: Ticket, pause: boolean) {
   const link = links.get(owner);
   if (link?.id === item.id) link.stop();
-  await session.remove([
-    key(owner),
-    marker(item.tab),
-    ...(item.seat ? [seatKey(item.seat.window)] : []),
-  ]);
+  await session.remove([key(owner), marker(item.tab)]);
   await chrome.tabs
     .sendMessage(
       item.tab,
@@ -174,7 +164,7 @@ async function unbind(
       { documentId: item.document },
     )
     .catch(ignore);
-  if (item.seat) await restoreSource(owner, item.tab, item.seat, closing);
+  if (item.seat) await restoreSource(item.tab, item.seat);
   refresh(owner);
 }
 async function endIf(owner: number, id: string) {
@@ -295,12 +285,9 @@ async function start(
         if (!seat) return;
         try {
           live.seat = seat;
-          await session.set({
-            [key(owner)]: live,
-            [seatKey(seat.window)]: owner,
-          });
+          await session.set({ [key(owner)]: live });
         } catch {
-          await restoreSource(owner, source, seat);
+          await restoreSource(source, seat);
         }
       });
   }
@@ -411,7 +398,7 @@ async function connect(view: Port, dead: () => boolean) {
     view.name !== receiverName + item.id ||
     !current ||
     !visible(current, tabs) ||
-    !(await sourceInWindow(tabs, item.tab, item.seat))
+    !sourceInWindow(tabs, item.tab)
   )
     throw Error(gone);
   if (dead()) return;
@@ -677,25 +664,13 @@ export function trackPlayer(
     );
     return true;
   });
-  async function orphan(
-    tab: number,
-    frame?: number,
-    documentId?: string,
-    detached = false,
-  ) {
+  async function orphan(tab: number, frame?: number, documentId?: string) {
     const owner = (await session.get(marker(tab)))[marker(tab)] as
       number | undefined;
     if (owner === undefined) return;
     await lock(owner, async () => {
       const item = await ticket(owner);
       if (!item || item.tab !== tab) return;
-      if (
-        detached &&
-        item.seat &&
-        (await chrome.tabs.get(tab).catch(() => undefined))?.windowId ===
-          item.seat.window
-      )
-        return;
       if (
         frame !== undefined &&
         (item.document === documentId || (frame !== 0 && frame !== item.frame))
@@ -719,7 +694,7 @@ export function trackPlayer(
     void orphan(id).catch(ignore);
   });
   chrome.tabs.onDetached.addListener((id) => {
-    void orphan(id, undefined, undefined, true).catch(ignore);
+    void orphan(id).catch(ignore);
   });
   chrome.tabs.onReplaced.addListener((_, id) => {
     void orphan(id).catch(ignore);
@@ -727,7 +702,7 @@ export function trackPlayer(
   chrome.windows.onRemoved.addListener((owner) => {
     void lock(owner, async () => {
       const live = await ticket(owner);
-      if (live) await unbind(owner, live, true, true);
+      if (live) await unbind(owner, live, true);
     }).catch(ignore);
   });
   chrome.tabs.onUpdated.addListener((id, change, tab) => {
@@ -736,35 +711,7 @@ export function trackPlayer(
       .get(marker(id))
       .then((records) => {
         const owner = records[marker(id)];
-        if (typeof owner === "number" && owner !== tab.windowId) refresh(owner);
-      })
-      .catch(ignore);
-  });
-  // If the user selects a minimized movie in the Windows taskbar, bring
-  // the same document back to its owner instead of exposing a second UI.
-  chrome.windows.onFocusChanged.addListener((win) => {
-    if (win < 0) return;
-    void session
-      .get(seatKey(win))
-      .then((records) => {
-        const owner = records[seatKey(win)];
-        if (typeof owner !== "number") return;
-        return lock(owner, async () => {
-          const live = await ticket(owner);
-          if (!live?.seat || live.seat.window !== win) return;
-          const aux = await chrome.windows.get(win, { populate: true });
-          if (
-            !aux.focused ||
-            aux.state === "minimized" ||
-            aux.tabs?.length !== 1
-          )
-            return;
-          await unbind(owner, live, false);
-          if ((await chrome.tabs.get(live.tab)).windowId === owner) {
-            await chrome.tabs.update(live.tab, { active: true });
-            await chrome.windows.update(owner, { focused: true });
-          }
-        });
+        if (owner === tab.windowId) refresh(owner);
       })
       .catch(ignore);
   });

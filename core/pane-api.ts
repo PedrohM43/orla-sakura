@@ -26,6 +26,7 @@ export type PageStatus = {
   loading?: boolean;
   error?: string;
   canBack?: boolean;
+  canForward?: boolean;
   subview?: boolean;
   shared?: boolean;
   zoom?: number;
@@ -64,8 +65,10 @@ export type RailState = {
   player?: PlayerInfo;
   heldVideo?: boolean;
   music?: MusicState;
+  musicReturn?: boolean;
 };
-export type BrowserControl = "reload" | "back" | "home" | "smaller" | "larger";
+export type BrowserControl =
+  "reload" | "back" | "forward" | "home" | "smaller" | "larger";
 export type Action =
   | MusicAction
   | SceneAction

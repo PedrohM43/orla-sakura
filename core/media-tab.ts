@@ -1,16 +1,15 @@
 import { belongsHere } from "./context";
 
 export type MediaSeat = {
-  window: number;
-  index: number;
-  pinned: boolean;
-  group: number;
-  discardable: boolean;
+  compactGroup?: number;
+  protectedFromDiscard: boolean;
 };
 
-// Chromium has no tabs.hide(). Transfer the original WebContents with
-// tabId, without navigating it, and keep its id, document and media session.
-// Never minimize the user's window or adopt a tab from another profile.
+const label = "▶";
+
+// Keep the live document in its window. A minimized window still creates
+// a Windows taskbar entry and can steal focus while Chromium attaches it.
+// Collapse only our own single-tab group. Preserve user groups and pins.
 export async function dockSource(
   tab: chrome.tabs.Tab,
 ): Promise<MediaSeat | undefined> {
@@ -23,106 +22,79 @@ export async function dockSource(
     (tab.splitViewId ?? -1) >= 0
   )
     return;
-  const aux = await chrome.windows.create({
-    tabId: tab.id,
-    type: "normal",
-    state: "minimized",
-    focused: false,
-    incognito: tab.incognito,
-  });
-  if (!aux?.id || aux.id === tab.windowId) return;
-  const seat: MediaSeat = {
-    window: aux.id,
-    index: tab.index,
-    pinned: tab.pinned,
-    group: tab.groupId,
-    discardable: tab.autoDiscardable,
-  };
-  try {
-    const after = await chrome.tabs.get(tab.id);
-    if (!belongsHere(after) || after.windowId !== aux.id || !belongsHere(aux))
-      return;
-    if (aux.state !== "minimized")
-      await chrome.windows.update(aux.id, {
-        state: "minimized",
-        focused: false,
-      });
-    if (tab.autoDiscardable)
-      await chrome.tabs
-        .update(tab.id, { autoDiscardable: false })
-        .catch(() => {});
-    return seat;
-  } catch {
-    await restoreSource(tab.windowId, tab.id, seat);
-  }
-}
-
-export async function sourceInWindow(
-  tabs: chrome.tabs.Tab[],
-  id: number,
-  seat?: MediaSeat,
-) {
-  const tab =
-    tabs.find((t) => t.id === id) ??
-    (seat ? await chrome.tabs.get(id).catch(() => undefined) : undefined);
-  return tab &&
-    belongsHere(tab) &&
-    !tab.discarded &&
-    (!seat || seat.window === tab.windowId)
-    ? tab
-    : undefined;
-}
-
-// Only the specific tab may be returned. Opening other documents or moving
-// the source manually never lets the player move/close an unrelated tab.
-export async function restoreSource(
-  owner: number,
-  id: number,
-  seat: MediaSeat,
-  closing = false,
-) {
-  const tab = await chrome.tabs.get(id).catch(() => undefined);
-  if (!tab || !belongsHere(tab)) return;
-  if (seat.discardable && !tab.autoDiscardable)
-    await chrome.tabs.update(id, { autoDiscardable: true }).catch(() => {});
-  if (tab.windowId !== seat.window) return;
-  const target = await chrome.windows.get(owner).catch(() => undefined);
-  const aux = await chrome.windows
-    .get(seat.window, { populate: true })
-    .catch(() => undefined);
-  if (!aux || !belongsHere(aux)) return;
-  if (target && belongsHere(target) && target.type === "normal") {
-    const contents = await chrome.tabs
-      .query({ windowId: owner })
-      .catch(() => []);
-    const index = Math.min(seat.index, contents.length);
-    const moved = await chrome.tabs
-      .move(id, { windowId: owner, index })
+  const id = tab.id;
+  const seat: MediaSeat = { protectedFromDiscard: false };
+  if (tab.autoDiscardable) {
+    const updated = await chrome.tabs
+      .update(id, { autoDiscardable: false })
       .catch(() => undefined);
-    if (moved) {
-      if (seat.pinned && !tab.pinned)
-        await chrome.tabs.update(id, { pinned: true }).catch(() => {});
-      if (seat.group >= 0 && contents.some((t) => t.groupId === seat.group))
-        await chrome.tabs
-          .group({ tabIds: [id], groupId: seat.group })
-          .catch(() => {});
+    seat.protectedFromDiscard = updated?.autoDiscardable === false;
+  }
+  try {
+    const current = await chrome.tabs.get(id);
+    if (!belongsHere(current) || current.windowId !== tab.windowId) {
+      await restoreSource(id, seat);
       return;
     }
+    if (
+      current.active ||
+      current.pinned ||
+      current.groupId >= 0 ||
+      current.pendingUrl ||
+      (current.splitViewId ?? -1) >= 0
+    )
+      return seat;
+    const group = await chrome.tabs.group({
+      tabIds: [id],
+      createProperties: { windowId: tab.windowId },
+    });
+    try {
+      const after = await chrome.tabs.get(id);
+      if (after.groupId !== group || after.windowId !== tab.windowId)
+        return seat;
+      if (!after.active) {
+        await chrome.tabGroups.update(group, {
+          title: label,
+          color: "purple",
+          collapsed: true,
+        });
+        seat.compactGroup = group;
+        return seat;
+      }
+    } catch {
+      // Grouping is optional. Losing it must never interrupt playback.
+    }
+    await releaseGroup(id, group, true);
+  } catch {
+    // Some browser configurations do not allow grouping.
   }
-  // Closing the browser must also end its private media session. This is
-  // only the still-minimized original with no user-created tabs alongside.
+  return seat;
+}
+
+export function sourceInWindow(tabs: chrome.tabs.Tab[], id: number) {
+  return tabs.find((t) => t.id === id && belongsHere(t) && !t.discarded);
+}
+
+async function releaseGroup(id: number, group: number, unfinished = false) {
+  const [state, members] = await Promise.all([
+    chrome.tabGroups.get(group).catch(() => undefined),
+    chrome.tabs.query({ groupId: group }).catch(() => []),
+  ]);
   if (
-    closing &&
-    !target &&
-    aux.state === "minimized" &&
-    aux.tabs?.length === 1 &&
-    aux.tabs[0].id === id &&
-    !tab.pendingUrl
-  ) {
-    await chrome.tabs.remove(id).catch(() => {});
-  } else if (aux.state === "minimized") {
-    await chrome.windows
-      .update(seat.window, { state: "normal", focused: false })
-      .catch(() => {});
-  }
+    state &&
+    (state.title === label || (unfinished && !state.title)) &&
+    members.length === 1 &&
+    members[0].id === id &&
+    belongsHere(members[0])
+  )
+    await chrome.tabs.ungroup(id).catch(() => {});
+}
+
+export async function restoreSource(id: number, seat: MediaSeat) {
+  const tab = await chrome.tabs.get(id).catch(() => undefined);
+  if (!tab || !belongsHere(tab)) return;
+  if (seat.protectedFromDiscard && !tab.autoDiscardable)
+    await chrome.tabs.update(id, { autoDiscardable: true }).catch(() => {});
+  if (seat.compactGroup !== undefined && tab.groupId === seat.compactGroup)
+    await releaseGroup(id, seat.compactGroup);
 }

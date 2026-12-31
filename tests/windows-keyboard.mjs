@@ -108,7 +108,22 @@ try {
     .filter({ hasText: "Spotify" })
     .first()
     .click({ timeout: 7000 });
-  await button(await surface('[aria-label="No Player"]'), "No Player");
+  const site = await surface('[aria-label="Voltar ao Player"]');
+  for (const name of [
+    "Voltar no aplicativo",
+    "Avançar no aplicativo",
+    "Início do aplicativo",
+    "Recarregar aplicativo",
+  ])
+    assert.ok(
+      await site.getByRole("button", { name, exact: true }).isVisible(),
+    );
+  await button(site, "Voltar ao Player");
+  await button(await surface(".song-player .song-browse"), "Navegar");
+  await button(
+    await surface('[aria-label="Voltar ao Player"]'),
+    "Voltar ao Player",
+  );
   await button(await surface(".song-player .song-stop"), "Rodapé");
   await button(await surface(".song-footer"), "Ocultar");
   await command(

@@ -15,6 +15,8 @@ import {
 } from "react";
 import {
   ArrowLeft,
+  ArrowRight,
+  House,
   CornerUpLeft,
   ChevronLeft,
   ChevronRight,
@@ -447,11 +449,15 @@ function AppView({
     address: "Este endereço não pode ser exibido aqui.",
   };
   const host = status?.host || app.host;
+  const musicService = appService(app.id);
   const returnToApp =
     status?.subview || (app.id === "x" && host === "accounts.google.com");
   return (
     <>
-      <div className="drawer-head" style={{ height: headerHeight }}>
+      <div
+        className={"drawer-head" + (musicService ? " music-browser" : "")}
+        style={{ height: headerHeight }}
+      >
         {zooming ? (
           <div className="pane-zoom">
             <Small title="Voltar aos controles" onClick={() => setZoom(false)}>
@@ -497,12 +503,29 @@ function AppView({
                 <ArrowLeft />
               </Small>
             )}
+            {musicService && !returnToApp && (
+              <Small
+                title="Avançar no aplicativo"
+                disabled={!status?.canForward}
+                onClick={() => navigate("forward")}
+              >
+                <ArrowRight />
+              </Small>
+            )}
             <Small
               title="Recarregar aplicativo"
               onClick={() => navigate("reload")}
             >
               <RefreshCw className={status?.loading ? "pane-busy" : ""} />
             </Small>
+            {musicService && !returnToApp && (
+              <Small
+                title="Início do aplicativo"
+                onClick={() => navigate("home")}
+              >
+                <House />
+              </Small>
+            )}
           </>
         )}
         {returnToApp ? (
@@ -517,15 +540,17 @@ function AppView({
             <CornerUpLeft />
             <span>Voltar ao {app.name}</span>
           </button>
-        ) : appService(app.id) ? (
+        ) : musicService ? (
           <button
             className="pane-tool pane-return"
-            title="No Player"
-            aria-label="No Player"
+            title="Voltar ao Player"
+            aria-label="Voltar ao Player"
             onClick={() => void act({ type: "musicMode", mode: "player" })}
           >
             <Headphones />
-            <span>No Player</span>
+            <span>
+              <span className="music-return-verb">Voltar ao </span>Player
+            </span>
           </button>
         ) : (
           <Tools s={s} act={act} />
@@ -647,7 +672,14 @@ function Body({
               ? History
               : PanelsTopLeft;
   if (kind === "music")
-    return <Music mode="player" state={s.music} act={act} />;
+    return (
+      <Music
+        mode="player"
+        state={s.music}
+        canReturn={s.musicReturn}
+        act={act}
+      />
+    );
   if (kind === "app" && app)
     return <AppView key={app} s={s} act={act} suspended={suspended} />;
   if (kind === "muse")

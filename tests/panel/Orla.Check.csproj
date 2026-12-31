@@ -18,6 +18,7 @@
     <Compile Include="../../native/panel/LocalAssistant.cs" Link="LocalAssistant.cs" />
     <Compile Include="../../native/panel/WindowMenu.cs" Link="WindowMenu.cs" />
     <EmbeddedResource Include="../../core/music-bridge.js" LogicalName="Orla.MusicBridge.js" />
+    <EmbeddedResource Include="../deezer-controls.html" LogicalName="Orla.DeezerFixture.html" />
     <Reference Include="Microsoft.Web.WebView2.Core">
       <HintPath>../../target/panel-win/Microsoft.Web.WebView2.Core.dll</HintPath>
     </Reference>

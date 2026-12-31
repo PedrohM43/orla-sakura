@@ -231,6 +231,7 @@ async function start(owner: number, passive = false) {
         host: msg.host,
         loading: !!msg.loading,
         canBack: !!msg.canBack,
+        canForward: !!msg.canForward,
         subview: !!msg.subview,
         error: msg.error || undefined,
         zoom: msg.zoom,

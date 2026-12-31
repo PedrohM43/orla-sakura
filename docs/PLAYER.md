@@ -11,7 +11,7 @@ Com o Player encaixado, selecione **Player** na faixa de [Foco Inteligente](FOCO
 1. Deixe aberta uma página que quer continuar lendo. Em outra aba da mesma janela, inicie um vídeo.
 2. Clique com o botão direito na imagem do vídeo. Escolha **Enviar para o Orla Player**. Para abrir o menu original do site, segure **Shift** ao clicar com o botão direito.
 3. O Orla volta à última página compatível da janela. Se você enviou o vídeo diretamente do YouTube e essa era a única aba disponível, o Orla abre a página inicial para você continuar navegando.
-4. Fora de uma divisão, a aba do YouTube passa para cima do vídeo no Player. O Orla transfere a mesma página para uma janela auxiliar minimizada, que pode aparecer na barra de tarefas. Mantenha essa janela aberta. Use **Devolver aba ao navegador** para recuperar a aba sem recarregar o vídeo. Nas demais origens, nas divisões e nos layouts que usam o vídeo da página, mantenha a aba original aberta.
+4. Fora de uma divisão, a aba do YouTube passa para cima do vídeo no Player. A página fica na mesma janela e o grupo temporário **▶** ocupa o lugar da aba. O Orla mantém as abas já fixadas ou agrupadas na organização escolhida pelo usuário. Use **Devolver aba ao navegador** para recuperar a aba sem recarregar o vídeo. Nas demais origens, nas divisões e nos layouts que usam o vídeo da página, mantenha a aba original aberta.
 
 Com o vídeo encaixado e sem outro painel, a página usa a largura restante. Em uma janela estreita com altura suficiente, a página passa para baixo do vídeo. **Flutuar** permite posicioná-lo sobre a página de propósito. **Encaixar** volta a reservar espaço.
 

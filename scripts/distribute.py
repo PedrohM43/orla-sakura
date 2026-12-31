@@ -335,6 +335,7 @@ def reference_files(windows):
                   'licenses/compiler.rs':ROOT/'shields/compiler.rs',
                   'licenses/en-pt.json':ROOT/'extensions/model/en-pt.json'})
     for source in ("extensions/identity.json", "extensions/manifest.json",
+                   "extensions/prepare-private.html", "extensions/prepare-private.js",
                    "scripts/prepare-ublock.py", "extensions/ublock/README.md",
                    "extensions/ublock/identity.json", "extensions/ublock/bridge.js",
                    "extensions/ublock/private-storage.js", "extensions/ublock/LICENSE.txt",

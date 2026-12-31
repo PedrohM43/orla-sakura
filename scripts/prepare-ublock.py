@@ -50,6 +50,8 @@ def generate():
         "externally_connectable": {"ids": [host_id]},
     })
     files["manifest.json"] = json.dumps(manifest, ensure_ascii=False, indent=2).encode() + b"\n"
+    for file in ("prepare-private.js", "prepare-private.html"):
+        files[file] = (root / "extensions" / file).read_bytes()
     files["js/orla-bridge.js"] = (upstream / "bridge.js").read_bytes().replace(b"__ORLA_ID__", host_id.encode())
     marker = b"</body>"
     if files["background.html"].count(marker) != 1:

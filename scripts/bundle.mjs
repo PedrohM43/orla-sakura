@@ -20,6 +20,10 @@ export async function bundleInterface(
   { preview = false, spacesPreview = false } = {},
 ) {
   const out = dest.replace(/[\\/]+$/, "");
+  for (const suffix of ["html", "js"]) {
+    const name = "prepare-private." + suffix;
+    fs.copyFileSync("extensions/" + name, out + "/" + name);
+  }
   for (const ext of ["html", "css", "js"])
     fs.copyFileSync("ui/inicio-orla." + ext, out + "/inicio-orla." + ext);
   fs.copyFileSync("assets/mark.svg", out + "/mark.svg");

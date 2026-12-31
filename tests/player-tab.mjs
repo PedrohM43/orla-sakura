@@ -39,6 +39,12 @@ try {
     await railButton(p, "Orla Player", false);
     return p;
   };
+  await home.evaluate(() => {
+    window.playerWindows = 0;
+    window.playerDetaches = 0;
+    chrome.windows.onCreated.addListener(() => window.playerWindows++);
+    chrome.tabs.onDetached.addListener(() => window.playerDetaches++);
+  });
   const inspect = () =>
     home.evaluate(async () => {
       const { id } = await chrome.windows.getCurrent();
@@ -57,6 +63,9 @@ try {
         win: t.windowId,
         doc: frame?.documentId,
         state: w.state,
+        newWindows: window.playerWindows,
+        detached: window.playerDetaches,
+        group: t.groupId >= 0 ? await chrome.tabGroups.get(t.groupId) : null,
         active: t.active,
         private: t.incognito,
         index: t.index,
@@ -72,11 +81,17 @@ try {
   await until(reader, () => !document.hidden);
   await railButton(reader, "Devolver aba ao navegador", false);
   const docked = await inspect();
-  assert.equal(docked.state, "minimized");
+  assert.notEqual(docked.state, "minimized");
+  assert.equal(docked.newWindows, 0);
+  assert.equal(docked.detached, 0);
+  assert.equal(docked.active, false);
+  assert.equal(docked.group?.collapsed, true);
+  assert.equal(docked.group?.title, "▶");
+  assert.equal(docked.discardable, false);
   assert.equal(docked.private, off);
   assert.equal(docked.doc, before.doc);
   assert.equal(docked.id, before.id);
-  assert.notEqual(docked.win, before.owner);
+  assert.equal(docked.win, before.owner);
   await movingPicture(reader);
   await first.bringToFront();
   await movingPicture(first);
@@ -143,6 +158,9 @@ try {
   );
   await until(clip, () => !document.hidden);
   const back = await inspect();
+  assert.equal(back.group, null);
+  assert.equal(back.newWindows, 0);
+  assert.equal(back.detached, 0);
   assert.equal(back.doc, before.doc);
   assert.equal(back.index, before.index);
   assert.equal(back.win, before.owner);
@@ -187,7 +205,10 @@ try {
   await send(clip);
   await railButton(reader, "Devolver aba ao navegador", false);
   const finalSeat = await inspect();
-  assert.equal(finalSeat.state, "minimized");
+  assert.equal(finalSeat.win, before.owner);
+  assert.equal(finalSeat.newWindows, 1); // Only the control window created above.
+  assert.equal(finalSeat.detached, 0);
+  assert.equal(finalSeat.group?.collapsed, true);
   assert.equal(finalSeat.doc, before.doc);
   await control.evaluate(async (id) => {
     await chrome.windows.remove(id);
@@ -199,8 +220,38 @@ try {
     { timeout: 6500 },
   );
   assert.equal(loaded, 1);
+  // With just the source tab left, the welcome surface belongs to the
+  // same window. No blank popup or transient detach may be necessary.
+  const alone = await control.evaluate(async () => ({
+    owner: (await chrome.windows.getCurrent()).id,
+    count: (await chrome.tabs.query({ currentWindow: true })).length,
+    windows: (await chrome.windows.getAll()).length,
+  }));
+  assert.equal(alone.count, 1);
+  const lastClip = await newClip(ctx, movie, control);
+  const initialLoad = await lastClip.evaluate(() => performance.timeOrigin);
+  const incoming = ctx.waitForEvent("page");
+  await send(lastClip);
+  const landing = await incoming;
+  await landing.waitForURL(origin + "index.html");
+  await railButton(landing, "Devolver aba ao navegador", false);
+  await movingPicture(landing);
+  const now = await landing.evaluate(async () => ({
+    owner: (await chrome.windows.getCurrent()).id,
+    count: (await chrome.tabs.query({ currentWindow: true })).length,
+    windows: (await chrome.windows.getAll()).length,
+    active: !document.hidden,
+  }));
+  assert.deepEqual(now, { ...alone, count: 2, active: true });
+  await railButton(landing, "Devolver aba ao navegador");
+  await until(lastClip, () => !document.hidden);
+  assert.equal(
+    await lastClip.evaluate(() => performance.timeOrigin),
+    initialLoad,
+  );
+  assert.equal(loaded, 2);
   console.log(
-    "OK YouTube local · mesmo documento, rascunho, três trocas, janela estreita, largura mínima, flutuar, devolver, pausar e encerrar · " +
+    "OK YouTube local · uma janela, aba única e múltiplas, mesmo documento, rascunho, três trocas, janela estreita, largura mínima, flutuar, devolver, pausar e encerrar · " +
       (off ? "privado" : "comum"),
   );
 } finally {

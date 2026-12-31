@@ -219,14 +219,13 @@ copy("extensions/model/en-pt.json", dir + "/licenses/en-pt.json");
 // Keep the exact upstream sources, license and adapter together. None of the
 // archives or build instructions are installed into the extension directory.
 copy("extensions/ublock", dir + "/licenses/ublock/extensions/ublock");
-copy(
-  "extensions/identity.json",
-  dir + "/licenses/ublock/extensions/identity.json",
-);
-copy(
-  "extensions/manifest.json",
-  dir + "/licenses/ublock/extensions/manifest.json",
-);
+for (const file of [
+  "identity.json",
+  "manifest.json",
+  "prepare-private.html",
+  "prepare-private.js",
+])
+  copy("extensions/" + file, dir + "/licenses/ublock/extensions/" + file);
 fs.mkdirSync(dir + "/licenses/ublock/scripts", { recursive: true });
 copy(
   "scripts/prepare-ublock.py",

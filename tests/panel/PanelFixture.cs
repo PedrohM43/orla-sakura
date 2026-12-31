@@ -38,7 +38,7 @@ internal sealed partial class PanelHost {
                 "accounts.google.com" => """
                     <button onclick="opener.postMessage('done','https://x.com');window.close()">Close</button>
                     """,
-                "open.spotify.com" => """
+                "open.spotify.com" or "www.deezer.com" => """
                     <audio></audio><button onclick='document.querySelector("audio").play()'>Play</button>
                     <script>
                     const pcm=new Uint8Array(44+8000*75),v=new DataView(pcm.buffer);
@@ -55,6 +55,11 @@ internal sealed partial class PanelHost {
                 _ => "<p>Teste</p>"
             };
             if(url.Host=="web.whatsapp.com") waDocuments++;
+            if(url.Host=="www.deezer.com") {
+                using var resource=typeof(PanelHost).Assembly.GetManifestResourceStream("Orla.DeezerFixture.html");
+                using var reader=new StreamReader(resource!);
+                body=body.Replace("<button onclick='document.querySelector(\"audio\").play()'>Play</button>","")+reader.ReadToEnd();
+            }
             string doc="<!doctype html><meta charset=utf-8><style>body{margin:0}a,button{display:block;width:200px;height:70px}</style>"+body;
             e.Response=env.CreateWebResourceResponse(new MemoryStream(Encoding.UTF8.GetBytes(doc)),200,"OK",
                 "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
@@ -166,9 +171,10 @@ internal sealed partial class PanelHost {
         await Js(track.Control.CoreWebView2,"document.querySelector('audio').currentTime>0.15","playing local track");
         Send(new {op="hide"});
         int serial=0;
+        string musicId="music-spotify";
         async Task<JsonElement> Music(string command,double value=0) {
             var sn=++serial;
-            Send(new {op="music",id="music-spotify",serial=sn,command,value});
+            Send(new {op="music",id=musicId,serial=sn,command,value});
             JsonElement? result=null;
             await Await(()=>reports.Any(r=>r.TryGetProperty("serial",out var i)&& i.GetInt32()==sn),"music report");
             foreach(var r in reports)
@@ -184,6 +190,40 @@ internal sealed partial class PanelHost {
         Must(after.GetProperty("time").GetDouble()>before.GetProperty("time").GetDouble()+0.5,"audio stopped when hidden");
         Must(Math.Abs((await Music("volume",0.31)).GetProperty("volume").GetDouble()-0.31)<0.02,"volume");
         Must((await Music("pause")).GetProperty("paused").GetBoolean(),"pause");
+        musicId="music-deezer";
+        const string address="https://www.deezer.com/";
+        var deezer=await Show(musicId,address);
+        var web=deezer.Control!.CoreWebView2;
+        await Js(web,"!document.querySelector('audio') && window.localTrack?.readyState>0","detached track");
+        await ClickLocal(web);
+        await Js(web,"window.localTrack?.currentTime>0.1","start detached track");
+        var start=await web.ExecuteScriptAsync("performance.timeOrigin");
+        await web.ExecuteScriptAsync("history.pushState({},'', '/library')");
+        await Await(()=>web.CanGoBack,"library");
+        Send(new {op="back",id=musicId});
+        await Await(()=>web.Source==address && web.CanGoForward,"music back");
+        await Await(()=>reports.Any(r=>r.TryGetProperty("canForward",out var f)&&f.GetBoolean()&&r.GetProperty("id").GetString()==musicId),"forward status");
+        Send(new {op="forward",id=musicId});
+        await Await(()=>web.Source==address+"library" && !web.CanGoForward,"music forward");
+        Send(new {op="hide"});
+        var initial=await Music("status");
+        Must(!initial.GetProperty("paused").GetBoolean() && initial.GetProperty("length").GetDouble()==75,"detached transport");
+        await Task.Delay(2150);
+        var current=await Music("status");
+        Must(current.GetProperty("time").GetDouble()>initial.GetProperty("time").GetDouble(),"detached music stopped in background");
+        await Music("volume",0.44);
+        await Music("seek",33);
+        await Music("next");
+        await Js(web,"localTrack.volume===0.44 && localTrack.currentTime>=33 && document.body.dataset.transport==='next_track_button'","service slider controls");
+        await Music("toggle");
+        await Js(web,"localTrack.paused","service toggle");
+        await Music("pause");
+        Must((await Music("status")).GetProperty("paused").GetBoolean(),"pause was not idempotent");
+        var reopened=await Show(musicId,address);
+        Must(ReferenceEquals(deezer,reopened) && start==await web.ExecuteScriptAsync("performance.timeOrigin"),"music reloaded");
+        Send(new {op="home",id=musicId});
+        await Await(()=>web.Source==address && !deezer.Loading,"home button");
+        Console.WriteLine("OK Deezer local, voltar, avançar, segundo plano, tempo, faixa, posição, volume e retorno ao mesmo painel.");
         Must(!reports.Any(r=>r.GetProperty("type").GetString()=="error"),"unexpected host error");
         Console.WriteLine("OK WebView2 "+(anon?"anônimo":"comum")+", música em segundo plano, tempo, volume e pausa.");
         testEnv=null;
