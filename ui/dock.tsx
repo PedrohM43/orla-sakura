@@ -20,7 +20,6 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Columns2,
-  Clapperboard,
   NotebookPen,
   Puzzle,
   ShieldCheck,
@@ -824,9 +823,21 @@ function Bar({
     <button
       className={cls}
       type="button"
-      title={title}
+      title={
+        typeof action !== "function" && action.type === "spaces"
+          ? title + " · Botão direito para os layouts do Player"
+          : title
+      }
       aria-label={title}
       aria-pressed={pressed}
+      onContextMenu={
+        typeof action !== "function" && action.type === "spaces"
+          ? (e) => {
+              e.preventDefault();
+              void act({ type: "scenes" });
+            }
+          : undefined
+      }
       onClick={() =>
         typeof action === "function" ? action() : void act(action)
       }
@@ -849,7 +860,6 @@ function Bar({
         "dock-logo",
       )}
       {btn("Espaços de trabalho", <SpacesIcon />, { type: "spaces" })}
-      {btn("Cenas", <Clapperboard />, { type: "scenes" }, !!s.sceneActive)}
       {btn(
         "Meu espaço",
         <PanelsTopLeft />,

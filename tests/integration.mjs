@@ -23,6 +23,7 @@ const cases = [
   "video-parts",
   "workspace",
   "spaces",
+  "unified-spaces",
   "smart-spaces",
   "space-switching",
   "space-tabs",

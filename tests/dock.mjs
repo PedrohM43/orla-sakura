@@ -168,7 +168,6 @@ try {
   await rail("Início do Orla").focus();
   for (const [key, name] of [
     ["ArrowDown", "Espaços de trabalho"],
-    ["ArrowDown", "Cenas"],
     ["ArrowDown", "Meu espaço"],
     ["ArrowDown", "Orla Player"],
     ["ArrowDown", "WhatsApp"],

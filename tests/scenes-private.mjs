@@ -49,7 +49,7 @@ try {
     .getByRole("button", { name: "Pasta " + folder, exact: true })
     .waitFor();
   await click(p, "Adicionar aplicativo");
-  await railButton(p, "Cenas");
+  await railButton(p, "Espaços de trabalho", "right");
   await railButton(p, "Trabalho");
   const journal = p.locator(".scene-book textarea");
   await journal.fill(note);
@@ -78,7 +78,7 @@ try {
       .count(),
     0,
   );
-  await railButton(fresh, "Cenas");
+  await railButton(fresh, "Espaços de trabalho", "right");
   await railButton(fresh, "Trabalho");
   const empty = fresh.locator(".scene-book textarea:enabled");
   await empty.waitFor();

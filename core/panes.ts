@@ -19,6 +19,13 @@ import {
 } from "./spaces";
 import { belongsHere, isPrivate } from "./context";
 import {
+  forgetReturnTab,
+  returnPoint,
+  returnKey,
+  validOrigin,
+  type ReturnPoint,
+} from "./space-return";
+import {
   bindSound,
   clearSound,
   chooseFocus,
@@ -48,6 +55,7 @@ import {
   clearPanelSessions,
   trackGrid,
   toggleGridControl,
+  isSpaceBoard,
   hideGrid,
   hideView,
   hasWindowMenu,
@@ -642,17 +650,42 @@ async function run(
       break;
     case "spaces": {
       const url = base + "index.html#espacos";
-      const existing = tabs.find((t) => t.url === url || t.pendingUrl === url);
-      const active = tabs.find((t) => t.active);
-      const home = tabs.find(
+      const existing = tabs.find(
         (t) =>
-          homepage(t.url) && (t.splitViewId ?? -1) < 0 && !t.url?.includes("#"),
+          (t.url === url && !t.pendingUrl) ||
+          t.pendingUrl === url ||
+          (!t.pendingUrl && isSpaceBoard(owner, t.id)),
       );
+      const active = tabs.find((t) => t.active);
+      if (!active?.id || !belongsHere(active)) return result;
+      const reusable = (t: Tab) =>
+        homepage(t.url) &&
+        (t.splitViewId ?? -1) < 0 &&
+        !t.url?.includes("#") &&
+        (!t.pendingUrl || t.pendingUrl === t.url);
+      const home = reusable(active) ? active : tabs.find(reusable);
+      if (ws.sceneRun) leaveScenes(ws);
       setDrawer(ws, null);
-      if (existing?.id) await chrome.tabs.update(existing.id, { active: true });
-      else if (home?.id)
-        await chrome.tabs.update(home.id, { url, active: true });
-      else if (active) await chrome.tabs.create({ windowId: owner, url });
+      // Repeated clicks on the board must not replace the user's origin.
+      if (existing?.id === active.id) break;
+      let board = existing ?? home;
+      if (board?.id)
+        await chrome.tabs.update(
+          board.id,
+          existing ? { active: true } : { url, active: true },
+        );
+      else board = await chrome.tabs.create({ windowId: owner, url });
+      if (
+        board?.id &&
+        board.windowId === owner &&
+        (board.id === active.id || validOrigin(active, owner, board.id, url))
+      ) {
+        const point: ReturnPoint = {
+          board: board.id,
+          origin: active.id === board.id ? null : active.id,
+        };
+        await session.set({ [returnKey(owner)]: point });
+      }
       break;
     }
     case "extensions": {
@@ -720,6 +753,7 @@ async function run(
     a.type === "focus" ||
     a.type === "focusSound" ||
     a.type === "focusAudio" ||
+    a.type === "spaces" ||
     a.type === "scenes" ||
     a.type === "selectScene" ||
     a.type === "saveScene" ||
@@ -1048,6 +1082,7 @@ export function trackPanes() {
       modeKey(owner),
       controlKey(owner),
       suspendedKey(owner),
+      returnKey(owner),
     ]);
   });
   chrome.storage.local.onChanged.addListener((records) => {
@@ -1144,6 +1179,15 @@ export function trackPanes() {
     refresh(windowId);
   });
   chrome.tabs.onUpdated.addListener((id, detail, tab) => {
+    if (detail.url && belongsHere(tab) && !homepage(detail.url)) {
+      const owner = tab.windowId;
+      void locked(owner, async () => {
+        if ((await returnPoint(owner))?.board !== id) return;
+        const current = await chrome.tabs.get(id);
+        if (current.windowId === owner && !homepage(current.url))
+          await session.remove(returnKey(owner));
+      }).catch(ignore);
+    }
     // A mute applied to a bare page belongs to that page, not to the
     // next document that happens to occupy the same tab.
     if (detail.status === "loading" && belongsHere(tab)) {
@@ -1169,11 +1213,18 @@ export function trackPanes() {
   });
   chrome.tabs.onMoved.addListener((_, info) => refresh(info.windowId));
   chrome.tabs.onRemoved.addListener((id, info) => {
+    if (!info.isWindowClosing)
+      void locked(info.windowId, () =>
+        forgetReturnTab(info.windowId, id),
+      ).catch(ignore);
     hideGrid(info.windowId, id, true);
     if (!hasWindowMenu(info.windowId)) hideView(info.windowId, id);
     if (!info.isWindowClosing) refresh(info.windowId);
   });
   chrome.tabs.onDetached.addListener((id, info) => {
+    void locked(info.oldWindowId, () =>
+      forgetReturnTab(info.oldWindowId, id),
+    ).catch(ignore);
     hideGrid(info.oldWindowId, id, true);
     if (!hasWindowMenu(info.oldWindowId)) hideView(info.oldWindowId, id);
     refresh(info.oldWindowId);

@@ -46,6 +46,7 @@ try {
     "true",
   );
   assert.equal(await page.locator(".oc-chart").count(), 0);
+  await click("Abrir Orla Control");
   await click("Ativar medições");
   await page.waitForSelector(".oc-readings:not(.oc-off)");
   const tab = async (host) => {

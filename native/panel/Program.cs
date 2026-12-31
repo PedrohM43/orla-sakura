@@ -10,7 +10,7 @@ namespace Orla.Painel;
 internal static class Program {
     internal const string Origin = "chrome-extension://fnhkbhnpccokhpiiemdoolfeiamefcbh/";
 #if ORLA_SPACES
-    const string HostName = "org.orla.painel.cenas080";
+    const string HostName = "org.orla.painel.espacos090";
 #elif ORLA_PREVIEW
     const string HostName = "org.orla.painel.previa";
 #else

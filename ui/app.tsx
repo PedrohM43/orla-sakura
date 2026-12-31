@@ -387,7 +387,9 @@ function App() {
                   title="Espaços de trabalho"
                   className="glass icon"
                   onClick={() => {
-                    location.hash = "espacos";
+                    void controlPane({ type: "spaces" }).catch(() => {
+                      location.hash = "espacos";
+                    });
                   }}
                 >
                   <Layers />

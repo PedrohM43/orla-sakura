@@ -69,7 +69,7 @@ export async function bundleInterface(
     manifest.permissions.push("nativeMessaging");
   }
   if (preview) manifest.version_name = "Orla · Prévia de interface";
-  if (spacesPreview) manifest.version_name = "Orla · Prévia de Cenas";
+  if (spacesPreview) manifest.version_name = "Orla · Espaços unificados";
   // Chromium records a confirmed new-tab choice against the extension ID.
   // Keep the same public identity even when an unpacked build moves.
   const identity = JSON.parse(fs.readFileSync("extensions/identity.json"));
@@ -154,7 +154,7 @@ export async function bundleInterface(
       ),
       __ORLA_PANEL_NAME__: JSON.stringify(
         spacesPreview
-          ? "org.orla.painel.cenas080"
+          ? "org.orla.painel.espacos090"
           : preview
             ? "org.orla.painel.previa"
             : "org.orla.painel",

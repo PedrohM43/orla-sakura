@@ -101,12 +101,12 @@ if (process.platform === "win32") {
     "-o",
     "target/panel-win",
   ]);
-  const descriptor = "target/panel-win/org.orla.painel.cenas080.json";
+  const descriptor = "target/panel-win/org.orla.painel.espacos090.json";
   if (spacesPreview) {
     const manifest = JSON.parse(
       fs.readFileSync("native/panel/org.orla.painel.json"),
     );
-    manifest.name = "org.orla.painel.cenas080";
+    manifest.name = "org.orla.painel.espacos090";
     fs.writeFileSync(descriptor, JSON.stringify(manifest, null, 2));
   } else if (fs.existsSync(descriptor)) fs.unlinkSync(descriptor);
 }

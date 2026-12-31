@@ -19,7 +19,7 @@ export async function exerciseScenes({ ctx, home, native, shot, signal }) {
   );
   try {
     ctx.setDefaultTimeout(10000);
-    const toolbar = await railButton(home, "Cenas", false);
+    const toolbar = await railButton(home, "Espaços de trabalho", false);
     await home.evaluate(
       async (url) => {
         const apps = [
@@ -60,7 +60,7 @@ export async function exerciseScenes({ ctx, home, native, shot, signal }) {
       const end = performance.now() + 6500;
       let slot;
       do {
-        slot = await railButton(home, "Cenas", false);
+        slot = await railButton(home, "Espaços de trabalho", false);
         if (slot.width === wanted) break;
         await wait(90);
       } while (performance.now() < end);
@@ -114,12 +114,12 @@ export async function exerciseScenes({ ctx, home, native, shot, signal }) {
     const click = (name) => railButton(moviePage, name);
     const draft = moviePage.locator("textarea");
     await draft.fill("Rascunho da página");
-    const before = await railButton(moviePage, "Cenas", false);
-    await click("Cenas");
+    const before = await railButton(moviePage, "Espaços de trabalho", false);
+    await railButton(moviePage, "Espaços de trabalho", "right");
     await click("Trabalho");
     await click("Usar vídeo desta página");
     const work = await movingPicture(moviePage);
-    const after = await railButton(moviePage, "Cenas", false);
+    const after = await railButton(moviePage, "Espaços de trabalho", false);
     assert.equal(after.toolbar, toolbar.toolbar);
     assert.ok(
       after.y > before.y + 28,

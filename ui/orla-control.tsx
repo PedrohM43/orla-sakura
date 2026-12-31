@@ -36,6 +36,7 @@ import {
 } from "../core/spaces";
 import { releaseIdle, wakeReleased } from "../core/resource-control";
 import { canSleep, type Settings } from "../core/settings";
+import { returnKey, type ReturnPoint } from "../core/space-return";
 
 type Line = Measures & { key: string; label: string; panel?: boolean };
 type Metric = keyof Measures;
@@ -136,6 +137,7 @@ export function OrlaControl({
 }) {
   const [tabs, setTabs] = useState<chrome.tabs.Tab[]>([]),
     [owner, win] = useState<number>(),
+    [origin, setOrigin] = useState<number | null>(),
     [state, setMode] = useState<Mode>("standard"),
     [err, error] = useState(""),
     [message, note] = useState(""),
@@ -162,8 +164,9 @@ export function OrlaControl({
         if (!id || !live || seq !== rev) return;
         const key = modeKey(id),
           pending = suspendedKey(id),
-          prefs = await sessionStore().get([key, pending]);
+          prefs = await sessionStore().get([key, pending, returnKey(id)]);
         if (!live || seq !== rev) return;
+        setOrigin((prefs[returnKey(id)] as ReturnPoint | undefined)?.origin);
         ids.current = new Set(
           all.filter((t) => !t.discarded && t.id).map((t) => t.id!),
         );
@@ -186,7 +189,9 @@ export function OrlaControl({
       if (
         Object.keys(changes).some(
           (k) =>
-            k.startsWith("orla.game:") || k.startsWith("orla.manualDiscard:"),
+            k.startsWith("orla.game:") ||
+            k.startsWith("orla.spaceReturn:") ||
+            k.startsWith("orla.manualDiscard:"),
         )
       )
         void refresh();
@@ -329,7 +334,9 @@ export function OrlaControl({
       setMode(next);
     });
   }
-  const idle = tabs.filter((t) => canSleep(t, p, Date.now(), true)).length;
+  const idle = tabs.filter(
+    (t) => t.id !== origin && canSleep(t, p, Date.now(), true),
+  ).length;
   const sleeping = tabs.filter((t) => t.discarded).length;
   const info = !p.sleep
     ? "Suspensão desligada em Desempenho."

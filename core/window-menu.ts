@@ -109,7 +109,6 @@ export function windowMenuPlan(
   else {
     add(0, "wave", "Início do Orla", { type: "home" });
     add(0, "spaces", "Espaços de trabalho", { type: "spaces" });
-    add(0, "scenes", "Cenas", { type: "scenes" }, !!s.scenes);
     add(0, "panel", "Meu espaço", { type: "panel" }, s.drawer === "panel");
     add(
       1,

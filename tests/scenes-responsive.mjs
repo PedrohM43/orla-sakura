@@ -8,7 +8,7 @@ fs.mkdirSync(dir, { recursive: true });
 const { home, close } = await localPanel();
 try {
   home.setDefaultTimeout(9500);
-  await railButton(home, "Cenas");
+  await railButton(home, "Espaços de trabalho", "right");
   await railButton(home, "Trabalho");
   await home.locator(".scene-book textarea").fill("Meu roteiro");
   await railButton(home, "Nova cena");

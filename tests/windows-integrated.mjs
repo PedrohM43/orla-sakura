@@ -21,7 +21,7 @@ const scenes = process.argv.includes("--scenes");
 const toolbar = new Set([
   ...(scenes
     ? [
-        "Cenas",
+        "Espaços de trabalho",
         "Instagram",
         "WhatsApp",
         "Adicionar aplicativo",

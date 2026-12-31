@@ -55,7 +55,8 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
     // A change of space is not a request to dispose a live document.
     void TrimTiles(JsonElement m) {
         var keep=m.GetProperty("keep");
-        if (keep.GetArrayLength()>48) throw new InvalidDataException();
+        // Six built-in entries and eight custom spaces, four slots each.
+        if (keep.GetArrayLength()>14*tiles.Length) throw new InvalidDataException();
         var keys=keep.EnumerateArray().Select(k=>k.GetString()).ToHashSet();
         foreach(var part in tiles) {
             if(part==null) continue;

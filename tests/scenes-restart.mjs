@@ -50,7 +50,7 @@ try {
         await f.press("Enter");
         await button("Pasta Projetos").waitFor();
         await click("Adicionar aplicativo");
-        await click("Cenas");
+        await railButton(home, "Espaços de trabalho", "right");
         await click("Trabalho");
         await home
           .locator(".scene-book textarea:enabled")
@@ -75,7 +75,7 @@ try {
         };
         await choose("Gaming");
         await button("Pasta Projetos").waitFor({ state: "detached" });
-        await click("Cenas");
+        await railButton(home, "Espaços de trabalho", "right");
         await click("Trabalho");
         const gaming = home.locator(".scene-book textarea:enabled");
         await gaming.waitFor();
@@ -87,7 +87,7 @@ try {
         console.log("OK preferências próprias de Pessoal e Gaming");
       } else {
         await button("Pasta Projetos").waitFor();
-        await click("Cenas");
+        await railButton(home, "Espaços de trabalho", "right");
         await click("Trabalho");
         const journal = home.locator(".scene-book textarea:enabled");
         await journal.waitFor();

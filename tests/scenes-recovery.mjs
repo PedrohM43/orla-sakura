@@ -39,7 +39,7 @@ try {
     .fill("https://app.orla.test/");
   await button("Adicionar à barra").click();
   await shortcut("Meu app").click();
-  await click("Cenas");
+  await railButton(home, "Espaços de trabalho", "right");
   await click("Inverter lados");
   await click("Nova cena");
   await home.keyboard.insertText("Meu painel");
@@ -55,7 +55,7 @@ try {
   await button("Retirar ícone").click();
   await shortcut("Meu app").waitFor({ state: "detached" });
   await button("Recolher painel").click();
-  await click("Cenas");
+  await railButton(home, "Espaços de trabalho", "right");
   const shown = async () => (await log()).filter((e) => e.op === "show");
   const seen = await shown();
   await lastScene();

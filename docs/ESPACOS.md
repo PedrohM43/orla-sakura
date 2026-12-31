@@ -1,31 +1,51 @@
-# Espaços inteligentes e Orla Control 2.0 · Prévia local 0.8.0
+# Espaços do Orla 0.9.0 · Prévia local para Windows
 
-A variante de desenvolvimento para Windows x64 tem perfil e registro de painel próprios. O instalador e o ZIP publicados da [versão 0.5.0](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0) continuam disponíveis com a interface anterior.
+Clique no ícone de camadas **Espaços de trabalho** na barra lateral. A mesma grade reúne os cinco modos que antes ficavam entre Cenas e Espaços. A tela **Pessoal** continua disponível para pesquisa, relógio e atalhos.
+
+Feche a prévia 0.8.0 antes de abrir **Abrir-Orla-Espacos.cmd**. As duas versões usam o mesmo perfil. A atualização conserva nomes, notas, tarefas, layouts, posições, pastas e até oito espaços personalizados. Um espaço pessoal que já se chamava Cinema ou Conversa mantém o nome. Nesse caso, o novo modo ganha o sufixo “· Orla”.
+
+## Voltar à aba anterior
+
+Por exemplo, escreva parte de uma mensagem em uma aba comum. Abra **Espaços de trabalho**, passe de **Conversa** para **Cinema** e clique em **Voltar à aba**. O Orla seleciona a aba original da mesma janela. A página continua aberta durante a troca. O botão **Início** no rodapé leva à nova aba do Orla.
+
+A grade reutiliza a aba de Espaços ou uma nova aba livre. Se ambas estiverem ausentes, cria uma única aba para toda a grade. Os serviços abrem dentro dela. Ao partir da própria nova aba, **Voltar à aba** recupera a página inicial. O botão fica desativado quando o navegador inicia direto na grade, a origem é fechada ou uma das abas muda de janela.
+
+O retorno usa apenas identificadores temporários da janela e das abas. O Orla Control protege a aba de origem contra a suspensão automática e manual do Orla. Ainda vale salvar textos importantes antes de fechar o navegador ou recarregar páginas.
+
+## Escolher apps e sites
+
+Em **Conversa → Editar apps** ou **Cinema → Editar sites**, marque de uma a quatro opções. Os números indicam a ordem. Para incluir um serviço próprio, digite o endereço HTTPS em **Adicionar site**, clique em **+** e escolha **Salvar e abrir**. **Usar padrão** recupera a seleção inicial ao salvar. Para sair sem aplicar, pressione **Esc**.
+
+A grade usa as sessões dos aplicativos da barra lateral do mesmo perfil. Uma conta desconectada pode pedir login no próprio serviço. A reprodução de vídeo depende do suporte do serviço ao WebView2, da conta e das proteções de mídia. Em **Gerenciar espaços → Aplicativos**, escolha os atalhos da barra separadamente.
+
+Os [layouts do Player](CENAS.md) continuam acessíveis em **Gerenciar espaços** e com o botão direito no ícone de camadas. A seleção de sites na grade independe desses layouts.
 
 ## Como experimentar
 
-1. Com a prévia compilada, abra **Abrir-Orla-Cenas.cmd**. Use o ícone de camadas da barra para voltar aos Espaços. Na faixa superior, clique no nome do espaço ou use **Alt + Shift + 1** a **9** quando a grade estiver em foco. Esses atalhos ficam inativos durante a edição de texto.
-2. Escolha de uma a quatro páginas. A terceira opção reserva a altura inteira para a primeira página e empilha as outras duas à direita. Em uma janela estreita, as páginas ficam em coluna. Arraste os divisores, ajuste com as setas ou dê dois cliques para centralizar.
+1. Clique no nome do espaço ou use **Alt + Shift + 1** a **9** quando a grade estiver em foco. Para preservar os atalhos anteriores, a numeração segue a ordem do perfil. Passe o mouse sobre cada nome para conferir. Os atalhos ficam inativos durante a edição de texto.
+2. Escolha de uma a quatro páginas no rodapé. Com três páginas em uma janela larga, Conversa e Cinema mostram três colunas. Nos outros espaços, a primeira ocupa a altura inteira e as demais ficam empilhadas à direita. Em uma janela estreita, as páginas ficam em coluna. Arraste os divisores, ajuste com as setas ou dê dois cliques para centralizar.
 3. Clique no título para trocar o conteúdo. A alça de pontos permite arrastar uma página para outra posição. Também é possível clicar na alça e no destino. O botão de ampliar preserva a divisão. Use **Esc** para voltar.
 4. Em **Abas abertas**, arraste um endereço para uma página ou clique nos dois em sequência. O Orla abre uma cópia do endereço na grade e mantém a aba comum. O painel tem sessão própria. Informações preenchidas, o ponto de reprodução e a rolagem da aba não são transferidos.
 5. A grade lembra as alterações. **Salvar layout** guarda uma referência por espaço. Depois de editar, use **Restaurar layout** ao lado do botão Salvar. Em **Gerenciar espaços → Usar layout inicial**, volte ao modelo de fábrica. As duas operações preservam notas, tarefas, modo e abas comuns. Para recuperar uma nota que saiu da grade, volte a escolher **Caderno** no mesmo lugar lógico.
-6. Em **Gerenciar espaços**, mude os aplicativos da barra, o papel de parede e o nome. Há quatro modelos e espaço para criar mais oito. Somente espaços personalizados podem ser removidos.
+6. Em **Gerenciar espaços**, mude os aplicativos da barra, o papel de parede e o nome. Há cinco modos, a tela Pessoal e espaço para criar mais oito. Somente espaços personalizados podem ser removidos.
 7. Em **Gerenciar espaços → Abas do espaço**, marque os endereços públicos que quer guardar. **Retomar abas** abre os que faltam na janela atual e agrupa as novas abas quando há pelo menos duas. A retomada automática ao entrar no espaço vem desligada.
 
 | Espaço | Grade inicial | Modo inicial |
 | --- | --- | --- |
 | Pessoal | Relógio, pesquisa, atalhos e tema Sakura | Padrão |
+| Conversa | WhatsApp, Instagram e Discord | Padrão |
 | Trabalho | Tarefas, atalho do Gmail e caderno | Padrão |
-| Estudos | Leitura com quatro iluminações e caderno | Economia |
+| Cinema | Netflix, Prime Video e Crunchyroll | Padrão |
 | Gaming | Twitch, Discord e Spotify | Gaming |
+| Estudos | Leitura com quatro iluminações e caderno | Economia |
 
-Os serviços sugeridos aguardam o primeiro clique em **Fixar e abrir**. Depois disso, o espaço guarda o endereço e carrega o site ao mostrar aquela página. A disponibilidade e o login dependem de cada serviço.
+Conversa e Cinema carregam a seleção ao entrar no modo. Em Trabalho e Gaming, cada serviço sugerido aguarda o primeiro clique em **Fixar e abrir**. Depois disso, o espaço guarda o endereço e carrega o site ao mostrar aquela página.
 
 Em **Estudos**, cada iluminação traz uma observação e uma pergunta diferentes. Ao trocar de espaço ou recarregar a mesma aba, o exercício retoma a cena escolhida. Use **Escolher outro material** para estudar com um site seu e manter o caderno aberto.
 
 ## Orla Control 2.0
 
-Clique no velocímetro para mostrar ou recolher o painel. A grade reserva a largura necessária. Em telas muito estreitas, alterne entre o painel e as páginas. A janela lembra a escolha durante a sessão.
+O painel começa recolhido. Clique no velocímetro para mostrar ou recolher o Orla Control. Com o painel recolhido, Gaming e Estudos exibem o controle rápido do respectivo modo no topo da grade. A grade reserva a largura necessária. Em telas muito estreitas, alterne entre o painel e as páginas. A janela lembra a escolha durante a sessão.
 
 **Ativar medições** solicita a permissão opcional de processos do Chromium para o perfil. Os gráficos mostram apenas amostras reais e param quando a grade fica oculta. Na janela anônima, os contadores ficam desativados. Use o olho riscado para desligar as medições.
 
@@ -51,7 +71,7 @@ Ao digitar na barra de endereço, a lista de sugestões aparece à frente dos si
 
 ## Compilar e conferir a variante de desenvolvimento
 
-Somente a compilação com `--spaces-preview` usa a pasta `%LOCALAPPDATA%\Orla-Cenas-080` e o registro `org.orla.painel.cenas080`. Nesse caso, abra **Abrir-Orla-Cenas.cmd** na raiz das fontes para registrar o painel e entrar diretamente em Espaços. Depois de fechar a prévia, `.\Abrir-Orla-Cenas.cmd --remover-registro` remove esse registro e preserva os perfis e as notas.
+Somente a compilação com `--spaces-preview` usa a pasta `%LOCALAPPDATA%\Orla-Cenas-080` e o registro `org.orla.painel.espacos090`. Abra **Abrir-Orla-Espacos.cmd** na raiz das fontes para registrar o painel e entrar diretamente em Espaços. Depois de fechar a prévia, `.\Abrir-Orla-Espacos.cmd --remover-registro` remove esse registro e preserva os perfis e as notas. Nesta pasta, **Abrir-Orla-Cenas.cmd** também encaminha para o iniciador da 0.9.0.
 
 Com os [pré-requisitos do Orla](BUILD.md) já instalados, execute em uma cópia separada do projeto. Os comandos criam a pasta local `release\Orla`.
 
@@ -79,12 +99,13 @@ dotnet run --project tests/panel/Orla.Check.csproj -c Release
 
 Os testes abaixo usam uma área de trabalho descartável do Windows. Execute com a prévia fechada, um comando por vez, após a suíte de integração. Duas execuções independentes na mesma pasta podem disputar a gravação dos índices de regras da extensão em `_metadata`.
 
-O primeiro comando de teste abre o iniciador, registra o painel da prévia e confere o ícone e o isolamento do serviço de rede. O segundo abre os três perfis simultaneamente duas vezes, preservando o estado entre as aberturas. O terceiro confere os controles da grade com quatro destinos locais. O último verifica a barra integrada, os aplicativos e a divisão. Nenhum deles exige login. Para remover o registro exclusivo da prévia, use o comando de remoção descrito acima.
+O primeiro teste abre o iniciador, registra o painel da prévia e confere o ícone e o isolamento do serviço de rede. O segundo abre os três perfis simultaneamente duas vezes, preservando o estado entre as aberturas. Os demais conferem a grade com quatro destinos locais, o retorno à aba original, os layouts do Player, a barra integrada e a divisão. Nenhum deles exige login. Para remover o registro exclusivo da prévia, use o comando de remoção descrito acima.
 
 ```powershell
 $env:ORLA_QA_SOFTWARE_PAINT = '1'
 python tests/windows-launch.py --spaces --spaces-launcher --verify-icon --verify-network
 python tests/windows-profiles.py --spaces
 python tests/windows-panel.py --integrated --spaces
+python tests/windows-panel.py --integrated --scenes
 python tests/windows-panel.py --integrated
 ```

@@ -105,7 +105,8 @@ internal sealed class WindowMenu : Control {
                 if(button.AccessibleName!=label){
                     button.AccessibleName=label;
                     button.Text=label;
-                    tip.SetToolTip(button,icon=="video"&&!button.Active ? PlayerTip:label);
+                    tip.SetToolTip(button,icon=="spaces" ? label+" · Botão direito para os layouts do Player" :
+                        icon=="video"&&!button.Active ? PlayerTip:label);
                 }
                 button.Invalidate();
             }
@@ -259,7 +260,7 @@ internal sealed class WindowMenu : Control {
             dragging=false;
             Cursor=Cursors.Hand;
             bar.Highlight(null);
-            if(e.Button==MouseButtons.Right&&Movable)
+            if(e.Button==MouseButtons.Right&&(Movable||IconKey=="spaces"))
                 bar.ActionAt(index,true);
         }
         protected override void OnMouseCaptureChanged(EventArgs e) {

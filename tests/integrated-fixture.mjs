@@ -18,8 +18,8 @@ function simulatedPanel() {
   chrome.runtime.connectNative = (target) => {
     const name = chrome.runtime.getManifest().version_name;
     const expected =
-      name === "Orla · Prévia de Cenas"
-        ? "org.orla.painel.cenas080"
+      name === "Orla · Espaços unificados"
+        ? "org.orla.painel.espacos090"
         : name === "Orla · Prévia de interface"
           ? "org.orla.painel.previa"
           : "org.orla.painel";
@@ -49,9 +49,35 @@ function simulatedPanel() {
       postMessage(action) {
         if (closed) throw Error("Disconnected test host");
         const { op, id, box, url } = action;
-        requested.push({ op, id, box, url });
+        requested.push({
+          op,
+          id,
+          box,
+          url,
+          slot: action.slot,
+          body: action.body,
+          keep: action.keep,
+        });
         void chrome.storage.session.set({ testMessages: requested.slice() });
-        if (op === "init") dispatch({ type: "ready", sessionControl: 1 });
+        if (op === "init")
+          dispatch({
+            type: "ready",
+            sessionControl: 1,
+            grid: 1,
+            gridCache: 1,
+            inPrivate: chrome.extension.inIncognitoContext,
+          });
+        if (op === "tile" && action.body.op === "show")
+          dispatch({
+            type: "tile",
+            slot: action.slot,
+            report: {
+              type: "status",
+              id: action.body.id,
+              host: new URL(action.body.url).host,
+              loading: false,
+            },
+          });
         if (op === "prepareClear") dispatch({ type: "prepared" });
         if (op === "clearSessions") {
           void chrome.storage.session

@@ -61,7 +61,7 @@ try {
       : route.abort(),
   );
   await home.setViewportSize({ width: 1366, height: 805 });
-  await click("Cenas");
+  await railButton(p, "Espaços de trabalho", "right");
   await click("Trabalho");
   await selected("work");
   const notes = home.locator(".scene-book textarea");
@@ -90,7 +90,7 @@ try {
   await newClip(ctx, movie, p);
   const original = await snapshot();
   await p.locator("textarea").fill("Texto local de teste");
-  await click("Cenas");
+  await railButton(p, "Espaços de trabalho", "right");
   await until(
     p,
     () => document.querySelector("header").getBoundingClientRect().y === 50,

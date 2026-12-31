@@ -61,6 +61,7 @@ const ui = async () => {
 try {
   await click("Espaços de trabalho");
   await active("Pessoal");
+  await click("Abrir Orla Control");
   await key(4);
   await active("Gaming");
   assert.deepEqual(await order(), [0, 1, 2]);

@@ -516,6 +516,15 @@ function install() {
       b.type = "button";
       b.title = title;
       b.setAttribute("aria-label", title);
+      if (icon === "spaces") {
+        b.title += " · Botão direito para os layouts do Player";
+        b.addEventListener("contextmenu", (e) => {
+          if (!e.isTrusted) return;
+          e.preventDefault();
+          e.stopPropagation();
+          void act({ type: "scenes" });
+        });
+      }
       if (pressed !== undefined)
         b.setAttribute("aria-pressed", String(pressed));
       if (Object.hasOwn(artworkSource, icon)) b.append(glyph(icon));
@@ -541,7 +550,6 @@ function install() {
       bar.append(
         logo,
         button("Espaços de trabalho", "spaces", { type: "spaces" }),
-        button("Cenas", "scenes", { type: "scenes" }, !!s.scenes),
         button(
           "Meu espaço",
           "panel",

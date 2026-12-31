@@ -102,6 +102,10 @@ test("Gaming e Economia respeitam a suspensão desativada e não alteram a confi
   assert(!canSleep(t, p, 325000));
   assert(protectedTab({ "busy:41:7": true }, 41));
   assert(protectedTab({ "player-owner:41": false }, 41));
+  const state = { "orla.spaceReturn:7": { board: 17, origin: 41 } };
+  assert(protectedTab(state, 41, 7));
+  assert(!protectedTab(state, 42, 7));
+  assert(!protectedTab(state, 41, 9));
   assert(!protectedTab({ "busy:411:8": true, "busy:41:0": false }, 41));
 });
 

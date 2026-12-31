@@ -169,7 +169,15 @@ async function start(owner: number, passive = false) {
         return;
       }
       const action = link.plan.actions[msg.index];
-      if (action) invoke(owner, msg.edit === true ? { type: "apps" } : action);
+      if (action)
+        invoke(
+          owner,
+          msg.edit === true
+            ? action.type === "spaces"
+              ? { type: "scenes" }
+              : { type: "apps" }
+            : action,
+        );
       return;
     }
     if (link.response && link.response.type === msg.type) {
@@ -440,6 +448,9 @@ const boards = new Map<
   number,
   { owner: number; client: chrome.runtime.Port }
 >();
+export function isSpaceBoard(owner: number, id?: number) {
+  return id !== undefined && boards.get(id)?.owner === owner;
+}
 export function toggleGridControl(owner: number, id?: number) {
   const board = id !== undefined ? boards.get(id) : undefined;
   if (!board || board.owner !== owner) return false;

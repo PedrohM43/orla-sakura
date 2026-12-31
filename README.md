@@ -10,7 +10,7 @@ O Orla Sakura é um navegador experimental para Windows e Linux, baseado no Chro
 
 ## Qual versão estou vendo?
 
-- **[0.8.0 em desenvolvimento para Windows x64](docs/CENAS.md)**. Alterne entre Conversar, Trabalho e Cinema com o mesmo vídeo em reprodução. Marque trechos no Player, salve suas próprias cenas e organize os apps em pastas por Espaço. A barra aceita larguras de 32 a 72 px. A prévia tem perfil próprio e mantém o [Foco Inteligente](docs/FOCO.md), os [Espaços inteligentes e o Orla Control 2.0](docs/ESPACOS.md). Os downloads públicos abaixo continuam na 0.5.0.
+- **[0.9.0 em desenvolvimento para Windows x64](docs/ESPACOS.md)**. Cenas e Espaços agora compartilham um único menu. Escolha Conversa, Trabalho, Cinema, Gaming ou Estudos. Edite os serviços na grade e use **Voltar à aba** para retomar o que estava fazendo. A prévia mantém o perfil da 0.8.0, os [layouts do Player](docs/CENAS.md), o [Foco Inteligente](docs/FOCO.md) e o Orla Control 2.0. Os downloads públicos abaixo continuam na 0.5.0.
 - **[0.5.0 para Windows x64](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0)**. Organize uma, duas ou quatro páginas em **Espaços**, acompanhe lives compatíveis da Twitch no player e consulte o **Orla Control**. A lista de sugestões de endereço fica acima da grade do Gaming.
 - **[0.4.2 para Linux](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2)**. Os pacotes Linux continuam disponíveis na edição anterior. A 0.5.0 inclui somente os dois pacotes para Windows.
 
@@ -18,7 +18,8 @@ O Orla Sakura é um navegador experimental para Windows e Linux, baseado no Chro
 
 | Recurso | Guia |
 | --- | --- |
-| Cenas e personalização da barra | [Trocar de cena, salvar uma divisão e organizar pastas](docs/CENAS.md) |
+| Espaços | [Cinco modos, apps e sites, retorno à aba anterior](docs/ESPACOS.md) |
+| Player e personalização da barra | [Trocar de layout, salvar uma divisão e organizar pastas](docs/CENAS.md) |
 | Barra persistente e sessões dos apps | [Posição, sobreposição e tamanho](docs/INTERFACE.md#barra-da-janela) · [Encerrar sessões do painel](docs/PAINEL.md#sessões-e-limites) |
 | Nova aba | [Temas e papel de parede](docs/INTERFACE.md#temas-e-papel-de-parede) · [Previsão do tempo](docs/INTERFACE.md#previsão) · [Mascote opcional, desligado por padrão](docs/INTERFACE.md#meu-muse) |
 | Vídeo | [Assistir no Orla Player](docs/PLAYER.md#como-assistir) · [Baixar vídeos compatíveis e aguardar o aviso antes de fechar a aba](docs/PLAYER.md#baixar-vídeo) |

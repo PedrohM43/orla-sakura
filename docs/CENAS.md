@@ -1,12 +1,12 @@
-# Cenas e barra lateral · Orla 0.8.0
+# Layouts do Player e barra lateral · Orla 0.9.0
 
-Na prévia local para Windows x64, abra **Abrir-Orla-Cenas.cmd** depois de [preparar o pacote](ESPACOS.md). O perfil fica em `%LOCALAPPDATA%\Orla-Cenas-080`, separado da 0.7.0. Seu primeiro acesso a um app pode pedir login. O painel usa o WebView2 do Windows.
+Os cinco modos principais estão em [Espaços de trabalho](ESPACOS.md). Para ajustar a disposição de um vídeo e dos painéis, use **Layouts do Player**. A prévia local usa **Abrir-Orla-Espacos.cmd** e mantém os layouts de vídeo no perfil `%LOCALAPPDATA%\Orla-Cenas-080`. Seu primeiro acesso a um app pode pedir login. O painel usa o WebView2 do Windows.
 
 As próximas prévias reutilizam a mesma pasta e a mesma identidade da extensão. Ao abrir uma nova guia, **Manter assim** confirma sua escolha para esse perfil. Veja [como recuperar a página inicial](RECURSOS.md) se a extensão for desativada.
 
 ## Comece com um vídeo
 
-1. Abra a página do vídeo e clique na claquete **Cenas** da barra lateral.
+1. Abra a página do vídeo e clique com o botão direito em **Espaços de trabalho** na barra lateral. Dentro da grade, use **Gerenciar espaços → Layouts do Player**.
 2. Escolha uma cena. Com um único vídeo compatível na página, clique em **Usar vídeo desta página**. Também é possível usar o botão direito no vídeo e escolher **Enviar para o Orla Player**. Mantenha a aba de origem aberta.
 3. Alterne entre as cenas. A troca reutiliza o Player sem carregar novamente a página de origem. Para editar um formulário no site, clique em **Ver página**. **Ampliar vídeo** traz o vídeo de volta à área principal.
 

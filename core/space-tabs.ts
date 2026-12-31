@@ -59,6 +59,8 @@ export async function restoreSpaceTabs(
         });
         const colors = {
           personal: "purple",
+          conversation: "green",
+          cinema: "red",
           work: "blue",
           study: "cyan",
           gaming: "pink",

@@ -48,7 +48,10 @@ export async function railButton(
         if (click) await session.send("DOM.scrollIntoViewIfNeeded", { nodeId });
         const { model } = await session.send("DOM.getBoxModel", { nodeId });
         const [x1, y1, , , x2, y2] = model.border;
-        if (click) await page.mouse.click((x1 + x2) / 2, (y1 + y2) / 2);
+        if (click)
+          await page.mouse.click((x1 + x2) / 2, (y1 + y2) / 2, {
+            button: click === "right" ? "right" : "left",
+          });
         return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
       } catch {
         // A hidden list selector and a visible preference switch can have

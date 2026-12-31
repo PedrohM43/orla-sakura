@@ -171,7 +171,7 @@ try {
   await ctx.route("https://estacao.orla.test/", (r) =>
     r.fulfill({
       contentType: "text/html",
-      body: "<!doctype html><title>Estação</title>Estação",
+      body: "<!doctype html><title>Estação</title>Estação<textarea></textarea>",
     }),
   );
   const next = ctx.waitForEvent("page");
@@ -212,6 +212,50 @@ try {
   await click("Trabalho");
   await page.waitForSelector(".os-tasks");
   await check("trocar", 0);
+  // Keep WebView2 entirely on loopback. Exercise both new modes through the
+  // real menu, grid and native child windows without contacting real accounts.
+  await page.evaluate(async (urls) => {
+    const key = "orla.spaces.v1";
+    const spaces = (await chrome.storage.local.get(key))[key];
+    for (const id of ["conversation", "cinema"]) {
+      const entry = spaces.list.find((s) => s.id === id);
+      entry.slots = urls.map((url, index) =>
+        index === 3 ? { type: "empty" } : { type: "site", url },
+      );
+    }
+    await chrome.storage.local.set({ [key]: spaces });
+  }, addresses);
+  const source = await ctx.newPage();
+  await source.goto("https://estacao.orla.test/");
+  await source.locator("textarea").fill("Rascunho de teste");
+  const since = await source.evaluate(() => performance.timeOrigin);
+  await toolbar("Espaços de trabalho");
+  await page.locator(".os-return:enabled").waitFor();
+  await click("Conversa");
+  await page.waitForSelector(".os-columns [data-web]");
+  await check("conversa", 3);
+  await click("Editar apps");
+  await page.waitForSelector(".os-collection");
+  await check("editar-apps", 0);
+  await page.keyboard.press("Escape");
+  await click("Cinema");
+  await page.waitForSelector('[data-space="cinema"].os-shell [data-web]');
+  await check("cinema", 3);
+  await click("Editar sites");
+  await page.waitForSelector(".os-collection");
+  await check("editar-sites", 0);
+  await page.keyboard.press("Escape");
+  await click("Voltar à aba");
+  await source.waitForFunction(() => !document.hidden);
+  assert.equal(await source.evaluate(() => performance.timeOrigin), since);
+  assert.equal(
+    await source.locator("textarea").inputValue(),
+    "Rascunho de teste",
+  );
+  assert.equal(ctx.pages().length, 2);
+  await check("aba-anterior", 0);
+  await source.close();
+  await page.waitForSelector(".os-return:disabled");
   await click("Início");
   await page.waitForSelector(".home-canvas");
   await check("inicio", 0);

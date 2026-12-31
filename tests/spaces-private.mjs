@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { setTimeout as wait } from "node:timers/promises";
 import { privateBrowser, privateWindow } from "./private-browser.mjs";
 import { until } from "./until.mjs";
+import { railButton } from "./pane-controls.mjs";
 
 const { ctx, page, close } = await privateBrowser({
   args: ["--host-resolver-rules=MAP * ~NOTFOUND"],
@@ -73,6 +74,33 @@ try {
   const state = await outside();
   assert(!state.includes(newName) && !state.includes(marker));
   assert.equal(await journal(page).inputValue(), ownText);
+  const address = "https://privado.orla.test/dia";
+  await ctx.route(address, (r) =>
+    r.fulfill({
+      contentType: "text/html",
+      body: "<!doctype html><title>Livro</title><textarea></textarea>",
+    }),
+  );
+  const next = ctx.waitForEvent("page");
+  await secret.evaluate(
+    async (url) => chrome.tabs.create({ url, active: true }).then(() => true),
+    address,
+  );
+  const draft = await next;
+  await draft.waitForURL(address);
+  await draft.locator("textarea").fill(marker);
+  await railButton(draft, "Espaços de trabalho");
+  await secret.locator(".os-return:enabled").waitFor();
+  await select(secret, "Trabalho");
+  assert(!(await outside()).includes("orla.spaceReturn:"));
+  await click(secret, "Voltar à aba");
+  await draft.waitForFunction(() => !document.hidden);
+  assert.equal(await draft.locator("textarea").inputValue(), marker);
+  await draft.close();
+  await secret.locator(".os-return:disabled").waitFor();
+  console.log(
+    "OK Voltar à aba na sessão anônima, sem gravar a origem no perfil normal.",
+  );
   await secret.close();
   await wait(1900);
   const again = await privateWindow(ctx, page);

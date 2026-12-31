@@ -89,7 +89,7 @@ if (win) {
     throw Error("Recompile o painel com os mesmos perfis do iniciador.");
   if (
     distribution &&
-    fs.existsSync("target/panel-win/org.orla.painel.cenas080.json")
+    fs.existsSync("target/panel-win/org.orla.painel.espacos090.json")
   )
     throw Error(
       "A distribuição estável precisa de uma compilação sem --spaces-preview.",

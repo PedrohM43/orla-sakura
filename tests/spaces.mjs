@@ -116,6 +116,7 @@ try {
   await shot("gaming");
   await layout(3);
   assert.equal(await page.locator(".os-play").count(), 3);
+  await click("Abrir Orla Control");
   await page.waitForSelector(
     '.oc-modes button:first-child[aria-checked="true"]',
   );

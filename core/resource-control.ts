@@ -3,6 +3,7 @@ import { canSleep, overBudget, settings, type Settings } from "./settings";
 import { modeKey, modeOf, suspendedKey, type Mode } from "./spaces";
 import { sessionStore } from "./session";
 import { underPressure } from "./processes";
+import { returnKey, type ReturnPoint } from "./space-return";
 
 // No mode enables a setting the user disabled. The gaming preset has the
 // existing two-minute floor. Economy shortens the normal idle interval.
@@ -12,8 +13,10 @@ export function policyFor(p: Settings, mode: Mode): Settings {
 }
 
 type Session = Record<string, unknown>;
-export function protectedTab(state: Session, id: number) {
+export function protectedTab(state: Session, id: number, owner?: number) {
   return (
+    (owner !== undefined &&
+      (state[returnKey(owner)] as ReturnPoint | undefined)?.origin === id) ||
     state["player-owner:" + id] !== undefined ||
     Object.entries(state).some(
       ([k, v]) => k.startsWith("busy:" + id + ":") && v,
@@ -58,7 +61,8 @@ export async function releaseIdle(owner?: number): Promise<number[]> {
       )
         continue;
       try {
-        if (protectedTab(await sessionStore().get(null), tab.id)) continue;
+        if (protectedTab(await sessionStore().get(null), tab.id, tab.windowId))
+          continue;
         const info = await chrome.tabs.sendMessage(
           tab.id,
           { cmd: "metrics" },
@@ -76,7 +80,7 @@ export async function releaseIdle(owner?: number): Promise<number[]> {
           fresh.windowId !== tab.windowId ||
           fresh.url !== tab.url ||
           !canSleep(fresh, policy, Date.now(), early) ||
-          protectedTab(await sessionStore().get(null), tab.id)
+          protectedTab(await sessionStore().get(null), tab.id, tab.windowId)
         )
           continue;
         const result = await chrome.tabs.discard(tab.id);

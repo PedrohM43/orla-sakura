@@ -44,7 +44,8 @@ if spaces:
         raise RuntimeError("Use --integrated with --spaces")
     views = ("pessoal", "tres", "grade", "unica", "restaurada", "modal", "ajuste",
              "controle", "sem-controle", "direita", "esquerda",
-             "outra-aba", "retorno", "leitura", "retomar", "assimetrica", "duas", "remover", "trocar", "inicio")
+             "outra-aba", "retorno", "leitura", "retomar", "assimetrica", "duas", "remover", "trocar",
+             "conversa", "editar-apps", "cinema", "editar-sites", "aba-anterior", "inicio")
 ui.EnumChildWindows.argtypes = [w.HWND, callback, w.LPARAM]
 ui.GetWindowRect.argtypes = [w.HWND, c.POINTER(w.RECT)]
 ui.ClientToScreen.argtypes = [w.HWND, c.POINTER(w.POINT)]
@@ -156,6 +157,10 @@ def toolbar_button(desktop, pid, command):
                                         (0x200, 1, finish), (0x202, 0, finish)]:
                     assert ui.PostMessageW(control, msg, flags, x | ((row & 0xffff) << 16))
                     time.sleep(.035)
+            elif command["click"] == "right":
+                pos = ((box.right-box.left)//2) | (((box.bottom-box.top)//2) << 16)
+                assert ui.PostMessageW(control, 0x204, 2, pos)
+                assert ui.PostMessageW(control, 0x205, 0, pos)
             elif command["click"]:
                 assert ui.PostMessageW(control, 0xF5, 0, 0)  # BM_CLICK
             return dict(x=box.left-origin.x, y=box.top-origin.y,
@@ -447,7 +452,7 @@ def session(temp, name, desktop):
                     assert len(handles) == expected, (view, len(handles), expected)
                     if integrated and (target or view == "recolhido"):
                         layouts[view] = assert_panel(handles[0], target)
-                        if spaces and view in ("grade", "unica", "direita", "duas","assimetrica"):
+                        if spaces and view in ("grade", "unica", "direita", "duas","assimetrica","cinema"):
                             omnibox[view] = assert_omnibox(
                                 handles[0], pi.pid, desktop, len(target["boxes"]), resize=view == "grade")
                             print("OK sugestões de endereço", view, omnibox[view], flush=True)
@@ -498,7 +503,7 @@ def session(temp, name, desktop):
                     report["layouts"] = layouts
                 report["images"] = hashes
                 if spaces:
-                    assert set(omnibox) == {"grade", "unica", "direita", "duas","assimetrica"}
+                    assert set(omnibox) == {"grade", "unica", "direita", "duas","assimetrica","cinema"}
                     report["omnibox"] = omnibox
                 report["captureMode"] = ("isolated-software-compositing"
                                          if "--disable-gpu-compositing" in switches else "isolated")

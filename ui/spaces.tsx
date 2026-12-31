@@ -8,6 +8,10 @@ import {
 } from "react";
 import {
   House,
+  MessagesSquare,
+  Clapperboard,
+  CornerUpLeft,
+  Leaf,
   BriefcaseBusiness,
   GraduationCap,
   Gamepad2,
@@ -43,6 +47,9 @@ import {
 import { getApps, type AppLink, appOrigins } from "../core/apps";
 import {
   readSpaces,
+  configureSites,
+  maxSpaces,
+  modeOrder,
   editSpaces,
   spaceName,
   arrangeSpace,
@@ -84,13 +91,18 @@ import {
 } from "./space-starters";
 import { useGrid } from "./space-grid";
 import { OrlaControl } from "./orla-control";
-import { AppIcon } from "./glyphs";
+import { AppIcon, Wave } from "./glyphs";
+import { collectionSite, isCollection } from "../core/space-sites";
+import { SiteMark, CollectionEditor } from "./space-collection";
+import { useSpaceReturn } from "./use-space-return";
 import { SpaceTabs } from "./space-tabs";
 import { restoreSpaceTabs, windowAddresses } from "../core/space-tabs";
 import { PanelsTopLeft } from "lucide-react";
 import { controlPane } from "../core/pane-api";
 
 const spaceIcons = {
+  conversation: MessagesSquare,
+  cinema: Clapperboard,
   personal: House,
   work: BriefcaseBusiness,
   study: GraduationCap,
@@ -139,6 +151,7 @@ type Modal =
   | "wall"
   | "edit"
   | "spaces"
+  | "collection"
   | "tabs"
   | "restore"
   | "reset"
@@ -247,36 +260,45 @@ function useSpaces(toast: Props["toast"]) {
 
 function Divider({
   axis,
+  columns,
   move,
   save,
 }: {
   axis: "x" | "y";
+  columns: boolean;
   move: (n: number) => void;
   save: (n: number) => void;
 }) {
   const start = useRef<number | null>(null);
   const value = (el: HTMLElement) =>
     parseInt(el.parentElement!.style.getPropertyValue("--" + axis)) || 50;
+  const sideBySide = (el: HTMLElement) =>
+    columns && getComputedStyle(el).cursor === "col-resize";
   const track = (e: PointerEvent<HTMLButtonElement>) => {
     const el = e.currentTarget;
     if (!el.hasPointerCapture(e.pointerId)) return;
     const box = el.parentElement!.getBoundingClientRect();
-    move(
-      ratio(
-        100 *
-          (axis === "x"
-            ? (e.clientX - box.left) / box.width
-            : (e.clientY - box.top) / box.height),
-      ),
-    );
+    const pos = (100 * (e.clientX - box.left)) / box.width;
+    if (sideBySide(el)) {
+      // In the three-column layout both handles move horizontally.
+      // Preserve the same 30…70 stored range as the stacked layout.
+      move(ratio(50 + 2 * (pos - (axis === "x" ? 100 / 3 : 200 / 3))));
+    } else
+      move(
+        ratio(axis === "x" ? pos : (100 * (e.clientY - box.top)) / box.height),
+      );
   };
   return (
     <button
       className={"os-divider os-" + axis}
       aria-label={
-        axis === "x"
-          ? "Ajustar largura das páginas"
-          : "Ajustar altura das páginas"
+        columns
+          ? axis === "x"
+            ? "Ajustar primeira divisão"
+            : "Ajustar segunda divisão"
+          : axis === "x"
+            ? "Ajustar largura das páginas"
+            : "Ajustar altura das páginas"
       }
       title="Arraste para ajustar · Duplo clique para centralizar"
       onPointerDown={(e) => {
@@ -296,7 +318,9 @@ function Divider({
       onDoubleClick={() => save(50)}
       onKeyDown={(e) => {
         const d =
-          axis === "x" ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
+          axis === "x" || sideBySide(e.currentTarget)
+            ? ["ArrowLeft", "ArrowRight"]
+            : ["ArrowUp", "ArrowDown"];
         if (d.includes(e.key)) {
           e.preventDefault();
           save(ratio(value(e.currentTarget) + (d[0] === e.key ? -4 : 4)));
@@ -432,13 +456,25 @@ function Board({
 } & Props) {
   const { data, modify, edit, apps } = state;
   const s = state.current!;
+  const back = useSpaceReturn(state.owner!, close, toast);
+  const collection = isCollection(s.id) ? s.id : undefined;
+  const collectionLabel = s.id === "cinema" ? "Editar sites" : "Editar apps";
+  const quick =
+    s.id === "study" ? "saving" : s.id === "gaming" ? "gaming" : undefined;
+  const quickLabel = quick === "gaming" ? "Modo Gaming" : "Modo Economia";
+  const ordered = [
+    ...["personal", ...modeOrder].flatMap((id) =>
+      data!.list.filter((v) => v.id === id),
+    ),
+    ...data!.list.filter((v) => v.style === "custom"),
+  ];
   const root = useRef<HTMLDivElement>(null),
     stage = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const [modal, open] = useState<Modal>(),
     [target, pick] = useState(0),
     [name, setName] = useState(""),
-    [control, setControl] = useState(() => window.innerWidth >= 960),
+    [control, setControl] = useState(false),
     [shelf, showShelf] = useState(false),
     [tabs, setTabs] = useState(new Map<string, number>()),
     [transfer, send] = useState<Transfer>(),
@@ -447,6 +483,7 @@ function Board({
     [drag, dragging] = useState<{ axis: "x" | "y"; value: number }>(),
     [notice, tell] = useState("");
   const tiles = focus === undefined ? s.order.slice(0, s.layout) : [focus];
+  const columns = !!collection && tiles.length === 3;
   const selecting = transfer !== undefined;
   const pref = controlKey(state.owner!);
   const touched = useRef(false);
@@ -641,8 +678,8 @@ function Board({
         )
           throw Error("Este nome já está em uso.");
         if (fresh) {
-          if (d.list.length >= 12)
-            throw Error("Limite de 12 espaços atingido.");
+          if (d.list.length >= maxSpaces)
+            throw Error("Limite de " + maxSpaces + " espaços atingido.");
           d.list.push(fresh);
         } else d.list.find((a) => a.id === s.id)!.name = label;
       }, fresh?.id);
@@ -712,6 +749,7 @@ function Board({
     wall: "Papel de parede",
     edit: "Escolher página",
     spaces: "Gerenciar espaços",
+    collection: collectionLabel,
     tabs: "Abas do espaço",
     actions: "Opções da página",
     restore: "Restaurar layout",
@@ -729,7 +767,7 @@ function Board({
           setName("");
           open("new");
         }}
-        disabled={data!.list.length >= 12}
+        disabled={data!.list.length >= maxSpaces}
       >
         <Plus /> Novo espaço
       </button>
@@ -752,6 +790,20 @@ function Board({
         Aplicativos
         <ChevronRight />
       </button>
+      {collection && (
+        <button className="os-menu-item" onClick={() => open("collection")}>
+          <Settings2 /> {collectionLabel} <ChevronRight />
+        </button>
+      )}
+      {p.dock && (
+        <button
+          className="os-menu-item"
+          title="Também disponível com o botão direito em Espaços de trabalho"
+          onClick={() => apply(() => controlPane({ type: "scenes" }))}
+        >
+          <Clapperboard /> Layouts do Player <ChevronRight />
+        </button>
+      )}
       <button className="os-menu-item" onClick={() => open("reset")}>
         <History />
         Usar layout inicial
@@ -789,6 +841,7 @@ function Board({
   const resize = (axis: "x" | "y") => (
     <Divider
       axis={axis}
+      columns={columns}
       move={(value) => dragging({ axis, value })}
       save={(value) => {
         dragging(undefined);
@@ -812,8 +865,14 @@ function Board({
     >
       <div className="os-desk">
         <div className="os-flex os-topbar">
+          <div className="os-wordmark">
+            <Wave />
+            <strong>Orla</strong>
+            <span>Espaços</span>
+          </div>
           <nav aria-label="Espaços inteligentes" className="os-select">
-            {data!.list.map((v, i) => {
+            {ordered.map((v) => {
+              const i = data!.list.indexOf(v);
               const Icon = spaceIcons[v.style];
               return (
                 <button
@@ -839,33 +898,53 @@ function Board({
             <SlidersHorizontal />
           </button>
           <div className="os-fill" />
-          <div className="os-layout" role="group" aria-label="Layout">
-            {layouts.map((n, j) => {
-              const Icon = [Square, Columns2, Three, Grid2x2][j];
-              return (
-                <button
-                  key={n}
-                  aria-label={layoutLabels[j]}
-                  title={layoutLabels[j]}
-                  aria-pressed={s.layout === n}
-                  onClick={() => layout(n)}
-                >
-                  <Icon />
-                </button>
-              );
-            })}
-          </div>
-          {!control && (
+          {collection && (
             <button
-              className="os-gauge"
-              title="Abrir Orla Control"
-              aria-label="Abrir Orla Control"
-              onClick={() => showControl(true)}
+              className="os-edit-collection"
+              title={collectionLabel}
+              aria-label={collectionLabel}
+              onClick={() => open("collection")}
             >
-              <Gauge />
-              <span>Orla Control</span>
+              <Settings2 />
+              <span>{collectionLabel}</span>
             </button>
           )}
+          {quick && !control && (
+            <button
+              className="os-quick"
+              role="switch"
+              aria-label={quickLabel}
+              aria-checked={s.mode === quick}
+              title={quickLabel}
+              onClick={() =>
+                apply(() =>
+                  edit((v) => {
+                    v.mode = v.mode === quick ? "standard" : quick;
+                  }),
+                )
+              }
+            >
+              {quick === "gaming" ? <Gamepad2 /> : <Leaf />}
+              <span>{quickLabel}</span>
+              <i />
+            </button>
+          )}
+          <button
+            className="os-return"
+            disabled={!back.available}
+            aria-label="Voltar à aba"
+            title={
+              !back.available
+                ? "Sem aba anterior nesta janela"
+                : back.home
+                  ? "Voltar à nova aba"
+                  : "Voltar à aba anterior"
+            }
+            onClick={() => void back.goBack()}
+          >
+            <CornerUpLeft />
+            <span>Voltar à aba</span>
+          </button>
         </div>
         {shelf && (
           <div className="os-shelf">
@@ -921,7 +1000,9 @@ function Board({
           </div>
         )}
         <div
-          className={"os-stage os-stage-" + tiles.length}
+          className={
+            "os-stage os-stage-" + tiles.length + (columns ? " os-columns" : "")
+          }
           ref={stage}
           style={
             {
@@ -936,6 +1017,7 @@ function Board({
               report = grid.report(i);
             const address = slot.url && new URL(slot.url).host;
             const label = report?.host || address || title;
+            const known = address ? collectionSite(label) : undefined;
             const kind = address ? serviceFor(label) : slot.type;
             return (
               <section
@@ -984,13 +1066,17 @@ function Board({
                     title="Escolher página"
                     onClick={() => start(i)}
                   >
-                    {kind &&
-                    ["live", "music", "mail", "chat"].includes(kind) ? (
+                    {known ? (
+                      <SiteMark site={known} />
+                    ) : kind &&
+                      ["live", "music", "mail", "chat"].includes(kind) ? (
                       <ServiceIcon kind={kind} />
                     ) : (
                       <Icon />
                     )}
-                    <span dir="auto">{label}</span>
+                    <span dir="auto" title={label}>
+                      {known?.name ?? label}
+                    </span>
                   </button>
                   {slot.url && (
                     <>
@@ -1117,7 +1203,11 @@ function Board({
           role="group"
           aria-label="Ferramentas do espaço"
         >
-          <button title="Início" aria-label="Início" onClick={close}>
+          <button
+            title="Início"
+            aria-label="Início"
+            onClick={() => void back.goHome().catch(close)}
+          >
             <House />
           </button>
           <button
@@ -1133,6 +1223,33 @@ function Board({
             </span>
           </button>
           <div className="os-fill" />
+          <div className="os-layout" role="group" aria-label="Layout">
+            {layouts.map((n, j) => {
+              const Icon = [Square, Columns2, Three, Grid2x2][j];
+              return (
+                <button
+                  key={n}
+                  aria-label={layoutLabels[j]}
+                  title={layoutLabels[j]}
+                  aria-pressed={s.layout === n}
+                  onClick={() => layout(n)}
+                >
+                  <Icon />
+                </button>
+              );
+            })}
+          </div>
+          {!control && (
+            <button
+              className="os-gauge"
+              title="Abrir Orla Control"
+              aria-label="Abrir Orla Control"
+              onClick={() => showControl(true)}
+            >
+              <Gauge />
+              <span>Orla Control</span>
+            </button>
+          )}
           {selecting ? (
             <button onClick={stop}>
               <X />
@@ -1225,6 +1342,17 @@ function Board({
             </div>
             {modal === "spaces" ? (
               selector
+            ) : modal === "collection" && collection ? (
+              <CollectionEditor
+                kind={collection}
+                space={s}
+                apps={apps}
+                save={(urls) => {
+                  stop();
+                  max(undefined);
+                  apply(() => edit((v) => configureSites(v, urls)));
+                }}
+              />
             ) : modal === "edit" ? (
               <TilePicker apps={rail} slot={s.slots[target]} choose={change} />
             ) : modal === "actions" ? (
