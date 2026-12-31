@@ -201,6 +201,106 @@
     padding-inline: 9px;
   }
 }
+/* A wide notebook can leave a very narrow new tab even on a large screen.
+   Size these controls against the remaining pane, not the entire window. */
+@container (max-width: 310px) {
+  .home-canvas header,
+  .home-canvas footer {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .home-canvas main {
+    width: 92cqw;
+    left: 4cqw;
+    top: 50%;
+    max-height: calc(100% - 160px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 6px 3px;
+  }
+  .home-canvas main .clock {
+    align-self: center;
+    text-align: center;
+    font-size: clamp(11px, 5cqw, 14px);
+    line-height: 1.35;
+    margin: 0 0 16px;
+    text-shadow: 0 1px 5px #130622;
+  }
+  .home-canvas main time {
+    font-size: min(21cqw, 58px);
+    white-space: nowrap;
+  }
+  .home-canvas time small {
+    position: static;
+    font-size: 0.35em;
+    padding: 0 0 0 3px;
+  }
+  .home-canvas main .search {
+    flex: none;
+    height: 40px;
+    gap: 3px;
+    padding: 0 6px 0 10px;
+  }
+  .home-canvas .search input {
+    font-size: 13px;
+    text-overflow: ellipsis;
+  }
+  .home-canvas main .shortcuts {
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .home-canvas main .shortcuts .link {
+    width: clamp(36px, 15cqw, 45px);
+    height: 43px;
+  }
+  .home-canvas .shortcuts .link i {
+    width: 22px;
+    height: 22px;
+  }
+  .home-canvas .shortcuts .link span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@container (max-width: 205px) {
+  .home-canvas header,
+  .home-canvas footer {
+    justify-content: center;
+    padding: 9px 3px;
+    gap: 3px;
+  }
+  .home-canvas header .brand:has(.private-badge) .orla-wave,
+  .home-canvas .search > svg,
+  .home-canvas #orla-home-tools,
+  .home-canvas #orla-friend-slot:empty {
+    display: none;
+  }
+  .home-canvas main .search {
+    position: relative;
+    padding-inline: 8px 3px;
+  }
+  .home-canvas .search input::placeholder {
+    color: transparent;
+  }
+  .home-canvas .search:has(input:placeholder-shown):not(:focus-within)::before {
+    position: absolute;
+    content: "Buscar";
+    font-size: 12px;
+    pointer-events: none;
+  }
+  .home-canvas .theme-tools {
+    gap: 3px;
+  }
+  .home-canvas footer .theme-tools .glass {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+  }
+}
 @media (max-height: 450px) {
   .home-canvas .caption button:not(.wall-shortcut) {
     display: none;

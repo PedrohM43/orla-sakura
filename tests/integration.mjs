@@ -15,6 +15,8 @@ const cases = [
   "site-insets",
   "focus",
   "scenes",
+  "scenes-recovery",
+  "scenes-responsive",
   "rail-editor",
   "player",
   "video-download",

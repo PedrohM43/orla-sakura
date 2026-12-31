@@ -12,6 +12,43 @@ export const engineID = JSON.parse(
 ).id;
 export const engineOrigin = "chrome-extension://" + engineID + "/";
 
+// Toggling incognito unloads and reloads an unpacked extension. Closing
+// the test browser during that transition can persist DISABLE_RELOAD.
+// Observe only our disposable test settings. A command-line extension
+// may remain inactive until the next launch, where the real UI and the
+// incognito grant are checked below. Do not write to Chromium preferences.
+async function waitForAccess(root, entry) {
+  const until = performance.now() + 30000;
+  const reloading = 1 << 2; // Chromium extensions/browser/disable_reason.h
+  let stable = 0;
+  while (performance.now() < until) {
+    await delay(250);
+    let ready = false;
+    for (const name of ["Secure Preferences", "Preferences"]) {
+      try {
+        const data = JSON.parse(
+          fs.readFileSync(join(root, "Default", name), "utf8"),
+        );
+        const ext = data.extensions?.settings?.[entry];
+        if (!ext) continue;
+        const reasons = ext.disable_reasons ?? [];
+        const busy = Array.isArray(reasons)
+          ? reasons.includes(reloading)
+          : Boolean(reasons & reloading);
+        ready = ext.incognito === true && !busy;
+        break;
+      } catch {
+        /* Wait for an atomic preferences write. */
+      }
+    }
+    stable = ready ? stable + 1 : 0;
+    if (stable === 2) return;
+  }
+  throw Error(
+    "Timed out waiting for the disposable profile to save incognito access.",
+  );
+}
+
 export async function privateBrowser({
   full = false,
   args = [],
@@ -88,7 +125,7 @@ export async function privateBrowser({
       const box = config.locator("#allow-incognito");
       await box.waitFor({ state: "visible" });
       if (!(await box.evaluate((el) => !!el.checked))) await box.click();
-      await delay(1350);
+      await waitForAccess(root, entry);
     }
     await active.ctx.close();
     active = await launch();

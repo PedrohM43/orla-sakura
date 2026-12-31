@@ -85,9 +85,13 @@ export function describeScenes(
     space: run.space,
     list: scenes.map(({ id, name }) => ({ id, name })),
     active: item?.id,
+    appNotice:
+      item?.app && !s.apps.some((app) => app.id === item.app)
+        ? "O app salvo saiu da barra. Abra outro e salve a cena."
+        : undefined,
     changed: !!item && !sameLayout(item, capture(s, ws, item.id, item.name)),
     stage,
-    movie: attached,
+    movie: attached && !s.pair,
     muted: !!run.muted,
     canPlay: site && !s.player && !s.pair,
     canListen: site || attached,
@@ -146,11 +150,13 @@ export async function changeScene(
     if (a.type === "selectScene") {
       const item = rows.find((x) => x.id === a.id);
       if (!item) throw Error("Essa cena já foi removida.");
-      if (item.app && !ids.includes(item.app))
-        throw Error(
-          "Esse aplicativo saiu da barra. Recoloque o atalho ou restaure a cena.",
-        );
-      applyScene(ws, item, tab.id, s.player?.id);
+      // A removed shortcut must not strand a saved scene, launch an
+      // unrelated service or silently overwrite the saved app choice.
+      const available =
+        item.app && !ids.includes(item.app)
+          ? { ...item, app: undefined }
+          : item;
+      applyScene(ws, available, tab.id, s.player?.id);
       return;
     }
     if (a.type === "deleteScene") {

@@ -38,6 +38,7 @@ export type SceneRun = {
 };
 export type SceneView = {
   active?: string;
+  appNotice?: string;
   list: Pick<SceneItem, "id" | "name">[];
   space: string;
   changed: boolean;

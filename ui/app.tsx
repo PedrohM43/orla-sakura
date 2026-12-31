@@ -487,6 +487,7 @@ function App() {
                   <div className="link" key={i}>
                     <a
                       href={l.url}
+                      title={l.title}
                       onContextMenu={(e) => {
                         e.preventDefault();
                         edit(i);
@@ -507,7 +508,11 @@ function App() {
                   </div>
                 ))}
                 {p.links.length < 8 && (
-                  <button className="link more" onClick={() => edit(-1)}>
+                  <button
+                    className="link more"
+                    title="Adicionar"
+                    onClick={() => edit(-1)}
+                  >
                     <i>
                       <Plus size={25} />
                     </i>

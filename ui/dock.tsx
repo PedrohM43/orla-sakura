@@ -226,6 +226,8 @@ function useDrawer(toast: Props["toast"]) {
     const rev = ++serial.current;
     try {
       const next = await controlPane(action);
+      if (action.type === "selectScene" && next.scenes?.appNotice)
+        toast(next.scenes.appNotice);
       if (rev === serial.current) {
         mark(next);
         warn(false);

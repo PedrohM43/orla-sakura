@@ -23,6 +23,7 @@ Sem vídeo, a cena organiza a página e o painel. A ampliação precisa de um Pl
 - Use **Inverter lados**, escolha outro app ou ajuste o tamanho do painel pela borda. Clique no alto-falante da faixa para silenciar a aba de origem ou restaurar o som. Uma aba que já estava silenciada pelo usuário continua assim.
 - **Salvar cena** atualiza a cena selecionada. O **+** na faixa superior cria uma cópia com nome próprio. Cada Espaço comporta até oito cenas personalizadas além das três iniciais. Use o seletor para escolher uma delas.
 - A seta circular restaura uma cena inicial. A lixeira exclui uma cena criada por você. Ambas as ações pedem confirmação.
+- Se um app sair da barra, a cena continua acessível sem abrir outro serviço. Escolha um novo app e clique em **Salvar cena** para substituir o anterior. Você também pode restaurar ou excluir a cena.
 - Para recuperar a disposição anterior, clique no **×** da faixa, clique na claquete outra vez ou pressione **Esc** com a página em foco. A troca de Espaço encerra a faixa do Espaço anterior.
 
 O perfil guarda nome, identificador do app e preferências de disposição e som. As notas continuam no Caderno do Espaço. O Orla não inclui na cena o texto das conversas, senhas, endereços das páginas, vídeos ou rascunhos. A continuidade de um rascunho depende de a página ou o app manter seu conteúdo aberto. Após reiniciar, selecione o vídeo novamente.
@@ -41,6 +42,8 @@ A largura vale para o perfil. Cada Espaço tem sua própria ordem e suas pastas.
 Depois de [configurar o ambiente de teste](ESPACOS.md), use `npm.cmd test` para as regras de organização e os cálculos de layout. Os testes abaixo usam perfis descartáveis.
 
 - `node tests/scenes.mjs` confere reprodução, áudio, rascunho, marcas, salvamento e restauração.
+- `node tests/scenes-recovery.mjs` remove o app de uma cena, abre a disposição salva e escolhe outro app.
+- `node tests/scenes-responsive.mjs` verifica os limites do Caderno, da barra e da nova guia em nove larguras.
 - `node tests/rail-editor.mjs` verifica arraste, teclado, pastas, larguras e troca de lado.
 - `node tests/scenes-private.mjs` verifica o isolamento do perfil e o descarte dos dados anônimos.
 - `node tests/scenes-restart.mjs` alterna entre Pessoal e Gaming e confere os dados após reiniciar o navegador.

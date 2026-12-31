@@ -407,6 +407,8 @@ function install() {
         return;
       }
       const result = await requestPane(action);
+      if (action.type === "selectScene" && result.scenes?.appNotice)
+        message(result.scenes.appNotice);
       if (rev === sequence) render(result);
       else update();
     } catch (error) {
@@ -422,7 +424,8 @@ function install() {
     if (
       document.fullscreenElement ||
       s.role === "off" ||
-      (!s.showRail && (!s.showPanel || (!s.drawer && !s.player) || s.hidden)) ||
+      (!s.showRail &&
+        (!s.showPanel || (!s.drawer && !s.player && !s.scenes) || s.hidden)) ||
       !document.documentElement
     ) {
       detach();
