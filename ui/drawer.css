@@ -233,6 +233,7 @@
   width: 100%;
 }
 .orla-drawer:not(.film-only) > .home-player {
+  --focus-limit: clamp(104px, calc(100dvh - 268px), 68dvh);
   --list-height: min(18dvh, 146px);
   --screen-limit: 40dvh;
 }

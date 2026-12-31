@@ -4,7 +4,8 @@ import { setTimeout as wait } from "node:timers/promises";
 import { railButton } from "./pane-controls.mjs";
 
 // Check actual playback on the receiver. The generated clip alternates
-// between two shades of violet at (3, 3). No user page is ever sampled.
+// between two shades of violet in the top-left 10 × 10 source pixels.
+// Sample inside that marker even when the compact viewer scales 640 to 160.
 export async function movingPicture(page, settled = false) {
   const session = await page.context().newCDPSession(page);
   const end = performance.now() + 8500;
@@ -30,7 +31,9 @@ export async function movingPicture(page, settled = false) {
             functionDeclaration: `function () {
               const r = this.getBoundingClientRect();
               if (this.width <= 1 || !r.width || !r.height) return null;
-              const red = this.getContext('2d').getImageData(3, 3, 1, 1).data[0];
+              const col = Math.floor(4 * this.width / 640);
+              const row = Math.floor(4 * this.height / 360);
+              const red = this.getContext('2d').getImageData(col, row, 1, 1).data[0];
               const dragging = this.getRootNode().host?.classList.contains("moving-player");
               const clock = this.getRootNode().querySelector(".clock")?.textContent;
               return { red, x:r.x, y:r.y, w:r.width, h:r.height, dragging, clock };
@@ -60,9 +63,10 @@ export async function send(page) {
   await railButton(page, "Enviar para o Orla Player");
 }
 
-export async function newClip(ctx, movie) {
-  const clip = await ctx.newPage();
+export async function newClip(ctx, movie, page) {
+  const clip = page ?? (await ctx.newPage());
   await clip.goto(movie);
+  await clip.bringToFront();
   await railButton(clip, "Orla Player", false);
   await clip.evaluate(async () => {
     const film = document.querySelector("video");
@@ -72,6 +76,7 @@ export async function newClip(ctx, movie) {
     canvas.height = 360;
     const gc = canvas.getContext("2d");
     const stream = canvas.captureStream(24);
+    const [track] = stream.getVideoTracks();
     const chunks = [];
     const recorder = new MediaRecorder(stream, {
       mimeType: "video/webm;codecs=vp8",
@@ -122,14 +127,30 @@ export async function newClip(ctx, movie) {
         gc.fillStyle = "#ffc7a0";
         for (let j = 0; j < 5; j++) gc.fillRect(x + 8 + 20 * j, 260, 13, 14);
       }
+      // Some headless software compositors skip automatic capture if a
+      // canvas never gets attached to the page. Send each painted frame.
+      track.requestFrame();
       await new Promise((resolve) => setTimeout(resolve, 45));
     }
     recorder.stop();
     await done;
     stream.getTracks().forEach((t) => t.stop());
     window.localClip = new Blob(chunks, { type: "video/webm" });
+    if (!window.localClip.size)
+      throw new Error("A captura local não produziu quadros.");
     film.src = URL.createObjectURL(window.localClip);
-    await film.play();
+    try {
+      await film.play();
+    } catch (error) {
+      throw new Error(
+        "Falha no clipe de teste (" +
+          window.localClip.size +
+          " bytes, " +
+          document.visibilityState +
+          "): " +
+          (film.error?.message || error.message),
+      );
+    }
     const markers = film.addTextTrack("chapters", "Viagem", "pt");
     markers.mode = "hidden";
     markers.addCue(new VTTCue(0, 1, "A estação"));

@@ -183,7 +183,7 @@ button:focus-visible {
   .picks {
     flex: 1;
   }
-  .sound {
+  .audio {
     order: 1;
   }
   .title {
@@ -225,7 +225,6 @@ button:focus-visible {
     font-size: 10.5px;
     gap: 4px;
   }
-  .sound .extra,
   .picks .speaker {
     display: none;
   }
@@ -251,17 +250,6 @@ button:focus-visible {
     flex: 1.7 1 30px;
   }
   .picks button[aria-pressed="true"] > svg:not(.speaker) {
-    display: none;
-  }
-  .sound .text {
-    display: none;
-  }
-  .sound .mini {
-    display: block;
-  }
-}
-@container focus (min-width:268px) {
-  .sound .mini {
     display: none;
   }
 }
@@ -355,12 +343,10 @@ button:focus-visible {
   font-size: 11px;
   line-height: 1.35;
 }
-@container focus (min-width:630px) {
-  .audio {
-    order: 1;
-  }
+.sound .mini {
+  display: none;
 }
-@container focus (max-width:347px) {
+@container focus (max-width:347px) or ((min-width:630px) and (max-width:743px)) {
   .sound .text {
     display: none;
   }

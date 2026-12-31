@@ -35,5 +35,6 @@ Na engrenagem **Configurações da barra**, ative **Barra lateral fina** para pa
 
 - `npm run check` e `npm test` validam os tipos, o cálculo de espaço, os destinos e a troca de som.
 - `node tests/focus.mjs` usa páginas locais, um vídeo gerado no teste e um painel simulado. Confere o som das abas no Chromium, o rascunho, a reprodução e as medidas.
+- `node tests/focus-private.mjs` confere o isolamento das escolhas de foco e som com uma janela comum e outra anônima.
 - `python tests/windows-panel.py --integrated` compara a posição do painel WebView2 com a área reservada pelo Orla em uma área de trabalho de teste.
 - Para preparar o pacote, consulte [compilação e testes dos Espaços](ESPACOS.md).

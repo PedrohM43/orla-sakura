@@ -489,7 +489,7 @@ input {
   }
 }
 :host([data-focus="player"]) .screen {
-  max-height: clamp(104px, calc(100dvh - 268px), 68dvh);
+  max-height: var(--focus-limit, clamp(104px, calc(100dvh - 112px), 80dvh));
 }
 :host([data-focus="app"]) .screen {
   aspect-ratio: auto;

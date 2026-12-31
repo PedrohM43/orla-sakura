@@ -985,6 +985,9 @@ function useNativeRail(state: RailState | undefined, enabled: boolean) {
     ? undefined
     : enabled &&
       !state.hidden &&
+      // The optional Linux native slot is fixed at 46 px. A slim rail
+      // belongs in the page, like a right-aligned or outside panel.
+      !state.slimRail &&
       state.side === "left" &&
       state.openSide === "right";
   useEffect(() => {

@@ -30,8 +30,8 @@ const signal = async (msg) => {
   console.log(msg);
   assert.equal((await lines.next()).value, "ok");
 };
-const toolbar = async (name) => {
-  console.log("toolbar " + JSON.stringify({ name, click: true }));
+const toolbar = async (name, click = true) => {
+  console.log("toolbar " + JSON.stringify({ name, click }));
   const result = JSON.parse((await lines.next()).value);
   assert.ok(result.width > 0 && result.height > 0);
 };
@@ -74,7 +74,8 @@ try {
     await page.goto(origin + "index.html#espacos");
   await page.waitForSelector(".os-home");
   await page.evaluate(() => document.fonts.ready.then(() => true));
-  await wait(900);
+  // Wait for a visible, hit-testable window control, including on a cold start.
+  await toolbar("Meu espaço", false);
   await signal("pessoal");
   for (let index = 0; index < 4; index++) {
     const server = createServer((sock) => {

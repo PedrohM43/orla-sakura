@@ -53,6 +53,48 @@ try {
           : "<style>body{margin:0;background:#17151d;color:white;font:18px Segoe UI}header{position:fixed;top:0;left:0;right:0;height:62px;background:#262334;padding:0 24px;line-height:62px}main{padding:90px 24px}textarea{display:block;margin-top:12px;width:80%;padding:18px;background:#292432;color:white;border:1px solid #514360;border-radius:12px;font:16px Segoe UI}</style><header>Página de demonstração</header><main>Minhas anotações<textarea></textarea></main>"),
     });
   });
+  // Exercise the actual switches in the new tab, including persistence.
+  const settings = () => railButton(home, "Configurações da barra");
+  await settings();
+  const slimSwitch = home.getByRole("switch", { name: /^Barra lateral fina/ });
+  const smartSwitch = home.getByRole("switch", { name: /^Foco Inteligente/ });
+  await slimSwitch.waitFor({ timeout: 8000 });
+  assert.equal(await slimSwitch.getAttribute("aria-checked"), "false");
+  assert.equal(await smartSwitch.getAttribute("aria-checked"), "true");
+  await slimSwitch.click();
+  await until(
+    home,
+    () =>
+      document.querySelector(".app-rail")?.getBoundingClientRect().width === 34,
+  );
+  await settings();
+  await until(
+    home,
+    () =>
+      document.querySelector(".home-canvas")?.getBoundingClientRect().left ===
+      34,
+  );
+  await home.reload();
+  await until(
+    home,
+    () =>
+      document.querySelector(".home-canvas")?.getBoundingClientRect().left ===
+      34,
+  );
+  await settings();
+  await slimSwitch.click();
+  await until(
+    home,
+    () =>
+      document.querySelector(".app-rail")?.getBoundingClientRect().width === 46,
+  );
+  await settings();
+  await until(
+    home,
+    () =>
+      document.querySelector(".home-canvas")?.getBoundingClientRect().left ===
+      46,
+  );
   const p = await ctx.newPage();
   const size = (width) => p.setViewportSize({ width, height: 930 });
   const click = (name) => railButton(p, name);
@@ -213,6 +255,24 @@ try {
   assert.deepEqual(await snapshot(), before);
   assert.deepEqual(await metadata(), original);
   console.log("Desativação, som preexistente e barra fina dos dois lados.");
+  // Temporarily reserve space even if the user normally overlays apps.
+  await setPrefs({ panelPinned: false });
+  await edge(0, 34);
+  await click("Focar YouTube");
+  await edge(0, 318);
+  await p.keyboard.press("ArrowRight");
+  await p.keyboard.press("Enter");
+  await edge(0, 999);
+  await p.keyboard.press("Escape");
+  await edge(0, 34);
+  assert.equal(
+    await home.evaluate(
+      async () => (await chrome.storage.local.get("prefs")).prefs.panelPinned,
+    ),
+    false,
+  );
+  assert.deepEqual(await metadata(), original);
+  console.log("Teclado, preferências e restauração da sobreposição.");
 } finally {
   await close();
 }

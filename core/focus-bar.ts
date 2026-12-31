@@ -108,7 +108,12 @@ export function createFocusBar(
     host.toggleAttribute("data-sound-open", value);
   }
   mixer.addEventListener("click", (e) => {
-    if (e.isTrusted) expand(!!tray.hidden);
+    if (!e.isTrusted) return;
+    expand(!!tray.hidden);
+    if (!tray.hidden && e.detail === 0)
+      tray
+        .querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+        ?.focus({ preventScroll: true });
   });
   const picks = part("div", "picks");
   picks.setAttribute("role", "group");
@@ -116,8 +121,10 @@ export function createFocusBar(
   strip.append(meta, picks, tray);
   shadow.append(strip);
   let current: FocusState;
-  const select = (mode: FocusMode) =>
+  const select = (mode: FocusMode) => {
+    expand(false);
     act({ type: "focus", mode: current.mode === mode ? "together" : mode });
+  };
   const buttons = focusModes.map((mode) => {
     const button = part("button", mode);
     button.type = "button";
@@ -136,11 +143,18 @@ export function createFocusBar(
   });
   strip.addEventListener("keydown", (e) => {
     if (!e.isTrusted || e.isComposing) return;
-    if (e.key === "Escape" && !tray.hidden) {
+    const escape =
+      e.key === "Escape" &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.shiftKey &&
+      !e.metaKey &&
+      !e.repeat;
+    if (escape && !tray.hidden) {
       e.preventDefault();
       expand(false);
       mixer.focus({ preventScroll: true });
-    } else if (e.key === "Escape" && current.mode !== "together") {
+    } else if (escape && current.mode !== "together") {
       e.preventDefault();
       act({ type: "focus", mode: "together" });
     }
