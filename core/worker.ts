@@ -191,6 +191,68 @@ async function finishBoot(tab: chrome.tabs.Tab) {
   }
 }
 let adopting: Promise<void> | undefined;
+const nativeBlank = (url?: string) =>
+  /^chrome:\/\/(newtab|new-tab-page|new-tab-page-third-party|new-tab-page-incognito)\/?$/.test(
+    url || "",
+  );
+// A split worker may start after the first private navigation has already
+// finished. Recheck only native blank tabs in the window that signalled us.
+// Never replace a typed URL, a restored document or a different extension.
+const adoptingPrivate = new Set<number>();
+async function privateHome(windowId?: number) {
+  if (!isPrivate || windowId === -1) return;
+  const list = await chrome.tabs.query({
+    windowType: "normal",
+    ...(windowId === undefined ? {} : { windowId }),
+  });
+  await Promise.allSettled(
+    list.map(async (tab) => {
+      const id = tab.id;
+      if (
+        !id ||
+        !tab.incognito ||
+        tab.pinned ||
+        tab.pendingUrl ||
+        !nativeBlank(tab.url) ||
+        adoptingPrivate.has(id)
+      )
+        return;
+      adoptingPrivate.add(id);
+      try {
+        const contexts = await chrome.runtime.getContexts({ tabIds: [id] });
+        if (
+          contexts.some((c) =>
+            c.documentUrl?.startsWith(internal + "index.html"),
+          )
+        )
+          return;
+        const latest = await chrome.tabs.get(id);
+        if (
+          latest.incognito &&
+          latest.windowId === tab.windowId &&
+          !latest.pinned &&
+          !latest.pendingUrl &&
+          latest.url === tab.url
+        )
+          await chrome.tabs.update(id, { url: internal + "index.html" });
+      } finally {
+        adoptingPrivate.delete(id);
+      }
+    }),
+  );
+}
+if (isPrivate) {
+  void privateHome().catch(log);
+  chrome.windows.onCreated.addListener((win) => {
+    if (!win.incognito || win.type !== "normal") return;
+    for (const delay of [120, 650, 1800])
+      setTimeout(() => void privateHome(win.id).catch(() => {}), delay);
+  });
+  chrome.tabs.onCreated.addListener((tab) => {
+    if (tab.incognito && nativeBlank(tab.pendingUrl || tab.url))
+      setTimeout(() => void privateHome(tab.windowId).catch(() => {}), 400);
+  });
+}
 function requestHome() {
   if (!adopting)
     adopting = adoptHome()
@@ -203,9 +265,8 @@ function requestHome() {
 // Register this before awaiting policy initialization. Chromium may open an
 // empty local tab before installing the unpacked extension on an upgrade.
 async function adoptHome() {
-  const blank = (s?: string) =>
-    !!s &&
-    /^chrome:\/\/(newtab|new-tab-page|new-tab-page-third-party)\/?$/.test(s);
+  if (isPrivate) return privateHome();
+  const blank = nativeBlank;
   for (const ms of [75, 325, 900, 1500, 2500, 3000, 4500]) {
     await new Promise((resolve) => setTimeout(resolve, ms));
     const tabs = await chrome.tabs.query({ windowType: "normal" });
@@ -255,11 +316,13 @@ chrome.tabs.onUpdated.addListener((id, change, tab) => {
     change.status !== "complete" ||
     tab.pinned ||
     !belongsHere(tab) ||
-    !/^chrome:\/\/(new-tab-page-third-party|new-tab-page|newtab)\/?$/.test(
-      tab.url || "",
-    )
+    !nativeBlank(tab.url)
   )
     return;
+  if (isPrivate) {
+    void privateHome(tab.windowId).catch(log);
+    return;
+  }
   void (async () => {
     if ((await chrome.runtime.getContexts({ tabIds: [id] })).length) return;
     const current = await chrome.tabs.get(id);

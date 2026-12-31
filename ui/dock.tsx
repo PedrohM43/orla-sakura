@@ -15,6 +15,7 @@ import {
 } from "react";
 import {
   ArrowLeft,
+  CornerUpLeft,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -76,6 +77,14 @@ import {
   type PlayerInfo,
 } from "../core/player-api";
 import { createPlayer } from "../core/player-view";
+import { Music2, AudioLines, Headphones } from "lucide-react";
+import {
+  musicLabel,
+  activeMusic,
+  appService,
+  footerHeight,
+} from "../core/music-api";
+import { Music } from "./music";
 import { createFocusBar } from "../core/focus-bar";
 import { createSceneBar } from "../core/scene-bar";
 import { SpaceNotes } from "./space-tools";
@@ -428,10 +437,18 @@ function AppView({
     engine:
       "Não foi possível iniciar o WebView2. Confira a instalação do componente do Windows.",
     navigation: "O site não carregou. Verifique sua conexão e tente novamente.",
+    empty:
+      "O serviço não abriu a janela de acesso. Volte ao aplicativo e escolha outra forma de entrar.",
+    account:
+      "A página de acesso do Google não respondeu. Volte ao X para escolher outra forma de entrar.",
+    subview:
+      "O serviço não carregou esta página. Volte ao aplicativo ou tente novamente.",
     layout: "Amplie a janela do Orla e tente de novo.",
     address: "Este endereço não pode ser exibido aqui.",
   };
   const host = status?.host || app.host;
+  const returnToApp =
+    status?.subview || (app.id === "x" && host === "accounts.google.com");
   return (
     <>
       <div className="drawer-head" style={{ height: headerHeight }}>
@@ -471,13 +488,15 @@ function AppView({
                 <small dir="ltr">{host}</small>
               </span>
             </button>
-            <Small
-              title="Voltar no aplicativo"
-              disabled={!status?.canBack}
-              onClick={() => navigate("back")}
-            >
-              <ArrowLeft />
-            </Small>
+            {!returnToApp && (
+              <Small
+                title="Voltar no aplicativo"
+                disabled={!status?.canBack}
+                onClick={() => navigate("back")}
+              >
+                <ArrowLeft />
+              </Small>
+            )}
             <Small
               title="Recarregar aplicativo"
               onClick={() => navigate("reload")}
@@ -486,10 +505,38 @@ function AppView({
             </Small>
           </>
         )}
-        <Tools s={s} act={act} />
+        {returnToApp ? (
+          <button
+            className="pane-tool pane-return"
+            title={"Voltar ao " + app.name}
+            aria-label={"Voltar ao " + app.name}
+            onClick={() =>
+              navigate(status?.subview || status?.canBack ? "back" : "home")
+            }
+          >
+            <CornerUpLeft />
+            <span>Voltar ao {app.name}</span>
+          </button>
+        ) : appService(app.id) ? (
+          <button
+            className="pane-tool pane-return"
+            title="No Player"
+            aria-label="No Player"
+            onClick={() => void act({ type: "musicMode", mode: "player" })}
+          >
+            <Headphones />
+            <span>No Player</span>
+          </button>
+        ) : (
+          <Tools s={s} act={act} />
+        )}
         <Small
-          title="Recolher aplicativo"
-          onClick={() => void act({ type: "hide" })}
+          title={
+            status?.subview ? "Fechar visualização" : "Recolher aplicativo"
+          }
+          onClick={() =>
+            status?.subview ? navigate("back") : void act({ type: "hide" })
+          }
         >
           <X />
         </Small>
@@ -508,11 +555,13 @@ function AppView({
               <span>
                 {failure[error] || "O painel não conseguiu exibir este site."}
               </span>
-              {error !== "platform" && (
-                <button className="solid" onClick={() => navigate("reload")}>
-                  Tentar de novo
-                </button>
-              )}
+              {error !== "platform" &&
+                error !== "empty" &&
+                error !== "account" && (
+                  <button className="solid" onClick={() => navigate("reload")}>
+                    Tentar de novo
+                  </button>
+                )}
             </>
           ) : (
             <>
@@ -573,6 +622,7 @@ function Body({
   if (!kind) return null;
   const close = () => void act({ type: "hide" });
   const heading: Record<Drawer, string> = {
+    music: musicLabel,
     notebook: "Caderno",
     control: "Orla Control",
     shield: "Bloqueador de anúncios",
@@ -596,6 +646,8 @@ function Body({
             : kind === "history"
               ? History
               : PanelsTopLeft;
+  if (kind === "music")
+    return <Music mode="player" state={s.music} act={act} />;
   if (kind === "app" && app)
     return <AppView key={app} s={s} act={act} suspended={suspended} />;
   if (kind === "muse")
@@ -739,7 +791,7 @@ function Body({
 
 // Only the authenticated extension surface calls this. It does not mount
 // the home screen, commands palette, vault or other privileged settings.
-export function Embedded() {
+export function Embedded({ music = false }: { music?: boolean }) {
   const p = usePrefs();
   const view = useAmbience(p);
   const [msg, say] = useState("");
@@ -751,6 +803,19 @@ export function Embedded() {
   };
   const { state: s, act } = useDrawer(toast);
   if (!s || s.role === "off" || !s.showPanel || s.hidden) return null;
+  if (music) {
+    if (!s.music?.provider || (s.music.mode !== "footer" && !s.music.quick))
+      return null;
+    return (
+      <div className="music-frame">
+        <Music
+          state={s.music}
+          act={act}
+          mode={s.music.quick ? "quick" : "footer"}
+        />
+      </div>
+    );
+  }
   const show = (name: string) => {
     if (
       name === "options" ||
@@ -869,15 +934,31 @@ function Bar({
       <div className="dock-line" />
       <div className="dock-scroll" ref={list}>
         {btn(
-          s.player ? "Fechar o Orla Player e pausar" : "Orla Player",
+          s.heldVideo
+            ? "Voltar ao vídeo"
+            : s.player
+              ? "Fechar o Orla Player e pausar"
+              : "Orla Player",
           <PictureInPicture2 />,
           () => {
+            if (s.heldVideo)
+              return void act({ type: "musicMode", mode: "hidden" });
             if (!s.player) return toast(chooseVideo);
             void commandPlayer(s.player.id, { kind: "close" }).catch(() =>
               toast("O vídeo não está mais disponível."),
             );
           },
           !!s.player,
+        )}
+        {btn(
+          musicLabel,
+          s.music?.mode === "hidden" && s.music?.provider ? (
+            <AudioLines />
+          ) : (
+            <Music2 />
+          ),
+          { type: "music" },
+          activeMusic(s),
         )}
         {railIcons(s).map((app) => {
           const { action, pressed } = appButton(s, app.id);
@@ -1252,8 +1333,44 @@ export function Dock({
       ? s.player
       : undefined;
   const grouped = showDrawer || !!(movie && !floating && !s.stage);
+  const compact =
+    s.music?.provider &&
+    (s.music.quick
+      ? "quick"
+      : s.music.mode === "footer"
+        ? "footer"
+        : undefined);
+  const musicSpace = Math.max(0, vw - occupied);
   return (
     <>
+      {!!compact &&
+        !rail &&
+        !sidebar &&
+        !s.hidden &&
+        !suspended &&
+        s.showPanel &&
+        !s.stage && (
+          <div
+            className={
+              "music-slot " +
+              compact +
+              (footerHeight(musicSpace) > 68 ? " narrow" : "")
+            }
+            style={{
+              [s.side]: occupied + (compact === "quick" ? 8 : 0),
+              width:
+                compact === "footer"
+                  ? musicSpace
+                  : Math.min(320, Math.max(0, musicSpace - 16)),
+              height:
+                compact === "footer"
+                  ? footerHeight(musicSpace)
+                  : "min(280px, 80dvh)",
+            }}
+          >
+            <Music state={s.music} act={act} mode={compact} />
+          </div>
+        )}
       {s.scenes && <SceneBar state={s.scenes} act={act} />}
       {tools &&
         createPortal(

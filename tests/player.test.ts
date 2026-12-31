@@ -7,7 +7,7 @@ import {
   stamp,
 } from "../core/player-api";
 import { timeCode, chapterList } from "../core/player-chapters";
-import { arrange, floatingMovie } from "../core/pane-layout";
+import { arrange, floatingMovie, readingLayout } from "../core/pane-layout";
 import { defaults } from "../core/settings";
 
 test("perfis antigos recebem o player minimalista sem listas extras", () => {
@@ -92,6 +92,26 @@ test("o vídeo encaixado reserva espaço e compartilha uma única coluna com os 
   assert.equal(opposite.railOffset, 350);
   assert.equal(opposite.offset, 0);
   assert.equal(arrange(1280, { ...pane, hidden: true }).occupied, 0);
+});
+
+test("o player adapta a coluna a páginas largas e sobe em janelas estreitas", () => {
+  for (const side of ["left", "right"] as const) {
+    const s = { ...pane, side, width: 640 };
+    const wide = readingLayout(1440, 900, s, 1100);
+    assert.equal(wide.width, 294);
+    assert.equal(wide[side], 340);
+    const compact = readingLayout(720, 680, s);
+    assert.equal(compact[side], 46);
+    assert.equal(compact.width, 674);
+    assert.ok(compact.stacked);
+    assert.ok(
+      !readingLayout(720, 680, { ...s, drawer: "app", pinned: true }).stacked,
+    );
+    assert.ok(
+      !readingLayout(720, 680, { ...s, player: { floating: true } }).stacked,
+    );
+    assert.ok(!readingLayout(720, 480, s).stacked);
+  }
 });
 
 test("o player flutuante respeita as duas bordas e os quatro cantos, inclusive com WebView2", () => {

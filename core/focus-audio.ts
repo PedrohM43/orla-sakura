@@ -3,9 +3,10 @@ import { sessionStore } from "./session";
 import { paneKey } from "./pane-api";
 import { panelKey } from "./side-panel";
 import { playerKey } from "./player-api";
+import { type MediaSeat, sourceInWindow } from "./media-tab";
 import type { SceneWindow } from "./scene-presets";
 
-type Player = { id: string; tab: number; floating: boolean };
+type Player = { id: string; tab: number; floating: boolean; seat?: MediaSeat };
 const session = sessionStore();
 const key = (owner: number) => "focus-muted:" + owner;
 
@@ -70,18 +71,24 @@ export function syncFocusAudio(owner: number, closed = false) {
         valid(t) &&
         (t.splitViewId ?? -1) < 0,
     );
-    const source = tabs.find(
-      (t) => t.id === player?.tab && !t.active && valid(t),
-    );
+    const media =
+      player && (enabled || sceneMute)
+        ? await sourceInWindow(tabs, player.tab, player.seat)
+        : undefined;
+    const source =
+      media && (!media.active || player?.seat) && valid(media)
+        ? media
+        : undefined;
     const next: number[] = [];
     const sceneSource = sceneMute
-      ? tabs.find(
+      ? (source ??
+        tabs.find(
           (t) =>
             t.id === (player?.tab ?? run?.tab) &&
             valid(t) &&
             (player || t.active) &&
             (t.splitViewId ?? -1) < 0,
-        )
+        ))
       : undefined;
     if (sceneSource?.id) next.push(sceneSource.id);
     if (enabled && page?.id && source?.id) {
@@ -99,13 +106,17 @@ export function syncFocusAudio(owner: number, closed = false) {
         if (held.has(tabId)) continue;
         const live = await chrome.tabs.get(tabId);
         if (
-          live.windowId !== owner ||
+          live.windowId !==
+            (tabId === source?.id && player?.seat
+              ? player.seat.window
+              : owner) ||
           !valid(live) ||
           !live.mutedInfo ||
           live.mutedInfo.muted ||
           (tabId === sceneSource?.id
             ? !player && !live.active
-            : live.active !== (tabId === page?.id))
+            : !(tabId === source?.id && player?.seat) &&
+              live.active !== (tabId === page?.id))
         )
           continue;
         held.add(tabId);

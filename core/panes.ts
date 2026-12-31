@@ -47,12 +47,27 @@ import {
 import { menuTransition, windowMenuPlan, type Viewport } from "./window-menu";
 import { resolveScene, resolveTone } from "./atmosphere";
 import { readWeather, updateWeather, weatherKey } from "./weather";
-import { playerInfo, stopPlayer, trackPlayer } from "./player-host";
+import {
+  playerInfo,
+  stopPlayer,
+  trackPlayer,
+  pauseForMusic,
+} from "./player-host";
+import {
+  services,
+  appService,
+  musicApp,
+  serviceById,
+  matchesService,
+} from "./music-api";
+import { mediaCommand, watchMusic } from "./music-host";
 import { change, settings, validLink, type Settings } from "./settings";
 import { panelKey } from "./side-panel";
 import { surface, topSite, trackFrames, trustedUI } from "./frame";
 import {
   clearPanelSessions,
+  pageKeyboard,
+  updatePanelTheme,
   trackGrid,
   toggleGridControl,
   isSpaceBoard,
@@ -123,6 +138,8 @@ async function pin(url: string, p: Settings): Promise<AppLink> {
 }
 async function findApp(id: string | undefined, apps: AppLink[], p: Settings) {
   if (!id) return;
+  const service = appService(id);
+  if (service) return { ...service, id };
   if (!id.startsWith("pin-"))
     return assistantSite(id) ?? apps.find((app) => app.id === id);
   for (const entry of p.pins) {
@@ -131,6 +148,16 @@ async function findApp(id: string | undefined, apps: AppLink[], p: Settings) {
   }
 }
 function setDrawer(ws: Workspace, kind: Drawer | null, app?: string) {
+  if (ws.music) {
+    delete ws.music.quick;
+    if (
+      (ws.drawer === "music" || appService(ws.app)) &&
+      kind !== "music" &&
+      !appService(app) &&
+      ws.music.mode === "player"
+    )
+      ws.music.mode = "hidden";
+  }
   if (ws.drawer !== kind || ws.app !== app) chooseFocus(ws, "together");
   if (kind && kind !== "app") clearSound(ws);
   ws.drawer = kind;
@@ -258,7 +285,8 @@ async function info(
   );
   // The Chromium side panel takes over the icons and apps. Keep the movie
   // on the visible page, without a duplicate rail or a second viewer.
-  const player =
+  const audioPanel = ws.drawer === "music" || !!appService(ws.app);
+  const video =
     showRail &&
     !hidden &&
     !native &&
@@ -268,9 +296,11 @@ async function info(
     (allowed || hosted[panelKey(owner)])
       ? await playerInfo(owner, p, tabs, tab)
       : undefined;
+  const player = audioPanel ? undefined : video;
   const film = !!player && !player.floating;
   const attached = !!app && allowed && ws.drawer === "app";
   const focusEnabled =
+    !audioPanel &&
     p.smartFocus &&
     allowed &&
     showRail &&
@@ -350,6 +380,8 @@ async function info(
     pair,
     pinned: ws.sceneRun?.pinned ?? p.panelPinned,
     width: ws.sceneRun?.width ?? p.panelWidth,
+    music: ws.music,
+    heldVideo: audioPanel && !!video,
     player,
     ...viewInfo(owner, app?.id),
   };
@@ -451,6 +483,92 @@ async function run(
   }
   const before = JSON.stringify(ws);
   switch (a.type) {
+    case "music": {
+      const m = (ws.music ??= { mode: "player" });
+      if (ws.drawer === "music" || appService(ws.app)) {
+        setDrawer(ws, null);
+        m.mode = "hidden";
+      } else if (m.provider && m.mode === "hidden" && !ws.hidden) {
+        m.quick = !m.quick;
+      } else {
+        m.mode = "player";
+        setDrawer(ws, "music");
+      }
+      break;
+    }
+    case "musicMode": {
+      const m = ws.music;
+      if (!m) break;
+      if (a.mode === "dismiss") {
+        delete m.quick;
+        break;
+      }
+      if (!["player", "footer", "hidden", "end"].includes(a.mode)) break;
+      if (a.mode === "player") setDrawer(ws, "music");
+      else if (ws.drawer === "music" || appService(ws.app)) setDrawer(ws, null);
+      delete m.quick;
+      if (a.mode === "end") {
+        await mediaCommand(owner, m, "pause").catch(ignore);
+        delete ws.music;
+      } else m.mode = a.mode;
+      break;
+    }
+    case "musicService": {
+      const provider = serviceById(a.provider);
+      if (
+        !provider ||
+        !["panel", "tab", "open"].includes(a.use) ||
+        !(await trustedUI(sender))
+      )
+        return result;
+      const playing = tabs
+        .filter(
+          (t) =>
+            belongsHere(t) &&
+            !t.pendingUrl &&
+            !t.discarded &&
+            matchesService(provider, t.url),
+        )
+        .sort(
+          (a, b) =>
+            Number(b.audible) - Number(a.audible) ||
+            (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0),
+        )[0];
+      const panel =
+        a.use === "panel" &&
+        (await chrome.runtime.getPlatformInfo()).os === "win";
+      let tab = panel ? undefined : playing?.id;
+      if (!panel && !tab && a.use === "tab")
+        throw Error("Abra o serviço nesta janela antes de conectar a aba.");
+      if (!panel && !tab)
+        tab = (
+          await chrome.tabs.create({
+            url: provider.url,
+            windowId: owner,
+            active: true,
+          })
+        ).id;
+      else if (tab && a.use === "open")
+        await chrome.tabs.update(tab, { active: true });
+      if (!panel && !tab) throw Error("Não foi possível abrir o serviço.");
+      if (
+        ws.music?.provider &&
+        (ws.music.provider !== provider.id || ws.music.tab !== tab)
+      )
+        await mediaCommand(owner, ws.music, "pause").catch(ignore);
+      if (panel) retryView(owner);
+      setDrawer(
+        ws,
+        panel ? "app" : "music",
+        panel ? musicApp(provider.id) : undefined,
+      );
+      ws.music = {
+        provider: provider.id,
+        mode: "player",
+        ...(tab ? { tab } : {}),
+      };
+      break;
+    }
     case "scenes":
     case "selectScene":
     case "saveScene":
@@ -745,6 +863,10 @@ async function run(
     clearSound(ws);
   }
   if (JSON.stringify(ws) !== before) {
+    if (result.player && (ws.drawer === "music" || appService(ws.app)))
+      await pauseForMusic(owner);
+    if (a.type !== "music" && a.type !== "musicMode" && ws.music)
+      delete ws.music.quick;
     if (ws.drawer !== "app" || ws.app !== app?.id || ws.hidden) hideView(owner);
     await save(owner, ws);
   }
@@ -801,8 +923,10 @@ async function clearSessions(sender: Sender, wanted?: number) {
           for (const w of wins) {
             if (w.id === undefined || !belongsHere(w)) continue;
             const ws = await load(w.id);
-            if (ws.drawer !== "app") continue;
-            setDrawer(ws, null);
+            if (ws.drawer !== "app" && !ws.music) continue;
+            if (ws.drawer === "app" || ws.drawer === "music")
+              setDrawer(ws, null);
+            delete ws.music;
             hideView(w.id);
             await save(w.id, ws);
             refresh(w.id);
@@ -896,6 +1020,7 @@ async function changes(changes: Record<string, chrome.storage.StorageChange>) {
   const [p, apps] = await Promise.all([settings(), getApps()]);
   const ids = new Set(apps.map((x) => x.id));
   for (const assistant of assistantSites) ids.add(assistant.id);
+  for (const service of services) ids.add(musicApp(service.id));
   if (links)
     for (const entry of p.pins) {
       const link = await pin(entry.url, p).catch(() => undefined);
@@ -905,6 +1030,7 @@ async function changes(changes: Record<string, chrome.storage.StorageChange>) {
     wins.map(async (win) => {
       const owner = win.id;
       if (!owner || !belongsHere(win)) return;
+      if (appearance) updatePanelTheme(owner, p.theme);
       await locked(owner, async () => {
         const ws = await load(owner);
         const before = JSON.stringify(ws);
@@ -924,6 +1050,7 @@ async function changes(changes: Record<string, chrome.storage.StorageChange>) {
         }
         if (!p.dock) {
           delete ws.sceneRun;
+          delete ws.music;
           setDrawer(ws, null);
           stopViews(owner);
           await stopPlayer(owner);
@@ -971,6 +1098,7 @@ async function reconnectSites() {
 }
 export function trackPanes() {
   trackFrames();
+  watchMusic(load);
   trackPlayer(refresh, async (owner, split) => {
     if (!(await settings()).dock)
       throw Error("Ative a barra lateral nas preferências do Orla.");
@@ -979,6 +1107,10 @@ export function trackPanes() {
       ws.hidden = false;
       if (split) {
         setDrawer(ws, "divide");
+        hideView(owner);
+      } else if (ws.drawer === "music" || appService(ws.app)) {
+        setDrawer(ws, null);
+        if (ws.music?.provider) ws.music.mode = "footer";
         hideView(owner);
       } else if (ws.drawer === undefined) ws.drawer = null;
       if (!split && ws.sceneRun?.active) {
@@ -1036,6 +1168,10 @@ export function trackPanes() {
     void reconnectSites().catch(ignore);
   });
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (msg?.cmd === "orla-page-focus") {
+      pageKeyboard(sender);
+      return;
+    }
     if (
       msg?.cmd === "orla-clear-panel-sessions" &&
       sender.id === chrome.runtime.id

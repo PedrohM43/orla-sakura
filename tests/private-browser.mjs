@@ -88,6 +88,17 @@ export async function privateBrowser({
     let config;
     if (viaEscudo) {
       assert(enableFull);
+      await active.page
+        .getByRole("button", { name: "Nova janela anônima do Orla" })
+        .click();
+      const missing = active.page.getByRole("dialog", {
+        name: "Janela anônima do Orla",
+      });
+      await missing.waitFor({ state: "visible" });
+      assert.match(await missing.innerText(), /no Orla e no uBlock Origin/);
+      await missing
+        .getByRole("button", { name: "Fechar configuração anônima" })
+        .click();
       // No UI polling should be needed to enable the complete engine.
       await until(
         active.page,

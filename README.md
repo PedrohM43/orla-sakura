@@ -10,6 +10,7 @@ O Orla Sakura é um navegador experimental para Windows e Linux, baseado no Chro
 
 ## Qual versão estou vendo?
 
+- **[0.9.1 em avaliação local](docs/ORLA-0.9.1.md)**. O Orla Music acompanha a navegação no Player, no rodapé ou em segundo plano. A aba ativa ganha uma faixa lilás. A lateral reserva espaço para a página, devolve o teclado ao campo clicado e compartilha o WhatsApp com Conversa na mesma janela.
 - **[0.9.0 para Windows x64](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.0)**. Cenas e Espaços agora compartilham um único menu. Escolha Conversa, Trabalho, Cinema, Gaming ou Estudos e use **Voltar à aba** para retomar a página original. Conheça os [cinco modos](docs/ESPACOS.md), os [layouts do Player](docs/CENAS.md) e o [Foco Inteligente](docs/FOCO.md).
 - A [versão 0.5.0](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0) continua disponível para quem procura a edição anterior dos Espaços.
 - **[0.4.2 para Linux](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2)**. Os pacotes Linux continuam disponíveis na edição anterior. A 0.9.0 inclui somente os dois pacotes para Windows.

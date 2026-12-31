@@ -3,7 +3,7 @@
   "incognito": "split",
   "externally_connectable": { "ids": ["jnjhipgfmpeoabbohllmehbhphfnkhmp"] },
   "name": "Orla",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "minimum_chrome_version": "155",
   "description": "Abas, privacidade e ferramentas de leitura do navegador Orla.",
   "optional_permissions": ["processes", "nativeMessaging"],
@@ -94,6 +94,6 @@
     }
   },
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://*.googlevideo.com/videoplayback; worker-src 'self'; base-uri 'none'; frame-src 'none'; form-action 'none'"
+    "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; style-src 'self'; img-src 'self' blob: data: https://i.scdn.co https://cdn-images.dzcdn.net https://cdn-images-1.dzcdn.net https://cdn-images-2.dzcdn.net https://cdn-images-3.dzcdn.net https://cdn-images-4.dzcdn.net https://lh3.googleusercontent.com https://i.ytimg.com https://i1.sndcdn.com https://i2.sndcdn.com https://i3.sndcdn.com https://i4.sndcdn.com https://m.media-amazon.com https://images-na.ssl-images-amazon.com https://is1-ssl.mzstatic.com https://is2-ssl.mzstatic.com https://is3-ssl.mzstatic.com https://is4-ssl.mzstatic.com https://is5-ssl.mzstatic.com https://is6-ssl.mzstatic.com; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://*.googlevideo.com/videoplayback; worker-src 'self'; base-uri 'none'; frame-src 'none'; form-action 'none'"
   }
 }

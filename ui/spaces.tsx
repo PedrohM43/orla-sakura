@@ -1083,7 +1083,11 @@ function Board({
                   {slot.url && (
                     <>
                       <button
-                        title="Voltar no site"
+                        title={
+                          report?.subview
+                            ? "Fechar visualização e voltar ao site"
+                            : "Voltar no site"
+                        }
                         disabled={!report?.canBack}
                         onClick={() => grid.control(i, "back")}
                       >
@@ -1144,34 +1148,45 @@ function Board({
                       tasks={slot.type === "tasks"}
                     />
                   ) : slot.type === "site" ? (
-                    <div className="os-placeholder">
-                      <Globe />
-                      <strong>{address}</strong>
-                      <small>
-                        {grid.error ||
-                          (report?.error || report?.type === "error"
-                            ? "Não foi possível carregar este site."
-                            : report?.type === "hidden"
-                              ? "O site pediu para fechar."
-                              : report?.loading === false
-                                ? "Site no painel do Windows"
-                                : "Abrindo site…")}
-                      </small>
-                      <button
-                        className="os-neutral"
-                        onClick={() => grid.control(i, "home")}
-                      >
-                        Tentar novamente
-                      </button>
-                      <button
-                        className="os-neutral"
-                        onClick={() =>
-                          void chrome.tabs.create({ url: slot.url })
-                        }
-                      >
-                        Abrir em aba comum <ArrowUpRight />
-                      </button>
-                    </div>
+                    report?.shared ? (
+                      <div className="os-placeholder">
+                        <MessagesSquare />
+                        <strong>WhatsApp em uso no Orla</strong>
+                        <small>
+                          Recolha o WhatsApp na barra lateral para continuar
+                          aqui, na mesma conversa.
+                        </small>
+                      </div>
+                    ) : (
+                      <div className="os-placeholder">
+                        <Globe />
+                        <strong>{address}</strong>
+                        <small>
+                          {grid.error ||
+                            (report?.error || report?.type === "error"
+                              ? "Não foi possível carregar este site."
+                              : report?.type === "hidden"
+                                ? "O site pediu para fechar."
+                                : report?.loading === false
+                                  ? "Site no painel do Windows"
+                                  : "Abrindo site…")}
+                        </small>
+                        <button
+                          className="os-neutral"
+                          onClick={() => grid.control(i, "home")}
+                        >
+                          Tentar novamente
+                        </button>
+                        <button
+                          className="os-neutral"
+                          onClick={() =>
+                            void chrome.tabs.create({ url: slot.url })
+                          }
+                        >
+                          Abrir em aba comum <ArrowUpRight />
+                        </button>
+                      </div>
+                    )
                   ) : slot.type !== "empty" ? (
                     <SpaceStarter
                       type={slot.type}

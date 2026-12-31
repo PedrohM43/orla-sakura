@@ -7,6 +7,9 @@ import os
 from pathlib import Path
 import re
 import runpy
+import shutil
+import winreg
+from contextlib import contextmanager
 import subprocess
 import sys
 import tempfile
@@ -26,9 +29,11 @@ ui.CreateDesktopW.restype = w.HANDLE
 ui.EnumDesktopWindows.argtypes = [w.HANDLE, callback, w.LPARAM]
 ui.CloseDesktop.argtypes = [w.HANDLE]
 ui.IsWindowVisible.argtypes = [w.HWND]
-dev = "--development" in sys.argv
-extension = Path("dist").resolve() if dev else root / "extension"
+isolated_host = "--isolated-host" in sys.argv
+dev = "--development" in sys.argv or isolated_host
+extension = Path("dist").resolve() if "--development" in sys.argv else root / "extension"
 integrated = "--integrated" in sys.argv
+keyboard = "--keyboard" in sys.argv
 spaces = "--spaces" in sys.argv
 scenes = "--scenes" in sys.argv
 views = ("adicionar", "painel", "muse", "compacta", "oculta", "esquerda", "direita", "divisao", "quatro")
@@ -39,6 +44,10 @@ if scenes:
     if not integrated or spaces:
         raise RuntimeError("Use --integrated --scenes")
     views = ("pastas", "trabalho", "cinema", "app-cena", "app-invertido", "recolhido")
+if keyboard:
+    if not integrated or spaces or scenes:
+        raise RuntimeError("Use --integrated --keyboard")
+    views = ()
 if spaces:
     if not integrated:
         raise RuntimeError("Use --integrated with --spaces")
@@ -65,6 +74,47 @@ class Startup(c.Structure):
 
 class ProcessInfo(c.Structure):
     _fields_ = [("process", w.HANDLE), ("thread", w.HANDLE), ("pid", w.DWORD), ("tid", w.DWORD)]
+
+
+@contextmanager
+def test_registration(folder):
+    """Use the packaged native executable without replacing the user's binding."""
+    global extension
+    if not isolated_host:
+        yield
+        return
+    original = extension
+    copy = folder / "dist"
+    shutil.copytree(original, copy)
+    name = "org.orla.painel.qa" + os.urandom(12).hex()
+    manifest = json.loads((panel_binary.parent / "org.orla.painel.json").read_bytes())
+    assert manifest["name"] == "org.orla.painel" and manifest["path"] == panel_binary.name
+    for file in ("worker.js", "app.js"):
+        js = copy / file
+        src = js.read_bytes()
+        assert b'"org.orla.painel"' in src
+        js.write_bytes(src.replace(b'"org.orla.painel"', b'"' + name.encode("ascii") + b'"'))
+    manifest.update(name=name, path=str(panel_binary))
+    config = folder / (name + ".json")
+    config.write_text(json.dumps(manifest), encoding="utf8")
+    key = "SOFTWARE\\Chromium\\NativeMessagingHosts\\" + name
+    hive, view = winreg.HKEY_CURRENT_USER, winreg.KEY_WOW64_64KEY
+    try:
+        with winreg.OpenKey(hive, key, 0, view | winreg.KEY_READ):
+            raise FileExistsError(key)
+    except FileNotFoundError:
+        pass
+    with winreg.CreateKeyEx(hive, key, 0, view | winreg.KEY_SET_VALUE) as handle:
+        winreg.SetValueEx(handle, "", 0, winreg.REG_SZ, str(config))
+    try:
+        extension = copy
+        yield
+    finally:
+        extension = original
+        with winreg.OpenKey(hive, key, 0, view | winreg.KEY_READ) as handle:
+            assert winreg.QueryValueEx(handle, "") == (str(config), winreg.REG_SZ)
+            assert winreg.QueryInfoKey(handle)[:2] == (0, 1)
+        winreg.DeleteKeyEx(hive, key, view)
 
 
 def windows(desktop, pid, notice=False):
@@ -169,9 +219,66 @@ def toolbar_button(desktop, pid, command):
     raise AssertionError("Missing native toolbar control: " + command["name"])
 
 
+class ThreadFocus(c.Structure):
+    _fields_ = [("size", w.DWORD), ("flags", w.DWORD), ("active", w.HWND),
+                ("focus", w.HWND), ("other", w.HWND * 4), ("caret", w.RECT)]
+
+
+def keyboard_action(desktop, pid, action):
+    # Only a WS_CHILD of our disposable window on our hidden desktop.
+    # No global input, desktop switch, attachment to the user's GUI or keyboard hook.
+    assert keyboard and Path(psutil.Process(pid).exe()) == binary
+    root_window, = windows(desktop, pid)
+    owner = w.DWORD()
+    tid = ui.GetWindowThreadProcessId(root_window, c.byref(owner))
+    assert tid and owner.value == pid and root_window in windows(desktop, pid)
+    child = find_control(root_window, "Orla · Painel")
+    assert child and ui.GetParent(child) == root_window
+    ui.GetGUIThreadInfo.argtypes = [w.DWORD, c.POINTER(ThreadFocus)]
+    ui.SetFocus.argtypes = [w.HWND]
+    ui.SetFocus.restype = w.HWND
+    ui.GetForegroundWindow.restype = w.HWND
+    def read():
+        state = ThreadFocus(size=c.sizeof(ThreadFocus))
+        assert ui.GetGUIThreadInfo(tid, c.byref(state))
+        return state
+    if action == "assign":
+        thread = kernel.GetCurrentThreadId()
+        assert ui.GetThreadDesktop(thread) == desktop
+        assert ui.AttachThreadInput(thread, tid, True)
+        try:
+            ui.SetFocus(child)
+            assert read().focus == child
+        finally:
+            assert ui.AttachThreadInput(thread, tid, False)
+        time.sleep(.08)
+        state = read()
+        assert state.focus == child, "Native test did not start focused in the app"
+    else:
+        assert action == "type"
+        for _ in range(75):
+            state = read()
+            if state.focus == root_window:
+                break
+            time.sleep(.025)
+        assert state.focus == root_window, ("Keyboard stuck in panel", state.focus == child,
+                                            state.active == root_window, ui.GetForegroundWindow() == root_window,
+                                            not ui.GetForegroundWindow())
+        # The key is routed to the actual focus as reported by Windows.
+        vk = ord("Q")
+        scan = ui.MapVirtualKeyW(vk, 0) << 16
+        assert ui.PostMessageW(state.focus, 0x100, vk, scan | 1)
+        assert ui.PostMessageW(state.focus, 0x101, vk, scan | 0xC0000001)
+    return {"ok": True}
+
+
 def driver_result(driver, desktop, pid):
     while True:
         data = driver.stdout.readline().strip()
+        if keyboard and data.startswith("keyboard "):
+            result = keyboard_action(desktop, pid, data[9:])
+            print(json.dumps(result), file=driver.stdin, flush=True)
+            continue
         if not integrated or not data.startswith("toolbar "):
             return data
         result = toolbar_button(desktop, pid, json.loads(data[8:]))
@@ -373,6 +480,7 @@ def session(temp, name, desktop):
         frame = profile / "Orla-Sakura-Frame"
         frame.mkdir()
         (frame / "manifest.json").write_bytes(Path("assets/sakura-frame.json").read_bytes())
+        (frame / "tab.png").write_bytes(Path("assets/sakura-tab.png").read_bytes())
         extensions += "," + str(frame)
     args = [str(binary), "--user-data-dir=" + str(profile), "--load-extension=" + extensions,
             *switches, "--host-resolver-rules=MAP * ~NOTFOUND", "--remote-debugging-address=127.0.0.1",
@@ -405,6 +513,8 @@ def session(temp, name, desktop):
         assert sockets == {"127.0.0.1"}
         env = dict(os.environ, ORLA_ENGINE=str(binary), ORLA_EXTENSION=str(extension))
         script = "tests/windows-integrated.mjs" if integrated else "tests/windows-panel.mjs"
+        if keyboard:
+            script = "tests/windows-keyboard.mjs"
         if spaces:
             script = "tests/windows-spaces.mjs"
         with subprocess.Popen(["node", script] + (["--scenes"] if scenes else []), stdin=subprocess.PIPE,
@@ -503,7 +613,7 @@ def session(temp, name, desktop):
                     raise RuntimeError("Windows panel validation did not finish")
                 report = json.loads(summary)
                 assert driver.wait(timeout=15) == 0 and report["ok"] and len(set(hashes.values())) + len(layouts) == len(views)
-                if integrated:
+                if integrated and not keyboard:
                     assert len(layouts) == (3 if scenes else len(views) - 1 if spaces else 9)
                     report["layouts"] = layouts
                 report["images"] = hashes
@@ -550,7 +660,11 @@ if __name__ == "__main__":
             # to its desktop. This never switches the interactive desktop.
             if integrated:
                 assert original and ui.SetThreadDesktop(w.HANDLE(desktop))
-            report = session(folder, session_name, desktop)
+            with test_registration(folder):
+                report = session(folder, session_name, desktop)
+                if isolated_host:
+                    report["temporaryHostName"] = True
+                    report["nativeHostSHA256"] = sha256(panel_binary)
         finally:
             if integrated and original:
                 ui.SetThreadDesktop(w.HANDLE(original))
@@ -571,9 +685,13 @@ if __name__ == "__main__":
         if scenes:
             out = Path("artifacts") / ("cenas-dev" if dev else "cenas-windows")
             report["scripts"]["windows-scenes.mjs"] = sha256(Path("tests/windows-scenes.mjs"))
+        if keyboard:
+            out=Path("artifacts") / ("keyboard-dev" if dev else "keyboard-windows")
+            report["scripts"]["windows-keyboard.mjs"] = sha256(Path("tests/windows-keyboard.mjs"))
         out.mkdir(exist_ok=True, parents=True)
         for view in report["images"]:
             image = folder / ("janela-" + view + ".png")
             (out / image.name).write_bytes(image.read_bytes())
         (out / "windows-panel.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
-        print("OK", len(views), "Windows checks, test browser closed and package inventory verified")
+        count = len(report["inputs"]) if keyboard else len(views)
+        print("OK", count, "Windows checks, test browser closed and package inventory verified")

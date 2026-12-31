@@ -2,14 +2,16 @@
 // full-screen app shells can instead use the raw viewport. Constrain those
 // that actually cross a reserved edge, without moving any site DOM nodes,
 // reading page text, or rewriting the site's inline styles.
-export function pageInsets() {
+export function pageInsets(beforeScan?: () => void) {
   const youtube = /(^|\.)youtube\.com$/.test(location.hostname);
+  const search = /(^|\.)google\.(com|com\.br|pt)$/.test(location.hostname);
   const key =
     "data-orla-inset-" +
     crypto.getRandomValues(new Uint32Array(1))[0].toString(16);
   let marked: Element[] = [];
   let left = 0,
     toolbar = 0,
+    footer = 0,
     right = 0,
     scheduled = 0,
     delayed = 0;
@@ -37,6 +39,9 @@ export function pageInsets() {
       shells.observe(watchedBody, { childList: true });
     }
     clear();
+    // Measure the unmodified site before applying width corrections. A
+    // reading from the previous frame could observe our own min-width:0.
+    beforeScan?.();
     const width = document.documentElement.clientWidth || innerWidth;
     const height = document.documentElement.clientHeight || innerHeight;
     if (width - left - right < 60) return;
@@ -55,7 +60,7 @@ export function pageInsets() {
     if (left) xs.push(4, Math.round(left / 2), left - 2);
     if (right)
       xs.push(width - 5, width - Math.round(right / 2), width - right + 2);
-    if (toolbar)
+    if (toolbar || footer)
       xs.push(
         Math.round(left + (width - left - right) / 2),
         left + 12,
@@ -98,7 +103,17 @@ export function pageInsets() {
       const fluidChild =
         el.parentElement === document.body &&
         (style.position === "static" || style.position === "relative");
-      const sticky = !!toolbar && style.position === "sticky";
+      const sticky = !!(toolbar || footer) && style.position === "sticky";
+      const r = el.getBoundingClientRect();
+      const shell =
+        (fluidChild ||
+          el === document.body ||
+          absolute ||
+          style.position === "fixed") &&
+        r.width >= width - left - right - 1 &&
+        r.height >= 36 &&
+        r.left <= left + 2 &&
+        r.right >= width - right - 2;
       if (
         (style.position !== "fixed" && !absolute && !fluidChild && !sticky) ||
         style.visibility !== "visible" ||
@@ -106,15 +121,14 @@ export function pageInsets() {
         (absolute && el !== document.body && el.offsetParent !== document.body)
       )
         continue;
-      const r = el.getBoundingClientRect();
       // Preserve intentionally off-screen menus and transformed controls.
       if (
         r.width < 12 ||
         r.height < 8 ||
         r.right < 1 ||
         r.left > width - 1 ||
-        r.left < -3 ||
-        r.right > innerWidth + (fluidChild ? left : 0) + 3
+        (!shell &&
+          (r.left < -3 || r.right > innerWidth + (fluidChild ? left : 0) + 3))
       )
         continue;
       if (
@@ -137,13 +151,24 @@ export function pageInsets() {
         r.top >= -1 &&
         r.top < toolbar &&
         r.width >= Math.min(usable * 0.46, 350);
-      const yRule = shiftTop
-        ? "top:" +
-          (top + toolbar) +
-          "px!important;max-height:calc(100dvh - " +
-          toolbar +
-          "px)!important;"
-        : "";
+      const bottom = Number.parseFloat(style.bottom);
+      const shiftBottom =
+        footer &&
+        Number.isFinite(bottom) &&
+        bottom >= 0 &&
+        bottom < footer &&
+        r.bottom > height - footer &&
+        r.bottom <= height + 2 &&
+        (style.position === "fixed" || sticky || (absolute && shell));
+      const yRule =
+        (shiftTop
+          ? "top:" +
+            (top + toolbar) +
+            "px!important;max-height:calc(100dvh - " +
+            (toolbar + footer) +
+            "px)!important;"
+          : "") +
+        (shiftBottom ? "bottom:" + (bottom + footer) + "px!important;" : "");
       if (sticky) {
         if (yRule) {
           rules.push(
@@ -154,9 +179,9 @@ export function pageInsets() {
         continue;
       }
       if (fluidChild) {
-        if (r.width > usable + 1 && r.width >= width - 1 && gap >= left - 1) {
+        if (r.width > usable + 1 && (shell || gap >= left - 1)) {
           rules.push(
-            `html:root:not(:fullscreen) body > [${key}="${marked.length}"]{box-sizing:border-box!important;max-width:100%!important;min-width:0!important}`,
+            `html:root:not(:fullscreen) body > [${key}="${marked.length}"]{box-sizing:border-box!important;max-width:100%!important;min-width:0!important;${gap < left - 1 ? "margin-left:0!important;" : ""}}`,
           );
           marked.push(el);
         }
@@ -164,7 +189,7 @@ export function pageInsets() {
       }
       const fits = gap >= left - 1 && end >= right - 1;
       if (fits && !yRule) continue;
-      if (absolute && r.width < width - 12) continue;
+      if (absolute && !shell && r.width < width - 12) continue;
       // A transformed ancestor already supplies its own containing block.
       let within = false;
       for (
@@ -213,6 +238,46 @@ export function pageInsets() {
       marked.forEach((el, i) => el.setAttribute(key, String(i)));
       fixed.replaceSync("@media screen {" + rules.join("") + "}");
     }
+    // On the results page the Google logo is positioned outside the form.
+    // Measure it *after* the fixed header has been inset, including after a
+    // sticky transition. Move the complete search group, never just the logo
+    // into the text field. Never inspect search terms or results.
+    if (search && (left || right)) {
+      const logo = document.querySelector("#logo, #searchform .logo");
+      const form =
+        logo?.closest("form") || document.querySelector("#searchform form");
+      if (logo && form && form.contains(logo)) {
+        const b = logo.getBoundingClientRect();
+        const delta = Math.ceil(left + 12 - b.left);
+        if (
+          b.width > 0 &&
+          b.height > 0 &&
+          delta > 0 &&
+          delta <= 240 &&
+          !marked.includes(form)
+        ) {
+          const box = form.getBoundingClientRect();
+          const max = Math.max(
+            80,
+            Math.floor(width - right - box.left - delta - 8),
+          );
+          rules.push(
+            "html:root:not(:fullscreen) [" +
+              key +
+              '="' +
+              marked.length +
+              '"]{translate:' +
+              delta +
+              "px 0!important;min-width:0!important;max-width:" +
+              max +
+              "px!important}",
+          );
+          form.setAttribute(key, String(marked.length));
+          marked.push(form);
+          fixed.replaceSync("@media screen {" + rules.join("") + "}");
+        }
+      }
+    }
   }
   function defer() {
     if (!watching || scheduled || document.hidden) return;
@@ -250,8 +315,8 @@ export function pageInsets() {
       if (idx >= 0) document.adoptedStyleSheets.splice(idx, 1);
     }
   }
-  function set(a: number, b: number, c = 0) {
-    if (a + b + c === 0) {
+  function set(a: number, b: number, c = 0, d = 0) {
+    if (a + b + c + d === 0) {
       stop();
       return;
     }
@@ -260,12 +325,15 @@ export function pageInsets() {
       a === left &&
       b === right &&
       c === toolbar &&
-      document.adoptedStyleSheets.includes(base)
+      d === footer &&
+      document.adoptedStyleSheets.includes(base) &&
+      document.adoptedStyleSheets.includes(fixed)
     )
       return;
     left = a;
     right = b;
     toolbar = c;
+    footer = d;
     if (!watching) {
       watching = true;
       window.addEventListener("load", defer);
@@ -283,13 +351,17 @@ export function pageInsets() {
         ${left ? "margin-left:" + left + "px!important;" : ""}
         ${right ? "margin-right:" + right + "px!important;" : ""}
         ${toolbar ? "margin-top:" + toolbar + "px!important;scroll-padding-top:" + toolbar + "px!important;" : ""}
+        ${footer ? "padding-bottom:" + footer + "px!important;scroll-padding-bottom:" + footer + "px!important;" : ""}
         max-width:calc(100% - ${left + right}px)!important;
+        min-width:0!important;
         box-sizing:border-box!important
       }
       html:root:not(:fullscreen)>body {
+        min-width:0!important;
         max-width:100%!important;
         box-sizing:border-box!important
       }
+      ${search ? `html:root:not(:fullscreen) body :is(#searchform,#cnt,#main,#rcnt,#center_col,#appbar,#rso) {box-sizing:border-box!important;min-width:0!important;max-width:100%!important}` : ""}
       ${youtube ? watchLayout(left + right) : ""}
     }`);
     defer();

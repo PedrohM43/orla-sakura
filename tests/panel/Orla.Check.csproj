@@ -10,6 +10,14 @@
   <ItemGroup>
     <Compile Include="../../native/panel/PanelData.cs" Link="PanelData.cs" />
     <Compile Include="../../native/panel/TileMeter.cs" Link="TileMeter.cs" />
+    <Compile Include="../../native/panel/PanelHost.cs" Link="PanelHost.cs" />
+    <Compile Include="../../native/panel/PanelNavigation.cs" Link="PanelNavigation.cs" />
+    <Compile Include="../../native/panel/SharedWhatsApp.cs" Link="SharedWhatsApp.cs" />
+    <Compile Include="../../native/panel/Music.cs" Link="Music.cs" />
+    <Compile Include="../../native/panel/Layout.cs" Link="Layout.cs" />
+    <Compile Include="../../native/panel/LocalAssistant.cs" Link="LocalAssistant.cs" />
+    <Compile Include="../../native/panel/WindowMenu.cs" Link="WindowMenu.cs" />
+    <EmbeddedResource Include="../../core/music-bridge.js" LogicalName="Orla.MusicBridge.js" />
     <Reference Include="Microsoft.Web.WebView2.Core">
       <HintPath>../../target/panel-win/Microsoft.Web.WebView2.Core.dll</HintPath>
     </Reference>

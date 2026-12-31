@@ -1,4 +1,10 @@
 import type { AppLink } from "./apps";
+import {
+  musicApp,
+  type MusicId,
+  type MusicCommand,
+  type MusicData,
+} from "./music-api";
 import { isPrivate, belongsHere } from "./context";
 import { profileOrPrivate } from "./session";
 import { readSpaces } from "./spaces";
@@ -9,6 +15,7 @@ import type { MenuCommand, MenuPlan } from "./window-menu";
 declare const __ORLA_PANEL_NAME__: string;
 
 type Link = {
+  media?: Map<number, (data?: MusicData) => void>;
   port: chrome.runtime.Port;
   capable: Promise<boolean>;
   finish: (ok: boolean) => void;
@@ -26,6 +33,7 @@ type Link = {
   tiles?: boolean;
   gridMonitor?: boolean;
   gridCache?: boolean;
+  enhanced?: boolean;
   board?: {
     client: chrome.runtime.Port;
     tab: number;
@@ -92,7 +100,7 @@ async function start(owner: number, passive = false) {
   // independent from WebView2, which starts only for a requested app.
   const window = await chrome.windows.get(owner);
   if (!window.focused || !belongsHere(window)) return;
-  const key = await profile();
+  const [key, preferences] = await Promise.all([profile(), settings()]);
   const port = chrome.runtime.connectNative(
     typeof __ORLA_PANEL_NAME__ === "string"
       ? __ORLA_PANEL_NAME__
@@ -115,6 +123,7 @@ async function start(owner: number, passive = false) {
   }, 15000);
   port.onDisconnect.addListener(() => {
     clearTimeout(timeout);
+    link.media?.forEach((finish) => finish());
     link.finish(false);
     link.response?.finish(false);
     void chrome.runtime.lastError;
@@ -122,6 +131,10 @@ async function start(owner: number, passive = false) {
   });
   port.onMessage.addListener((msg) => {
     if (links.get(owner) !== link) return;
+    if (msg.type === "music") {
+      link.media?.get(msg.serial)?.(msg.result ?? undefined);
+      return;
+    }
     if (msg.type === "ready") {
       clearTimeout(timeout);
       if (isPrivate && msg.inPrivate !== true) {
@@ -133,6 +146,7 @@ async function start(owner: number, passive = false) {
       link.tiles = msg.grid === 1;
       link.gridMonitor = msg.gridMonitor === 1;
       link.gridCache = msg.gridCache === 1;
+      link.enhanced = msg.panelVersion >= 2;
       if (link.windowMenu) refresh(owner);
       return;
     }
@@ -217,6 +231,7 @@ async function start(owner: number, passive = false) {
         host: msg.host,
         loading: !!msg.loading,
         canBack: !!msg.canBack,
+        subview: !!msg.subview,
         error: msg.error || undefined,
         zoom: msg.zoom,
       };
@@ -229,6 +244,7 @@ async function start(owner: number, passive = false) {
   port.postMessage({
     op: "init",
     profile: key,
+    theme: preferences.theme,
     ...(isPrivate ? { inPrivate: true } : {}),
   });
   if (isPrivate && !(await capable)) return;
@@ -237,6 +253,22 @@ async function start(owner: number, passive = false) {
 
 export function hasWindowMenu(owner: number) {
   return !!links.get(owner)?.shown;
+}
+export function updatePanelTheme(owner: number, theme: string) {
+  const link = links.get(owner);
+  if (link?.enhanced) link.port.postMessage({ op: "theme", theme });
+}
+export function pageKeyboard(sender: chrome.runtime.MessageSender) {
+  const tab = sender.tab;
+  if (sender.id !== chrome.runtime.id || !tab?.active || !belongsHere(tab))
+    return;
+  const link = links.get(tab.windowId);
+  if (!link?.enhanced || (!link.id && !link.board && !link.shown)) return;
+  try {
+    link.port.postMessage({ op: "pageFocus" });
+  } catch {
+    /* closing */
+  }
 }
 export function menuWidth(owner: number) {
   const link = links.get(owner);
@@ -326,6 +358,40 @@ export function hideView(owner: number, tab?: number) {
 export function retryView(owner: number) {
   unavailable.delete(owner);
   failure.delete(owner);
+}
+let serial = 0;
+export async function nativeMusic(
+  owner: number,
+  provider: MusicId,
+  command: MusicCommand,
+  value = 0,
+) {
+  const link = links.get(owner);
+  const id = musicApp(provider);
+  if (!link?.enhanced || !link.seen.has(id)) return;
+  const sequence = (serial = (serial + 1) % 0x7fffffff);
+  const replies = (link.media ??= new Map());
+  if (replies.size >= 5) return;
+  return new Promise<MusicData | undefined>((resolve) => {
+    const finish = (data?: MusicData) => {
+      clearTimeout(timer);
+      replies.delete(sequence);
+      resolve(data);
+    };
+    const timer = setTimeout(finish, 2400);
+    replies.set(sequence, finish);
+    try {
+      link.port.postMessage({
+        op: "music",
+        id,
+        serial: sequence,
+        command,
+        value,
+      });
+    } catch {
+      finish();
+    }
+  });
 }
 export function navigateView(owner: number, id: string, op: BrowserControl) {
   const link = links.get(owner);

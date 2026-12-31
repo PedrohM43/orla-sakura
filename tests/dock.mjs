@@ -170,6 +170,7 @@ try {
     ["ArrowDown", "Espaços de trabalho"],
     ["ArrowDown", "Meu espaço"],
     ["ArrowDown", "Orla Player"],
+    ["ArrowDown", "Orla Music"],
     ["ArrowDown", "WhatsApp"],
     ["End", "Configurações da barra"],
     ["ArrowDown", "Início do Orla"],

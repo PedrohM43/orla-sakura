@@ -14,13 +14,14 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="Exists('packages.lock.json')">true</RestoreLockedMode>
     <BaseOutputPath>../../target/orla-panel/</BaseOutputPath>
-    <Version>0.9.0</Version>
+    <Version>0.9.1</Version>
     <Product>Orla Sakura</Product>
     <Description>Painel integrado do Orla</Description>
     <DebugType>none</DebugType>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="../../core/windows-profiles.json" LogicalName="Orla.WindowsProfiles.json" />
+    <EmbeddedResource Include="../../core/music-bridge.js" LogicalName="Orla.MusicBridge.js" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" GeneratePathProperty="true" />
     <None Include="$(PkgMicrosoft_Web_WebView2)\LICENSE.txt" Link="WebView2-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(PkgMicrosoft_Web_WebView2)\NOTICE.txt" Link="WebView2-NOTICE.txt" CopyToOutputDirectory="PreserveNewest" />

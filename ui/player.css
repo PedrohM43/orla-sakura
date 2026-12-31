@@ -40,6 +40,54 @@
     0 14px 42px #15052756,
     0 0 0 1px #dfb2ff52;
 }
+.card .source-tab {
+  display: flex;
+  height: 34px;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 0 10px;
+  margin-bottom: 5px;
+  border-radius: 8px;
+  color: #faefff;
+  background: linear-gradient(110deg, #38274a, #241b32);
+  box-shadow: inset 0 2px #d9a4fa;
+}
+.card .source-tab:hover {
+  background: #463157;
+}
+.card .source-tab .source-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: start;
+  font-size: 12px;
+  font-weight: 600;
+}
+.source-tab .source-logo {
+  width: 17px;
+  height: 12px;
+  border-radius: 4px;
+  background: #f03;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.source-tab .source-logo::before {
+  content: "";
+  margin-left: 1px;
+  border: solid transparent;
+  border-width: 3px 0 3px 5px;
+  border-left-color: white;
+}
+.card .source-tab svg {
+  margin-inline-start: auto;
+  color: #dbb7ff;
+  width: 14px;
+  flex: none;
+}
 .screen {
   position: relative;
   width: 100%;

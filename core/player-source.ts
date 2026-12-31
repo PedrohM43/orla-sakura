@@ -445,6 +445,11 @@ function listen() {
       reply({ ready: true });
       return;
     }
+    if (m?.cmd === "orla-video-pause" && !sender.tab) {
+      if (source && source.id === m.id) source.video.pause();
+      reply({ ok: true });
+      return;
+    }
     if (m?.cmd !== "orla-video-release" && m?.cmd !== "orla-video-ready")
       return;
     const item = [pending, source].find((entry) => entry && entry.id === m.id);

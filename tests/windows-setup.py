@@ -39,7 +39,7 @@ def check(condition, reason):
         raise RuntimeError(reason)
 
 
-def paths_checked(folder, certificate):
+def paths_checked(folder, certificate, lab=None):
     if certificate:
         import orla_signing as signing
         installer = folder / signing.DEV_INSTALLER
@@ -47,11 +47,11 @@ def paths_checked(folder, certificate):
         sums = [(signing.DEV_SUMS, installer), (signing.DEV_SUMS, archive)]
         signing.verify_pe(installer, certificate)
     else:
-        installer = folder / "OrlaSetup.exe"
+        installer = lab / "OrlaSetup-lab.exe" if lab else folder / "OrlaSetup.exe"
         archive = folder / "Orla-Windows-x64.zip"
-        sums = [("OrlaSetup.exe.sha256", installer), ("SHA256SUMS.txt", archive)]
+        sums = [(installer.name + ".sha256", installer), ("SHA256SUMS.txt", archive)]
     for name, file in sums:
-        lines = (folder / name).read_text("ascii").splitlines()
+        lines = (file.parent / name).read_text("ascii").splitlines()
         check(digest(file) + "  " + file.name in lines, f"Wrong digest for {file.name}")
     return installer, archive
 
@@ -69,13 +69,24 @@ def compare_zip(zipfile_path, target):
         print("Checked all", len(package.infolist()), "files from the ZIP", flush=True)
 
 
-def run(folder, launch, certificate):
-    uninstall_key = UNINSTALL
+def run(folder, launch, certificate, lab=None):
+    # A separate AppId and host key keep the user's installed version intact.
+    uninstall_key = UNINSTALL.replace("OrlaSakura_is1", "OrlaSakuraInstallerLab_is1") if lab else UNINSTALL
+    existing = read_key(UNINSTALL, "InstallLocation")
+    existing_version = read_key(UNINSTALL, "DisplayVersion")
     if certificate:
         sys.path.insert(0, str(ROOT / "scripts"))
         import orla_signing as signing
         uninstall_key = UNINSTALL.replace("OrlaSakura_is1", "OrlaSakuraDev_is1")
-    installer, archive = paths_checked(folder, certificate)
+    installer, archive = paths_checked(folder, certificate, lab)
+    if lab:
+        import ctypes
+        size = ctypes.windll.version.GetFileVersionInfoSizeW(str(installer), None)
+        check(size > 0, "Missing installer version information")
+        info = ctypes.create_string_buffer(size)
+        check(ctypes.windll.version.GetFileVersionInfoW(str(installer), 0, size, info)
+              and "Orla Sakura (laboratório)".encode("utf-16-le") in info.raw,
+              "The laboratory test requires a laboratory executable")
     check(not read_key(uninstall_key, None), "The installer is already in use for this user")
     panel = read_key(PANEL)
     with tempfile.TemporaryDirectory(prefix="Orla QA instalação ") as home:
@@ -149,6 +160,10 @@ def run(folder, launch, certificate):
                         raise RuntimeError("The final uninstall process did not complete")
                     time.sleep(.25)
         check(not read_key(uninstall_key, None) and read_key(PANEL) == panel, "Unexpected registry change")
+        if lab:
+            check(read_key(UNINSTALL, "InstallLocation") == existing
+                  and read_key(UNINSTALL, "DisplayVersion") == existing_version,
+                  "The laboratory installer changed the normal installation")
         check((target / "minhas-notas.txt").read_bytes() == b"keep", "Extra file removed")
         remaining = sorted(file.relative_to(target).as_posix() for file in target.rglob("*") if file.is_file())
         check(remaining == ["minhas-notas.txt"], f"Leftover files: {remaining}")
@@ -158,10 +173,13 @@ def run(folder, launch, certificate):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", type=Path)
-    parser.add_argument("--dev-certificate", help="Expected certificate SHA-256 for the Dev edition")
+    kind = parser.add_mutually_exclusive_group()
+    kind.add_argument("--dev-certificate", help="Expected certificate SHA-256 for the Dev edition")
+    kind.add_argument("--lab", type=Path, help="Directory with the isolated installer built with --lab")
     parser.add_argument("--launch", action="store_true", help="Also run the three-profile smoke test")
     arguments = parser.parse_args()
     default = ROOT / "release" / f"v{VERSION}"
     if arguments.dev_certificate:
         default = default / "dev"
-    run((arguments.release or default).resolve(), arguments.launch, arguments.dev_certificate)
+    run((arguments.release or default).resolve(), arguments.launch, arguments.dev_certificate,
+        arguments.lab.resolve() if arguments.lab else None)

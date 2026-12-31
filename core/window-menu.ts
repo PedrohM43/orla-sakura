@@ -1,7 +1,8 @@
 import { menuBase, palettes } from "./atmosphere";
-import { arrange, iconWidth, type Box } from "./pane-layout";
+import { arrange, iconWidth, readingLayout, type Box } from "./pane-layout";
 import { appButton, type RailState, type Action } from "./pane-api";
 import { railIcons } from "./rail-plan";
+import { musicLabel, activeMusic } from "./music-api";
 
 // A new tab can pass through about:blank and either Chromium NTP URL
 // before the extension or the destination site has its first document.
@@ -22,6 +23,7 @@ export type Viewport = {
   scale: number;
   scrollbar: number;
   suspended: boolean;
+  readingMinimum?: number;
 };
 export type MenuCommand = Action | { type: "closePlayer" };
 type MenuKey = {
@@ -78,7 +80,11 @@ export function windowMenuPlan(
   const units = (n: number) => Math.round(n * scale);
   const vw = units(width),
     vh = units(height);
-  const { railOffset } = arrange(width, { ...s, menuWidth: css });
+  const surface = { ...s, menuWidth: css };
+  const { railOffset } =
+    typeof v.readingMinimum === "number" && Number.isFinite(v.readingMinimum)
+      ? readingLayout(width, height, surface, v.readingMinimum)
+      : arrange(width, surface);
   const top = s.hidden ? 0 : units(s.sceneTop ?? 0);
   const w = pixels(s.hidden ? 17 : railWidth),
     h = s.hidden ? Math.min(vh, pixels(62)) : vh - top;
@@ -113,9 +119,22 @@ export function windowMenuPlan(
     add(
       1,
       "video",
-      s.player ? "Fechar o Orla Player e pausar" : "Orla Player",
-      { type: "closePlayer" },
+      s.heldVideo
+        ? "Voltar ao vídeo"
+        : s.player
+          ? "Fechar o Orla Player e pausar"
+          : "Orla Player",
+      s.heldVideo
+        ? { type: "musicMode", mode: "hidden" }
+        : { type: "closePlayer" },
       !!s.player,
+    );
+    add(
+      1,
+      s.music?.mode === "hidden" && s.music?.provider ? "beats" : "music",
+      musicLabel,
+      { type: "music" },
+      activeMusic(s),
     );
     for (const app of railIcons(s)) {
       dragIds[buttons.length] = app.id;

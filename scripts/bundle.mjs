@@ -244,6 +244,7 @@ export async function bundleInterface(
       "spaces",
       "control",
       "drawer",
+      "music",
       "rail-editor",
       "appearance",
       "companion",

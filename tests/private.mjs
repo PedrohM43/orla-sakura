@@ -84,6 +84,35 @@ try {
     both,
   );
   const secret = await privateWindow(ctx, page, false);
+  const more = ctx.waitForEvent("page");
+  await secret.evaluate(async () =>
+    chrome.tabs.create({ windowId: (await chrome.windows.getCurrent()).id }),
+  );
+  const extra = await more;
+  await extra.waitForURL(origin + "index.html**", { timeout: 13000 });
+  assert.equal(
+    await extra.evaluate(() => chrome.extension.inIncognitoContext),
+    true,
+  );
+  await extra
+    .getByRole("button", { name: "Orla Player", exact: true })
+    .waitFor({ timeout: 8000 });
+  await extra.close();
+  if (both) {
+    await page.bringToFront();
+    const launched = ctx.waitForEvent("page", { timeout: 13000 });
+    await page
+      .getByRole("button", { name: "Nova janela anônima do Orla" })
+      .click();
+    const other = await launched;
+    await other.waitForURL(origin + "index.html**");
+    assert.equal(
+      await other.evaluate(() => chrome.extension.inIncognitoContext),
+      true,
+    );
+    await other.close();
+  }
+  await secret.bringToFront();
   const privateId = await secret.evaluate(
     async () => (await chrome.windows.getCurrent()).id,
   );

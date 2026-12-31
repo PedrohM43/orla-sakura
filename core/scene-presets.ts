@@ -1,4 +1,5 @@
 import type { Edge } from "./pane-layout";
+import type { MusicState } from "./music-api";
 import { clampPanelWidth } from "./settings";
 import type { Drawer } from "./pane-api";
 import type { FocusChoice } from "./focus";
@@ -157,6 +158,7 @@ export function sameLayout(a: SceneItem, b: SceneItem) {
 // Temporary runtime state is strictly per window. The persistent copy
 // never includes the media ticket, tab id, URL, notes or conversation.
 export type SceneWindow = SceneBaseline & {
+  music?: MusicState;
   sceneRun?: SceneRun;
   expanded?: string;
 };

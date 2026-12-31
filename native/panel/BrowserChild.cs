@@ -1,27 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.Json;
 
 namespace Orla.Painel;
-
-internal readonly record struct Layout(int Width, int Height, int X, int Y, int W, int H, bool Right, bool Pair, int SideWidth) {
-    public static Layout Parse(JsonElement e, bool menu=false) {
-        static int N(JsonElement o, string key) => o.GetProperty(key).GetInt32();
-        var layout = new Layout(N(e,"vw"), N(e,"vh"), N(e,"x"), N(e,"y"),
-            N(e,"w"), N(e,"h"), e.GetProperty("right").GetBoolean(),
-            e.GetProperty("pair").GetBoolean(), N(e,"outside"));
-        if (layout.Width is < 100 or > 32768 || layout.Height is < 100 or > 32768 ||
-            (menu ? layout.W is < 9 or > 300 : layout.W is < 100 or > 5000) ||
-            layout.H < (menu?38:60) || layout.H > 32768 ||
-            layout.X < 0 || layout.X > layout.Width - layout.W + 4 ||
-            layout.Y < (menu?0:20) || layout.Y > layout.Height - layout.H + 4 ||
-            (menu && layout.SideWidth!=0) ||
-            layout.SideWidth is < 0 or > 5000)
-            throw new ArgumentException("layout");
-        return layout;
-    }
-}
 
 // A WS_CHILD owned by this thread, clipped by Orla's browser. It can
 // neither appear in the taskbar nor outlive its parent. Only the browser
@@ -50,6 +31,10 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
     [DllImport("kernel32.dll")] static extern bool CloseHandle(nint handle);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(nint hwnd, out uint pid);
     [DllImport("user32.dll")] static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] static extern nint GetActiveWindow();
+    [DllImport("user32.dll")] static extern nint GetFocus();
+    [DllImport("user32.dll")] static extern nint SetFocus(nint hWnd);
+    [DllImport("user32.dll")] static extern bool IsChild(nint hWndParent,nint hwnd);
     [DllImport("user32.dll")] static extern bool IsWindow(nint hwnd);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(nint hwnd);
     [DllImport("user32.dll")] static extern bool IsIconic(nint hwnd);
@@ -111,6 +96,25 @@ internal sealed class BrowserChild : NativeWindow, IDisposable {
         && WindowClass(h)=="Chrome_WidgetWin_1" && GetAncestor(h,2)==h;
     public bool Alive => Handle != 0 && IsWindow(Handle) && IsOwner(parent);
     public bool Minimized => IsIconic(parent) || !IsWindowVisible(parent);
+    // The WebView and WinForms rail share the browser's input queue via
+    // WS_CHILD. A Blink caret alone does not return Win32 focus to Chromium.
+    // Hand it back only when it is still in a child owned by this very host.
+    public void ReturnKeyboard(bool thisViewOnly=false) {
+        if(!Alive || Minimized) return;
+        // Global foreground can be null during an activation transition.
+        // Only change focus inside the already active browser input queue.
+        var foreground=GetForegroundWindow();
+        if(GetActiveWindow()!=parent || (foreground!=0 && foreground!=parent)) return;
+        var focus=GetFocus();
+        if(focus==0 || focus==parent || !IsChild(parent,focus)) return;
+        if(thisViewOnly && focus!=Handle && !IsChild(Handle,focus)) return;
+        for(var h=focus;h!=0 && h!=parent;h=GetParent(h)) {
+            GetWindowThreadProcessId(h,out var pid);
+            if(pid!=(uint)Environment.ProcessId) continue;
+            SetFocus(parent);
+            return;
+        }
+    }
     public BrowserChild(nint hint) {
         ownerPid=CallingBrowser();
         nint active=hint!=0 ? GetAncestor(hint,2) : GetForegroundWindow();

@@ -1,6 +1,6 @@
 # Orla Player
 
-**Prévia 0.9.0** · O vídeo acompanha a navegação dentro da mesma janela.
+**Prévia 0.9.1** · O vídeo acompanha a navegação. Para ouvir música, veja [Orla Music](ORLA-0.9.1.md#orla-music).
 
 Clique com o botão direito no ícone de camadas para acessar os [layouts do Player](CENAS.md). Escolha **Trabalho** para escrever no Caderno ao lado do vídeo. Em vídeos que permitem avançar e voltar, **Marcar momento** cria um atalho de tempo válido enquanto aquele Player estiver aberto.
 
@@ -10,8 +10,10 @@ Com o Player encaixado, selecione **Player** na faixa de [Foco Inteligente](FOCO
 
 1. Deixe aberta uma página que quer continuar lendo. Em outra aba da mesma janela, inicie um vídeo.
 2. Clique com o botão direito na imagem do vídeo. Escolha **Enviar para o Orla Player**. Para abrir o menu original do site, segure **Shift** ao clicar com o botão direito.
-3. O Orla volta à última página compatível dessa janela quando ela está disponível. Se você já estiver em uma divisão ou só tiver a aba do vídeo, o player aparece ali mesmo.
-4. Continue navegando. Mantenha a aba do vídeo aberta. Ela é a origem da imagem e do som. O player não cria outra aba nem outra janela.
+3. O Orla volta à última página compatível da janela. Se você enviou o vídeo diretamente do YouTube e essa era a única aba disponível, o Orla abre a página inicial para você continuar navegando.
+4. Fora de uma divisão, a aba do YouTube passa para cima do vídeo no Player. O Orla transfere a mesma página para uma janela auxiliar minimizada, que pode aparecer na barra de tarefas. Mantenha essa janela aberta. Use **Devolver aba ao navegador** para recuperar a aba sem recarregar o vídeo. Nas demais origens, nas divisões e nos layouts que usam o vídeo da página, mantenha a aba original aberta.
+
+Com o vídeo encaixado e sem outro painel, a página usa a largura restante. Em uma janela estreita com altura suficiente, a página passa para baixo do vídeo. **Flutuar** permite posicioná-lo sobre a página de propósito. **Encaixar** volta a reservar espaço.
 
 ### Transmissões ao vivo da Twitch
 

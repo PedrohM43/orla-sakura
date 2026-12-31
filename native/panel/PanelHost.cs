@@ -5,23 +5,7 @@ namespace Orla.Painel;
 
 // One native-messaging port per browser window. Only the selected WebView
 // is visible. Switching apps or hiding the rail preserves the document.
-internal sealed class PanelHost(Action<object> output, nint hint, bool tile = false) : IDisposable {
-    // The launcher and WebView2 must follow the same profile across upgrades.
-    static string ProfileRoot() {
-        using var file = typeof(PanelHost).Assembly.GetManifestResourceStream("Orla.WindowsProfiles.json")
-            ?? throw new InvalidDataException("Canais de perfil ausentes.");
-        using var profiles = JsonDocument.Parse(file);
-#if ORLA_SPACES
-        const string channel = "preview";
-#else
-        const string channel = "stable";
-#endif
-        var name = profiles.RootElement.GetProperty(channel).GetString();
-        if (name == null || !name.StartsWith("Orla", StringComparison.Ordinal) ||
-            !name.All(ch => char.IsAsciiLetterOrDigit(ch) || ch == '-'))
-            throw new InvalidDataException("Canal de perfil inválido.");
-        return name;
-    }
+internal sealed partial class PanelHost(Action<object> output, nint hint, bool tile = false) : IDisposable {
     // All workspace views live in the calling browser's existing window.
     // They share the same profile, lifecycle and clearing protocol as the app panel.
     readonly PanelHost?[] tiles = new PanelHost?[4];
@@ -32,6 +16,9 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         measuring=true;
         try {
             Dictionary<string,CoreWebView2Controller> active=new();
+            if(shownWhatsApp is { Slot: >=0 } dest && whatsapp!=null &&
+               whatsapp.pages.TryGetValue("whatsapp",out var wa) && wa.Front.Control is { } control)
+                active[dest.Id]=control;
             foreach(var part in tiles) {
                 if(part?.selected is not { } id || part.stopped ||
                     !part.pages.TryGetValue(id,out var page) || page.Control is not { } view) continue;
@@ -45,6 +32,7 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         } finally { measuring=false; }
     }
     void CloseTiles() {
+        ReleaseWhatsAppTiles();
         meter.Clear();
         for (var i=0;i<tiles.Length;i++) {
             tiles[i]?.Dispose();
@@ -58,6 +46,7 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         // Six built-in entries and eight custom spaces, four slots each.
         if (keep.GetArrayLength()>14*tiles.Length) throw new InvalidDataException();
         var keys=keep.EnumerateArray().Select(k=>k.GetString()).ToHashSet();
+        ReleaseWhatsAppTiles(keys);
         foreach(var part in tiles) {
             if(part==null) continue;
             foreach(var key in part.pages.Keys.Where(id=>!keys.Contains(id)).ToArray()) part.Forget(key);
@@ -86,6 +75,7 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         if(slot is <0 or >3 || tile || child==null || clearing ||
             action is not ("release" or "show" or "layout" or "hide" or "forget" or "reload" or "back" or "home"))
             throw new InvalidDataException();
+        if(RouteWhatsApp(slot,request,action))return;
         if(action=="release") {
             if(tiles[slot]!=null) {
                 tiles[slot]!.Dispose();
@@ -97,7 +87,7 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         if(tiles[slot]==null) {
             if(action!="show")return;
             var target=new PanelHost(report=>output(new {type="tile",slot,report}),child.Handle,true);
-            try { target.Init(profileId.ToString("D"),inPrivate); }
+            try { target.Init(profileId.ToString("D"),inPrivate,scheme); }
             catch { target.Dispose(); throw; }
             tiles[slot]=target;
         }
@@ -107,6 +97,9 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
     sealed class Page(string home) {
         public string Home { get; } = home;
         public CoreWebView2Controller? Control;
+        public Page? Detail;
+        public Page Front => Detail ?? this;
+        public bool Opening;
         public bool Loading = true;
         public string? Error;
         public string Host = new Uri(home).Authority;
@@ -123,6 +116,46 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
     bool stopped;
     bool inPrivate;
     Guid? privateSession;
+    CoreWebView2PreferredColorScheme scheme=CoreWebView2PreferredColorScheme.Dark;
+    static CoreWebView2PreferredColorScheme Scheme(JsonElement m) =>
+        (m.TryGetProperty("theme",out var v) ? v.GetString() : null) switch {
+            "light" => CoreWebView2PreferredColorScheme.Light,
+            "auto" => CoreWebView2PreferredColorScheme.Auto,
+            _ => CoreWebView2PreferredColorScheme.Dark
+        };
+    static void ApplyScheme(CoreWebView2Controller view,CoreWebView2PreferredColorScheme value) {
+        bool perDocument=true;
+        try {
+            var profile=view.CoreWebView2.Profile;
+            view.DefaultBackgroundColor=value==CoreWebView2PreferredColorScheme.Light
+                ? Color.White : Color.FromArgb(255,18,12,26);
+            if(profile.PreferredColorScheme!=value) profile.PreferredColorScheme=value;
+            perDocument=profile.IsInPrivateModeEnabled || profile.PreferredColorScheme!=value;
+        } catch (NotImplementedException) { /* Fall back to the current document. */ }
+          catch (System.Runtime.InteropServices.COMException) { /* A controller may be closing. */ }
+        if(perDocument) _=DocumentScheme(view,value);
+    }
+    // An InPrivate profile can ignore the persisted preference. Set only
+    // the CSS media feature on that controller. No settings survive it.
+    static async Task DocumentScheme(CoreWebView2Controller view,CoreWebView2PreferredColorScheme value) {
+        var pref=value switch {
+            CoreWebView2PreferredColorScheme.Light => """{"features":[{"name":"prefers-color-scheme","value":"light"}]}""",
+            CoreWebView2PreferredColorScheme.Dark => """{"features":[{"name":"prefers-color-scheme","value":"dark"}]}""",
+            _ => """{"features":[]}"""
+        };
+        try {
+            await view.CoreWebView2.CallDevToolsProtocolMethodAsync("Emulation.setEmulatedMedia",pref);
+        } catch { /* Controller closed or media emulation unavailable. */ }
+    }
+    void SetScheme(CoreWebView2PreferredColorScheme value) {
+        scheme=value;
+        foreach(var page in pages.Values) {
+            if(page.Control is { } c) ApplyScheme(c,value);
+            if(page.Detail?.Control is { } d) ApplyScheme(d,value);
+        }
+        foreach(var part in tiles) part?.SetScheme(value);
+        whatsapp?.SetScheme(value);
+    }
     bool prepared, clearing;
     CancellationTokenSource? localRequest;
 
@@ -130,33 +163,35 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         Uri.TryCreate(address, UriKind.Absolute, out var u) &&
         u.Scheme == Uri.UriSchemeHttps && !string.IsNullOrEmpty(u.Host) &&
         string.IsNullOrEmpty(u.UserInfo) && address.Length <= 16384;
+    static bool ValidId(string id) => id.Length is >=1 and <=128 &&
+        id.All(c=>char.IsAsciiLetterOrDigit(c)||c=='-'||c=='_');
 
     void Error(string reason,string? id=null) => output(new {type="error",code=reason,id});
     void Report(string id, Page page) {
         if (!Current(id, page) || selected != id) return;
-        var c=page.Control;
+        var front=page.Front;
+        var c=front.Control;
         output(new {
-            type="status", id, host=page.Host, loading=page.Loading,
-            canBack=c?.CoreWebView2.CanGoBack==true,
+            type="status", id, host=front.Host, loading=front.Loading,
+            subview=page.Detail!=null, canBack=page.Detail!=null || c?.CoreWebView2.CanGoBack==true,
             zoom=(int)Math.Round((c?.ZoomFactor ?? 1) * 100),
-            error=page.Error
+            error=front.Error
         });
     }
 
     bool Current(string id, Page page) =>
         !stopped && pages.TryGetValue(id,out var existing) && existing==page;
 
-    void Init(string profile, bool anonymous) {
+    void Init(string profile, bool anonymous,CoreWebView2PreferredColorScheme preferred) {
         if(child!=null || !Guid.TryParseExact(profile,"D",out var id))
             throw new InvalidDataException();
         child=new BrowserChild(hint);
         profileId=id;
+        scheme=preferred;
         inPrivate=anonymous;
         privateSession=anonymous ? id : null;
-        var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            ProfileRoot(),"Painel",anonymous ? "Anonimo" : id.ToString("D"));
         // A persistent menu needs no web engine or network connection.
-        engine=new(()=>CoreWebView2Environment.CreateAsync(userDataFolder:folder));
+        engine=new(()=>EnvironmentFor(id,anonymous));
         void LayoutViews() {
             if(stopped)return;
             if (!child.Alive) { Application.ExitThread(); return; }
@@ -171,7 +206,7 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         child.WatchLayout(LayoutViews);
         timer.Tick+=(_,_) => LayoutViews();
         timer.Start();
-        if(!tile) output(new {type="ready", sessionControl=1, windowMenu=1, grid=1, gridCache=1, gridMonitor=1, inPrivate});
+        if(!tile) output(new {type="ready", panelVersion=2, sessionControl=1, windowMenu=1, grid=1, gridCache=1, gridMonitor=1, inPrivate});
     }
 
     public void Receive(JsonElement m) {
@@ -186,13 +221,16 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
             }
             if (op=="init") {
                 Init(m.GetProperty("profile").GetString()!,
-                    m.TryGetProperty("inPrivate",out var privacy) && privacy.GetBoolean());
+                    m.TryGetProperty("inPrivate",out var privacy) && privacy.GetBoolean(),Scheme(m));
                 return;
             }
             if (op=="close") { Application.ExitThread(); return; }
             if (child==null || !child.Alive) { Error("window"); return; }
+            if (!tile && op=="pageFocus") { child.ReturnKeyboard(); return; }
+            if (!tile && op=="music") { _=ControlMusic(m.Clone());return; }
+            if (!tile && op=="theme") { SetScheme(Scheme(m)); return; }
             if (!tile && op=="closeGrid") { CloseTiles(); return; }
-            if (!tile && op=="hideGrid") { foreach(var part in tiles) part?.Hide(); return; }
+            if (!tile && op=="hideGrid") { ReleaseWhatsAppTiles(); foreach(var part in tiles) part?.Hide(); return; }
             if (!tile && op=="trimGrid") { TrimTiles(m); return; }
             if (!tile && op=="economyGrid") { Economy(m.GetProperty("active").GetBoolean()); return; }
             if (!tile && op=="measureGrid") {
@@ -216,6 +254,7 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
             }
             if (clearing) return;
             if (op=="prepareClear") {
+                StopWhatsApp();
                 CloseTiles();
                 Hide();
                 foreach(var key in pages.Keys.ToArray()) Forget(key);
@@ -229,9 +268,10 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
                 _=ClearSessions();
                 return;
             }
+            if (RouteWhatsApp(Drawer,m,op))return;
             if (op=="hide") { Hide(); return; }
             var id=m.GetProperty("id").GetString()!;
-            if (id.Length is < 1 or > 128 || id.Any(c=>!(char.IsAsciiLetterOrDigit(c)||c=='-'||c=='_')))
+            if (!ValidId(id))
                 throw new InvalidDataException();
             switch (op) {
                 case "show": {
@@ -247,7 +287,8 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
                         // A small bounded set keeps switching instant. Cookies and
                         // local sessions survive even when an idle view is evicted.
                         if (pages.Count>=(tile?2:8)) {
-                            string retired=pages.MinBy(pair=>pair.Value.LastShown).Key;
+                            string retired=pages.OrderBy(pair=>pair.Key==musicSource || IsPlaying(pair.Value))
+                                .ThenBy(pair=>pair.Value.LastShown).First().Key;
                             Forget(retired);
                             output(new {type="evicted",id=retired});
                         }
@@ -272,10 +313,18 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
                     break;
                 default:
                     if(id!=selected || !pages.TryGetValue(id,out var item) ||
-                        item.Control is not { } view) return;
+                        item.Front.Control is not { } view) return;
+                    if(item.Detail!=null && (op=="back" || op=="home")) {
+                        CloseDetail(id,item);
+                        return;
+                    }
                     var core=view.CoreWebView2;
                     switch(op) {
-                        case "reload": if (Allowed(core.Source)) core.Reload(); else core.Navigate(item.Home); break;
+                        case "reload":
+                            if(Allowed(core.Source)) core.Reload();
+                            else if(item.Detail!=null) CloseDetail(id,item);
+                            else core.Navigate(item.Home);
+                            break;
                         case "back": if(core.CanGoBack)core.GoBack(); break;
                         case "home": core.Navigate(item.Home); break;
                         case "smaller":
@@ -323,74 +372,8 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
             // even on a runtime without InPrivate support.
             var c=await PanelData.CreateViewAsync(env,child.Handle,privateSession);
             if(!Current(id,page) || !child.Alive) { c.Close(); return; }
-            page.Control=c;
-            c.IsVisible=false;
-            c.DefaultBackgroundColor=Color.FromArgb(255,18,12,26);
-            c.ZoomFactor=tile?1:.85;
-            var web=c.CoreWebView2;
-            // Keep Escape available to the site. Only relay the first physical
-            // keystroke of the selected app, never page script or grid events.
-            if(!tile) c.AcceleratorKeyPressed+=(_,e)=>{
-                if(e.VirtualKey==27 && e.KeyEventKind==CoreWebView2KeyEventKind.KeyDown &&
-                   e.PhysicalKeyStatus.WasKeyDown==0 && Control.ModifierKeys==Keys.None &&
-                   Current(id,page) && selected==id && c.IsVisible && !web.ContainsFullScreenElement)
-                    output(new {type="focusEscape",id});
-            };
-            var settings=web.Settings;
-            settings.IsWebMessageEnabled=false;
-            settings.AreHostObjectsAllowed=false;
-            settings.AreDevToolsEnabled=false;
-            settings.IsGeneralAutofillEnabled=false;
-            settings.IsPasswordAutosaveEnabled=false;
-            settings.IsStatusBarEnabled=false;
-            settings.AreBrowserAcceleratorKeysEnabled=false;
-            settings.IsBuiltInErrorPageEnabled=false;
-            // Keep the origin visible in the Orla header, even on redirects.
-            // Nothing is injected into a site's scripts or network responses.
-            web.NavigationStarting+=(_,e)=>{
-                if (!Allowed(e.Uri)) { e.Cancel=true; return; }
-                page.Loading=true;
-                page.Error=null;
-                Report(id,page);
-            };
-            web.SourceChanged+=(_,_)=>{
-                if (Allowed(web.Source)) page.Host=new Uri(web.Source).Authority;
-                Report(id,page);
-            };
-            web.NavigationCompleted+=(_,e)=>{
-                if(!e.IsSuccess && e.WebErrorStatus==CoreWebView2WebErrorStatus.OperationCanceled) {
-                    if(Allowed(web.Source))page.Host=new Uri(web.Source).Authority;
-                    page.Loading=false;
-                    Report(id,page);
-                    return;
-                }
-                page.Loading=false;
-                page.Error=e.IsSuccess ? null : "navigation";
-                if (page.Error!=null && selected==id) Conceal();
-                Report(id,page);
-                if (selected==id) Fit();
-            };
-            web.HistoryChanged+=(_,_)=>Report(id,page);
-            c.ZoomFactorChanged+=(_,_)=>Report(id,page);
-            web.NewWindowRequested+=(_,e)=>{
-                e.Handled=true;
-                if(e.IsUserInitiated && selected==id && Allowed(e.Uri)) web.Navigate(e.Uri);
-            };
-            web.LaunchingExternalUriScheme+=(_,e)=>e.Cancel=true;
-            web.WindowCloseRequested+=(_,_)=>{
-                if(Current(id,page) && selected==id) {
-                    Hide();
-                    output(new {type="hidden",id});
-                }
-            };
-            web.ProcessFailed+=(_,e)=>{
-                if (e.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited or
-                    CoreWebView2ProcessFailedKind.RenderProcessExited) {
-                    Error("engine",id);
-                    Application.ExitThread();
-                }
-            };
-            web.Navigate(page.Home);
+            Configure(id,page,page,c);
+            c.CoreWebView2.Navigate(page.Home);
             if(selected==id) Fit();
         } catch {
             if (!Current(id,page)) return;
@@ -402,8 +385,8 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
 
     void Fit() {
         if (child==null || box is not { } b || selected==null ||
-            !pages.TryGetValue(selected,out var page) || page.Control is not { } c) return;
-        if(child.Minimized || page.Error!=null) { if(!last.IsEmpty) Conceal(); return; }
+            !pages.TryGetValue(selected,out var page) || page.Front.Control is not { } c) return;
+        if(child.Minimized || page.Front.Error!=null) { if(!last.IsEmpty) Conceal(); return; }
         var bounds=child.Locate(b);
         if(bounds.IsEmpty) { Conceal(); return; }
         if(last==bounds && c.IsVisible) {
@@ -417,8 +400,9 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         last=bounds;
     }
     void Conceal() {
+        if(!last.IsEmpty) child?.ReturnKeyboard(true);
         child?.Hide();
-        if (selected!=null && pages.TryGetValue(selected,out var p) && p.Control is { } c)
+        if (selected!=null && pages.TryGetValue(selected,out var p) && p.Front.Control is { } c)
             try { c.IsVisible=false; } catch { }
         last=Rectangle.Empty;
     }
@@ -428,13 +412,16 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         box=null;
     }
     void Forget(string id) {
+        if(musicSource==id)musicSource=null;
         if(id==selected) Hide();
         if(pages.Remove(id,out var page)) {
+            try { page.Detail?.Control?.Close(); } catch { }
             try { page.Control?.Close(); } catch { }
         }
     }
     public void Dispose() {
         stopped=true;
+        StopWhatsApp();
         CloseTiles();
         localRequest?.Cancel();
         localRequest?.Dispose();

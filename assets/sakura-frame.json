@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Orla · Sakura",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A moldura escura do Orla com o mesmo fundo da barra de aplicativos.",
   "theme": {
+    "images": { "theme_toolbar": "tab.png" },
     "colors": {
       "frame": [
         16,
@@ -21,9 +22,9 @@
         24
       ],
       "tab_background_text": [
-        232,
-        221,
-        244
+        205,
+        192,
+        220
       ],
       "tab_text": [
         252,
@@ -41,10 +42,16 @@
         244
       ],
       "background_tab": [
-        25,
+        24,
         17,
-        35
+        34
       ],
+      "background_tab_inactive": [28, 21, 39],
+      "background_tab_incognito": [26, 18, 36],
+      "background_tab_incognito_inactive": [30, 22, 41],
+      "tab_background_text_incognito": [205, 192, 220],
+      "tab_background_text_inactive": [207, 191, 225],
+      "frame_incognito": [16, 11, 24],
       "omnibox_background": [
         36,
         26,

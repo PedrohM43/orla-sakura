@@ -229,8 +229,58 @@ try {
   }
   await click("WhatsApp");
   await check(0, 46);
+  // The logotype on desktop searches can hang to the left of its form,
+  // even after a fixed header and the search results themselves reflow.
+  await ctx.route("https://www.google.com/search*", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><style>html,body{min-width:1400px;margin:0}
+    #searchform{position:fixed;top:0;left:0;width:100vw;min-width:1400px;height:114px}
+    form{position:relative;margin-left:64px;max-width:850px;top:22px}
+    #logo{position:absolute;left:-128px;width:95px;height:36px}
+    input{width:100%;height:44px;box-sizing:border-box}
+    main{padding-top:150px;min-width:1320px;height:230vh}</style>
+    <header id="searchform"><form><a id="logo">Pesquisa</a><input></form></header>
+    <main id="main">Resultados</main>`,
+    }),
+  );
+  await size(1883);
+  await p.goto("https://www.google.com/search?q=teste");
+  await click("Discord");
+  const searchFits = ([left, right]) => {
+    const rect = (s) => document.querySelector(s).getBoundingClientRect();
+    return (
+      Math.abs(rect("#main").left - left) < 1 &&
+      Math.abs(
+        rect("#main").right - document.documentElement.clientWidth + right,
+      ) < 1 &&
+      rect("#logo").left >= left &&
+      rect("#logo").right <= rect("input").left &&
+      rect("input").right <= innerWidth - right + 1 &&
+      scrollX === 0
+    );
+  };
+  await click("Mover barra para a esquerda");
+  await until(p, searchFits, [773, 0]);
+  await p.evaluate(() => scrollTo(1000, 550));
+  await p.waitForTimeout(370);
+  await until(p, searchFits, [773, 0]);
+  await p.locator("input").click();
+  await p.keyboard.type("teclado");
+  assert.equal(await p.locator("input").inputValue(), "teclado");
+  await click("Mover barra para a direita");
+  await until(p, searchFits, [0, 773]);
+  await click("Discord");
+  console.log(
+    "OK cabeçalho da busca e campo de texto com o Discord fixado nos dois lados",
+  );
   await click("Ocultar barra do Orla");
-  await check(0, 0);
+  await until(
+    p,
+    () =>
+      document.documentElement.getBoundingClientRect().left === 0 &&
+      document.querySelector("#logo").getBoundingClientRect().left < 0,
+  );
   console.log(
     "OK transmissão ao vivo, título, canal e chat com app de 727 px, nos dois lados",
   );

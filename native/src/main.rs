@@ -42,19 +42,48 @@ fn initial(path: &Path, data: Value) -> io::Result<()> {
 // Cached Theme.pak alongside their manifest, so keep it outside the immutable
 // application files. Seed once per profile and respect later theme changes.
 fn initial_frame(user: &Path) -> io::Result<Option<PathBuf>> {
-    let dir = user.join("Orla-Sakura-Frame");
-    if dir.to_string_lossy().contains(',') || dir.try_exists()? {
+    let first = user.join("Orla-Sakura-Frame");
+    let upgraded = user.join("Orla-Sakura-Frame-1.1");
+    if first.to_string_lossy().contains(',') || upgraded.try_exists()? {
         return Ok(None);
     }
     let prefs: Value = serde_json::from_slice(&fs::read(user.join("Default/Preferences"))?)?;
     let id = prefs
         .pointer("/extensions/theme/id")
         .and_then(Value::as_str);
-    if !matches!(id, None | Some("") | Some("user_color_theme_id")) {
+    let dir = if first.try_exists()? {
+        // Only an unchanged, currently selected, built-in 1.0 frame gets
+        // the accent. Never modify Preferences, a theme pack or its cache.
+        let active = prefs
+            .pointer("/extensions/theme/pack")
+            .and_then(Value::as_str);
+        if active.map(Path::new) != Some(first.as_path())
+            || !matches!(id, Some(s) if s.len()==32 && s.bytes().all(|v| (b'a'..=b'p').contains(&v)))
+        {
+            return Ok(None);
+        }
+        let old = first.join("manifest.json");
+        if !fs::symlink_metadata(&old)?.is_file() || fs::metadata(&old)?.len() > 8192 {
+            return Ok(None);
+        }
+        let previous: Value = serde_json::from_slice(&fs::read(&old)?)?;
+        use sha2::{Digest, Sha256};
+        if hex::encode(Sha256::digest(serde_json::to_vec(&previous)?))
+            != "11ffa202c60ce5600133f420e8b235d794c92a57c80d0e63b78136f5f0bafb07"
+        {
+            return Ok(None);
+        }
+        upgraded
+    } else if matches!(id, None | Some("") | Some("user_color_theme_id")) {
+        first
+    } else {
         return Ok(None);
-    }
+    };
     let manifest: Value = serde_json::from_str(include_str!("../../assets/sakura-frame.json"))?;
     fs::create_dir(&dir)?;
+    let mut tab = fs::File::create_new(dir.join("tab.png"))?;
+    tab.write_all(include_bytes!("../../assets/sakura-tab.png"))?;
+    tab.sync_all()?;
     initial(&dir.join("manifest.json"), manifest)?;
     Ok(Some(dir))
 }
@@ -250,6 +279,35 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_upgrade_the_active_unmodified_default_frame() {
+        let root = env::temp_dir().join(format!("orla-frame-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        fs::create_dir(root.join("Default")).unwrap();
+        let file = root.join("Default/Preferences");
+        fs::write(&file, "{}").unwrap();
+        let old = initial_frame(&root).unwrap().unwrap();
+        assert!(old.join("tab.png").is_file());
+        assert!(initial_frame(&root).unwrap().is_none());
+        let prefs = json!({"extensions":{"theme":{"id":"a".repeat(32),"pack":old}}});
+        let old_manifest = old.join("manifest.json");
+        fs::write(&file, prefs.to_string()).unwrap();
+        assert!(initial_frame(&root).unwrap().is_none());
+        fs::write(
+            &old_manifest,
+            include_bytes!("../../tests/fixtures/sakura-frame-1.0.json"),
+        )
+        .unwrap();
+        fs::write(&file, "{}").unwrap(); // user returned to the system theme
+        assert!(initial_frame(&root).unwrap().is_none());
+        fs::write(&file, prefs.to_string()).unwrap();
+        let new = initial_frame(&root).unwrap().unwrap();
+        assert_ne!(new, old);
+        assert_eq!(fs::read_to_string(&file).unwrap(), prefs.to_string());
+        assert!(initial_frame(&root).unwrap().is_none());
+        assert!(new.join("tab.png").is_file());
+        fs::remove_dir_all(&root).unwrap();
+    }
     #[test]
     fn profiles_do_not_escape() {
         assert!(profile_name("../").is_err());

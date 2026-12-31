@@ -600,6 +600,31 @@
     flex-basis: 24px;
   }
 }
+.orla-drawer .pane-tool.pane-return {
+  gap: 5px;
+  padding-inline: 8px;
+  background: #ce97fa22;
+  color: #eccfff;
+  width: auto;
+  flex: 0 0 auto;
+  max-width: 38%;
+  font:
+    600 11px/1.1 Inter,
+    sans-serif;
+}
+.orla-drawer .pane-return span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.orla-drawer .pane-return svg {
+  flex: none;
+}
+@container (max-width:305px) {
+  .orla-drawer .pane-return span {
+    display: none;
+  }
+}
 .webview-slot {
   flex: 1;
   min-height: 0;

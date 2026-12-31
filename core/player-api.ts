@@ -10,6 +10,7 @@ export type PlayerInfo = PlayerPrefs & {
   large: boolean;
   corner: Corner;
   sourceHere: boolean;
+  sourceTitle?: string;
   moments?: number[];
   momentNames?: Record<number, string>;
   pages?: { id: number; title: string; active: boolean; source: boolean }[];

@@ -1,4 +1,7 @@
 import { Tile } from "./shortcut-icon";
+import { PrivateStart } from "./private-start";
+import { returnPageFocus } from "../core/page-focus";
+returnPageFocus(() => true);
 import { useState, useRef, useEffect, type CSSProperties } from "react";
 import { isPrivate } from "../core/context";
 import { createRoot } from "react-dom/client";
@@ -396,6 +399,7 @@ function App() {
                 </button>
               )}
               <WeatherButton view={view} open={() => show("weather")} />
+              <PrivateStart />
               <button
                 className="glass protect"
                 aria-label={
@@ -743,7 +747,9 @@ async function mount() {
       token,
     });
     if (auth?.ok === true)
-      createRoot(document.getElementById("app")!).render(<Embedded />);
+      createRoot(document.getElementById("app")!).render(
+        <Embedded music={auth.music === true} />,
+      );
     return;
   }
   createRoot(document.getElementById("app")!).render(<App />);

@@ -4,9 +4,16 @@ import { belongsHere } from "./context";
 // website can request. Loading it by URL alone must never render any data.
 type Sender = chrome.runtime.MessageSender;
 const origin = chrome.runtime.getURL("");
-type Ticket = { parent: string; tabId: number; owner: number; expires: number };
+type Ticket = {
+  parent: string;
+  tabId: number;
+  owner: number;
+  expires: number;
+  music: boolean;
+};
 const tickets = new Map<string, Ticket>();
 const frameKey = (tabId: number) => "surface:" + tabId;
+const musicKey = (tabId: number) => "music-surface:" + tabId;
 const store = sessionStore();
 export function topSite(sender: Sender) {
   return (
@@ -34,8 +41,11 @@ export async function trustedUI(sender: Sender): Promise<boolean> {
     return false;
   if (surface(sender)) {
     const key = frameKey(sender.tab!.id!);
+    const other = musicKey(sender.tab!.id!);
+    const docs = await store.get([key, other]);
     return (
-      !!sender.documentId && (await store.get(key))[key] === sender.documentId
+      !!sender.documentId &&
+      (docs[key] === sender.documentId || docs[other] === sender.documentId)
     );
   }
   return ["index.html", "panel.html", "rail.html"].includes(
@@ -78,8 +88,10 @@ async function verify(token: unknown, sender: Sender) {
       info.documentId !== sender.documentId)
   )
     return false;
-  await store.set({ [frameKey(ticket.tabId)]: sender.documentId });
-  return true;
+  await store.set({
+    [(ticket.music ? musicKey : frameKey)(ticket.tabId)]: sender.documentId,
+  });
+  return ticket.music ? "music" : "drawer";
 }
 
 export function trackFrames() {
@@ -91,6 +103,7 @@ export function trackFrames() {
         if (value.expires <= now) tickets.delete(key);
       const token = crypto.randomUUID();
       tickets.set(token, {
+        music: msg.music === true,
         parent: sender.documentId!,
         tabId: sender.tab!.id!,
         owner: sender.tab!.windowId,
@@ -101,7 +114,7 @@ export function trackFrames() {
     }
     if (msg?.cmd === "orla-verify-frame") {
       verify(msg.token, sender)
-        .then((ok) => reply({ ok }))
+        .then((kind) => reply({ ok: !!kind, music: kind === "music" }))
         .catch(() => reply({ ok: false }));
       return true;
     }
@@ -119,6 +132,6 @@ export function trackFrames() {
     }
   });
   chrome.tabs.onRemoved.addListener((id) => {
-    void store.remove(frameKey(id));
+    void store.remove([frameKey(id), musicKey(id)]);
   });
 }

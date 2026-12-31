@@ -8,7 +8,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import type { OriginStats } from "../shields/ublock";
-import identity from "../extensions/ublock/identity.json";
+import { privatePermissions } from "./private-start";
 import { isPrivate } from "../core/context";
 
 export function useOrigin(tabId?: number) {
@@ -70,19 +70,7 @@ export function OriginTools({
     try {
       // Create both detail pages before either extension is reloaded. The
       // user is the only one who can grant or revoke these permissions.
-      const components = [
-        !access && chrome.runtime.id,
-        !info.incognitoAllowed && identity.id,
-      ].filter(Boolean);
-      const win = await chrome.windows.getCurrent();
-      if (win.incognito || win.id === undefined) return;
-      for (const [index, id] of components.entries()) {
-        await chrome.tabs.create({
-          windowId: win.id,
-          url: "chrome://extensions/?id=" + id,
-          active: index === components.length - 1,
-        });
-      }
+      await privatePermissions(!access, !info.incognitoAllowed);
       error(false);
     } catch {
       error(true);

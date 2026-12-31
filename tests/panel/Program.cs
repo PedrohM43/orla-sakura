@@ -145,6 +145,8 @@ internal static class Program {
         await Local(first,parent,false,false);
         await Local(second,parent,false,true);
         Console.WriteLine("OK WebView2: perfil limpo e perfil de controle preservado.");
+        await PanelHost.CheckViews(first,parent,false);
+        await PanelHost.CheckViews(second,parent,true);
         if(online)
             foreach (var url in destinations) await Public(first,parent,url);
     }
@@ -153,6 +155,9 @@ internal static class Program {
         if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER")) ||
             !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"))) return 3;
         ApplicationConfiguration.Initialize();
+        if(!args.Contains("--online"))
+            Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+                "--disable-background-networking --proxy-server=http://127.0.0.1:1 --host-resolver-rules=\"MAP * ~NOTFOUND\"");
         using var form = new Form { ShowInTaskbar=false, ClientSize=new Size(430,780) };
         int result=1;
         _=form.Handle;
@@ -162,6 +167,7 @@ internal static class Program {
                 result=0;
             } catch(Exception e) {
                 Console.Error.WriteLine("WebView2: "+e.GetType().Name+" "+e.HResult);
+                if(e is InvalidDataException) Console.Error.WriteLine(e.Message);
             } finally { Application.ExitThread(); }
         });
         Application.Run();

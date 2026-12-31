@@ -1,9 +1,12 @@
 import { pageInsets } from "./site-insets";
+import { activeMusic, footerHeight, musicLabel } from "./music-api";
+import { returnPageFocus } from "./page-focus";
 import { railIcons } from "./rail-plan";
 import { connectRailDrag, railClass } from "./rail-drag";
 import { menuBase } from "./atmosphere";
 import {
   arrange,
+  readingLayout,
   floatingMovie,
   measure,
   headerHeight,
@@ -39,7 +42,7 @@ if (window === top && document instanceof HTMLDocument) {
 function install() {
   let root: HTMLDivElement | undefined;
   let shadow: ShadowRoot | undefined;
-  const insets = pageInsets();
+  const insets = pageInsets(adapt);
   let last = "",
     sequence = 0;
   let messageTimer = 0;
@@ -79,6 +82,7 @@ function install() {
     return artwork.get(name)!.cloneNode(true);
   }
   function detach() {
+    clearMusic();
     sceneBar = undefined;
     clearFocus();
     clearMovie();
@@ -100,6 +104,7 @@ function install() {
   }
 
   let state: RailState | undefined;
+  returnPageFocus(() => !!state?.menuWidth || state?.drawer === "app");
   let sceneBar:
     | { host: HTMLDivElement; render: ReturnType<typeof createSceneBar> }
     | undefined;
@@ -137,9 +142,33 @@ function install() {
   function focusHeight() {
     return Math.ceil(focusBar?.host.getBoundingClientRect().height ?? 0);
   }
+  let minimum = 0;
+  function layout(s: RailState) {
+    return readingLayout(innerWidth, innerHeight, s, minimum);
+  }
+  function adapt() {
+    // Measure only explicit pixel minima on the page shell. Reading the
+    // scroll width here would feed our own previous inset back into layout.
+    let next = 0;
+    if (state?.player && !state.drawer && document.body) {
+      for (const el of Array.from(document.body.children).slice(0, 24)) {
+        if (!(el instanceof HTMLElement) || el.offsetHeight < 100) continue;
+        const css = getComputedStyle(el);
+        if (css.position !== "static" && css.position !== "relative") continue;
+        if (/^[\d.]+px$/.test(css.minWidth))
+          next = Math.max(next, Number.parseFloat(css.minWidth));
+      }
+    }
+    if (next === minimum) return;
+    minimum = next;
+    queueMicrotask(() => {
+      reserve();
+      if (state?.menuWidth) update();
+    });
+  }
   function positionFocus(s: RailState) {
     if (!focusBar) return;
-    const { width, offset } = arrange(innerWidth, s);
+    const { width, offset } = layout(s);
     const style = focusBar.host.style;
     style.top = (s.sceneTop ?? 0) + "px";
     style.width = width + "px";
@@ -155,10 +184,7 @@ function install() {
       const host = document.createElement("div");
       host.className = "focus-bar";
       const render = createFocusBar(host, act);
-      const observer = new ResizeObserver(() => {
-        if (state) positionMovie(state);
-        reposition();
-      });
+      const observer = new ResizeObserver(reserve);
       focusBar = { host, render, observer };
       shadow.append(host);
       observer.observe(host);
@@ -198,7 +224,7 @@ function install() {
           ),
       );
       shadow.append(host);
-      const observer = new ResizeObserver(reposition);
+      const observer = new ResizeObserver(reserve);
       movie = { host, ui: createPlayer(host, message), observer };
       observer.observe(host);
     }
@@ -208,9 +234,12 @@ function install() {
   function positionMovie(s: RailState) {
     if (!movie || !s.player) return;
     const { host } = movie;
-    const { width, offset, occupied, floating, left, right } = arrange(
-      innerWidth,
-      s,
+    const { width, offset, occupied, floating, left, right, stacked } =
+      layout(s);
+    host.classList.toggle("stacked", stacked);
+    host.classList.toggle(
+      "film-column",
+      !s.drawer && !floating && !stacked && !s.stage,
     );
     const top = s.sceneTop ?? 0;
     if (s.stage) {
@@ -234,6 +263,7 @@ function install() {
       return;
     }
     delete host.dataset.scene;
+    host.style.height = "auto";
     host.classList.toggle("with-panel", !!s.drawer && !floating);
     host.dataset.focus = s.focus?.mode ?? "";
     host.style.setProperty(
@@ -332,15 +362,78 @@ function install() {
       });
     }
   }
+  let musicFrame: HTMLIFrameElement | undefined;
+  function clearMusic() {
+    musicFrame?.remove();
+    musicFrame = undefined;
+  }
+  function musicPosition(s: RailState) {
+    const compact = s.music?.quick
+      ? "quick"
+      : s.music?.mode === "footer"
+        ? "footer"
+        : undefined;
+    if (
+      !shadow ||
+      !compact ||
+      !s.music?.provider ||
+      !s.showPanel ||
+      s.hidden ||
+      s.stage
+    ) {
+      clearMusic();
+      return 0;
+    }
+    const { occupied, stacked } = layout(s);
+    const edge = stacked ? layout(s).inset : occupied;
+    const space = Math.max(0, innerWidth - edge);
+    const quick = compact === "quick";
+    const height = quick
+      ? Math.min(280, Math.round(innerHeight * 0.8))
+      : footerHeight(space);
+    if (!musicFrame) {
+      const slot = (musicFrame = document.createElement("iframe"));
+      slot.title = "Controles do Orla Music";
+      slot.referrerPolicy = "no-referrer";
+      void chrome.runtime
+        .sendMessage({ cmd: "orla-frame", music: true })
+        .then(({ token }) => {
+          if (!shadow || !token || musicFrame !== slot) return;
+          slot.src = chrome.runtime.getURL("surface.html") + "#" + token;
+          shadow.append(slot);
+        })
+        .catch(() => {
+          if (musicFrame === slot) clearMusic();
+        });
+    }
+    musicFrame.className = "music-slot " + compact;
+    Object.assign(musicFrame.style, {
+      width: (quick ? Math.min(320, Math.max(0, space - 16)) : space) + "px",
+      height: height + "px",
+      left: "auto",
+      right: "auto",
+      [s.side]: edge + (quick ? 8 : 0) + "px",
+    });
+    return quick ? 0 : height;
+  }
   function reserve() {
     if (!state || !root) return;
-    const { left, right, railOffset } = arrange(innerWidth, state);
+    const { left, right, railOffset, stacked } = layout(state);
     shadow
       ?.querySelector("nav")
       ?.style.setProperty(state.side, railOffset + "px");
     positionFocus(state);
     positionMovie(state);
-    insets.set(left, right, state.sceneTop ?? 0);
+    const filmHeight =
+      stacked && movie
+        ? Math.ceil(movie.host.getBoundingClientRect().height) + focusHeight()
+        : 0;
+    insets.set(
+      left,
+      right,
+      (state.sceneTop ?? 0) + filmHeight,
+      musicPosition(state),
+    );
     reposition();
   }
   function blocked() {
@@ -425,7 +518,9 @@ function install() {
       document.fullscreenElement ||
       s.role === "off" ||
       (!s.showRail &&
-        (!s.showPanel || (!s.drawer && !s.player && !s.scenes) || s.hidden)) ||
+        (!s.showPanel ||
+          (!s.drawer && !s.player && !s.scenes && !s.music?.provider) ||
+          s.hidden)) ||
       !document.documentElement
     ) {
       detach();
@@ -471,6 +566,8 @@ function install() {
       s.pinned,
       s.width,
       s.player,
+      s.heldVideo,
+      s.music,
     ]);
     if (key === last) {
       // Returning to this tab may only change the active receiver. Even
@@ -561,10 +658,22 @@ function install() {
       const list = el("div", "items");
       list.append(
         button(
-          s.player ? "Fechar o Orla Player e pausar" : "Orla Player",
+          s.heldVideo
+            ? "Voltar ao vídeo"
+            : s.player
+              ? "Fechar o Orla Player e pausar"
+              : "Orla Player",
           "video",
-          () => playerButton(s),
+          s.heldVideo
+            ? { type: "musicMode", mode: "hidden" }
+            : () => playerButton(s),
           !!s.player,
+        ),
+        button(
+          musicLabel,
+          s.music?.mode === "hidden" && s.music?.provider ? "beats" : "music",
+          { type: "music" },
+          activeMusic(s),
         ),
       );
       connectRailDrag(list, s.spaceId ?? "personal", act);
@@ -704,7 +813,7 @@ function install() {
     }
     const rev = ++sequence;
     try {
-      const result = await requestPane({ type: "state" });
+      const result = await requestPane({ type: "state" }, undefined, minimum);
       if (rev === sequence) render(result);
     } catch (error) {
       if (rev !== sequence) return;
@@ -766,8 +875,35 @@ function install() {
   });
   document.addEventListener("fullscreenchange", update);
   window.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (
+        e.isTrusted &&
+        state?.music?.quick &&
+        !document.hidden &&
+        e.target !== root
+      )
+        void act({ type: "musicMode", mode: "dismiss" });
+    },
+    true,
+  );
+  window.addEventListener(
     "keydown",
     (e) => {
+      if (
+        e.isTrusted &&
+        e.key === "Escape" &&
+        state?.music?.quick &&
+        !e.isComposing &&
+        !e.defaultPrevented &&
+        !document.fullscreenElement &&
+        !document.querySelector("dialog:modal")
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) void act({ type: "musicMode", mode: "dismiss" });
+        return;
+      }
       if (
         e.isTrusted &&
         e.key === "Escape" &&
@@ -823,6 +959,7 @@ function install() {
     detach();
   });
   window.addEventListener("pageshow", update);
+  document.addEventListener("DOMContentLoaded", reserve, { once: true });
   let resizing = 0;
   window.addEventListener("resize", () => {
     reserve();

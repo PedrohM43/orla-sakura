@@ -1,5 +1,6 @@
 import type { Edge, Box } from "./pane-layout";
 import type { PlayerInfo } from "./player-api";
+import type { MusicState, MusicAction } from "./music-api";
 import type { Tone } from "./atmosphere";
 import type { Viewport } from "./window-menu";
 import type { Assistant } from "./companion";
@@ -9,6 +10,7 @@ import type { SceneAction, SceneView } from "./scene-presets";
 
 export type RailItem = { id: string; name: string; host: string };
 export type Drawer =
+  | "music"
   | "notebook"
   | "control"
   | "muse"
@@ -24,6 +26,8 @@ export type PageStatus = {
   loading?: boolean;
   error?: string;
   canBack?: boolean;
+  subview?: boolean;
+  shared?: boolean;
   zoom?: number;
 };
 export type RailState = {
@@ -58,9 +62,12 @@ export type RailState = {
   width: number;
   status?: PageStatus;
   player?: PlayerInfo;
+  heldVideo?: boolean;
+  music?: MusicState;
 };
 export type BrowserControl = "reload" | "back" | "home" | "smaller" | "larger";
 export type Action =
+  | MusicAction
   | SceneAction
   | {
       type:
@@ -112,6 +119,7 @@ export class PaneUnavailable extends Error {
 export async function requestPane(
   action: Action,
   owner?: number,
+  readingMinimum?: number,
 ): Promise<RailState> {
   // Retry reads only while Chromium wakes the versioned service worker.
   const delays = action.type === "state" ? [0, 120, 400, 1000, 2200] : [0];
@@ -126,6 +134,7 @@ export async function requestPane(
               width: innerWidth,
               height: innerHeight,
               scale: devicePixelRatio,
+              readingMinimum,
               // In quirks mode the root's width includes our reserved margin.
               // Only the viewport scrollbar belongs in the native coordinates.
               scrollbar: scrollbarWidth(),

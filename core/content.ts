@@ -1,12 +1,11 @@
 import { strip } from "../shields/params";
+import { returnPageFocus } from "./page-focus";
+if (window !== top) returnPageFocus(() => true);
 if (document instanceof HTMLDocument)
   void chrome.runtime.sendMessage({ cmd: "orla-shield-page" }).catch(() => {});
 // The page handles the original click and performs its own sign-in. Only
 // signal an explicit choice on the login page. Never inspect form fields.
-if (
-  window.top === window &&
-  location.origin === "https://www.instagram.com"
-) {
+if (window.top === window && location.origin === "https://www.instagram.com") {
   document.addEventListener(
     "click",
     (event) => {

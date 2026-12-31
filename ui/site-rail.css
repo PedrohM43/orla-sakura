@@ -298,10 +298,48 @@ button svg,
   pointer-events: auto;
   z-index: 5;
 }
+.music-slot {
+  all: initial;
+  display: block;
+  pointer-events: auto;
+  position: fixed;
+  bottom: 0;
+  z-index: 7;
+  background: #140f1e;
+  color-scheme: dark;
+  border: 0;
+}
+.music-slot.quick {
+  bottom: auto;
+  top: clamp(8px, 23dvh, 170px);
+  border-radius: 17px;
+  box-shadow: 0 16px 48px #09051066;
+}
+@media print {
+  .music-slot {
+    display: none;
+  }
+}
 .site-player.with-panel {
   --focus-limit: clamp(104px, calc(100dvh - 268px), 68dvh);
   --list-height: min(18dvh, 146px);
   --screen-limit: 40dvh;
+}
+.site-player.stacked {
+  --screen-limit: min(32dvh, 310px);
+  --list-height: min(14dvh, 100px);
+  --film-edge: 0px !important;
+}
+/* Keep fixed backgrounds and advertising skins out of the film column.
+   The column has no input surface below the controls. */
+.site-player.film-column::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 100dvh;
+  pointer-events: none;
+  background: linear-gradient(180deg, #120c1b, #100b18 180px);
+  border-inline: 1px solid #dcc4ff0d;
 }
 .site-player.moving-player {
   left: var(--move-x) !important;

@@ -47,6 +47,18 @@ export function createPlayer(
     screen = node("div", "screen"),
     view = node("canvas", "film");
   const paint = view.getContext("2d", { alpha: false });
+  const sourceTab = button(
+    "origin",
+    "Devolver aba ao navegador",
+    () => act({ kind: "return" }),
+    "source-tab",
+  );
+  const sourceLabel = node("span", "source-label");
+  sourceLabel.dir = "auto";
+  const badge = node("i", "source-logo");
+  badge.setAttribute("aria-hidden", "true");
+  sourceTab.prepend(badge, sourceLabel);
+  sourceTab.hidden = true;
   const top = node("div", "top tools"),
     bottom = node("div", "bottom tools");
   const controls = node("div", "controls"),
@@ -247,7 +259,7 @@ export function createPlayer(
         ),
       );
   }
-  card.append(screen, marks, extras);
+  card.append(sourceTab, screen, marks, extras);
   shadow.append(card);
   const setText = (el: Element, text: string) => {
     if (el.textContent !== text) el.textContent = text;
@@ -332,7 +344,6 @@ export function createPlayer(
       text,
       () => {
         if (!info) return;
-        if (key !== "minimal" && !info[key]) currentList = key;
         act({ kind: "preference", key, value: !info[key] });
       },
       "option",
@@ -818,11 +829,21 @@ export function createPlayer(
       card.classList.remove("engaged", "paused");
     }
     suspended = blocked;
+    // Media progress can redraw the list before the settings write is
+    // acknowledged. Select the newly enabled list on that acknowledgement.
+    if (info?.id === next.id) {
+      if (!info.tabs && next.tabs) currentList = "tabs";
+      if (!info.chapters && next.chapters) currentList = "chapters";
+    }
     info = next;
     renderMarks(next.moments, next.momentNames);
     if (!info.chapters) chapterList = [];
     card.classList.toggle("minimal", info.minimal);
     card.classList.toggle("floating", info.floating);
+    sourceTab.hidden = !info.sourceTitle || info.floating;
+    sourceLabel.textContent = info.sourceTitle || "";
+    sourceTab.title =
+      (info.sourceTitle || "YouTube") + " · Devolver aba ao navegador";
     nameButton(
       returnButton,
       info.sourceHere

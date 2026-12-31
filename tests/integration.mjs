@@ -19,6 +19,8 @@ const cases = [
   "scenes-responsive",
   "rail-editor",
   "player",
+  "player-tab",
+  "music",
   "video-download",
   "video-parts",
   "workspace",

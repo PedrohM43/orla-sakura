@@ -1,4 +1,10 @@
 import { sessionStore } from "./session";
+import {
+  dockSource,
+  restoreSource,
+  sourceInWindow,
+  type MediaSeat,
+} from "./media-tab";
 import { belongsHere } from "./context";
 import { topSite, trustedUI } from "./frame";
 import { downloadFile, trackVideoDownloads } from "./video-downloads";
@@ -25,6 +31,7 @@ type Ticket = {
   tab: number;
   frame: number;
   document: string;
+  seat?: MediaSeat;
   moments?: number[];
   momentNames?: Record<number, string>;
   floating: boolean;
@@ -33,6 +40,7 @@ type Ticket = {
 };
 const session = sessionStore();
 const marker = (tab: number) => "player-owner:" + tab;
+const seatKey = (win: number) => "player-seat:" + win;
 const base = chrome.runtime.getURL("");
 const eligible = (tab: Tab) =>
   !!tab.id &&
@@ -113,11 +121,9 @@ export async function playerInfo(
 ): Promise<PlayerInfo | undefined> {
   if (!current || !belongsHere(current) || !p.dock) return;
   const item = await ticket(owner);
-  if (
-    !item ||
-    !tabs.some((t) => t.id === item.tab && !t.discarded && belongsHere(t))
-  )
-    return;
+  if (!item) return;
+  const source = await sourceInWindow(tabs, item.tab, item.seat);
+  if (!source) return;
   return {
     ...p.player,
     id: item.id,
@@ -125,6 +131,12 @@ export async function playerInfo(
     floating: item.floating,
     large: item.large,
     sourceHere: current.id === item.tab,
+    sourceTitle: item.seat
+      ? (source.title || "YouTube")
+          .replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, " ")
+          .replace(/\s*[-·]\s*YouTube$/i, "")
+          .slice(0, 160) || "YouTube"
+      : undefined,
     moments: item.moments,
     momentNames: item.momentNames,
     pages: p.player.tabs
@@ -142,10 +154,19 @@ export async function playerInfo(
       : undefined,
   };
 }
-async function unbind(owner: number, item: Ticket, pause: boolean) {
+async function unbind(
+  owner: number,
+  item: Ticket,
+  pause: boolean,
+  closing = false,
+) {
   const link = links.get(owner);
   if (link?.id === item.id) link.stop();
-  await session.remove([key(owner), marker(item.tab)]);
+  await session.remove([
+    key(owner),
+    marker(item.tab),
+    ...(item.seat ? [seatKey(item.seat.window)] : []),
+  ]);
   await chrome.tabs
     .sendMessage(
       item.tab,
@@ -153,6 +174,7 @@ async function unbind(owner: number, item: Ticket, pause: boolean) {
       { documentId: item.document },
     )
     .catch(ignore);
+  if (item.seat) await restoreSource(owner, item.tab, item.seat, closing);
   refresh(owner);
 }
 async function endIf(owner: number, id: string) {
@@ -160,6 +182,17 @@ async function endIf(owner: number, id: string) {
     const live = await ticket(owner);
     if (live?.id === id) await unbind(owner, live, false);
   });
+}
+export async function pauseForMusic(owner: number) {
+  const item = await ticket(owner);
+  if (item)
+    await chrome.tabs
+      .sendMessage(
+        item.tab,
+        { cmd: "orla-video-pause", id: item.id },
+        { documentId: item.document },
+      )
+      .catch(ignore);
 }
 export async function stopPlayer(owner: number, pause = false) {
   return lock(owner, async () => {
@@ -220,7 +253,15 @@ async function start(
   const tabs = await chrome.tabs.query({ windowId: owner });
   const origin = tabs.find((t) => t.id === source);
   if (!stay && origin?.active && (origin.splitViewId ?? -1) < 0) {
-    const previous = await destination(tabs, source);
+    const youtube =
+      !!origin.url && youtubePage(new URL(origin.url)) && sender.frameId === 0;
+    const previous =
+      (await destination(tabs, source)) ??
+      (youtube
+        ? await chrome.tabs
+            .create({ windowId: owner, active: true, url: base + "index.html" })
+            .catch(() => undefined)
+        : undefined);
     if (previous?.id) {
       const [live, current, next] = await Promise.all([
         ticket(owner),
@@ -229,16 +270,39 @@ async function start(
       ]);
       if (
         live?.id === id &&
-        current?.active &&
+        current &&
+        (current.active || next?.active) &&
         current.windowId === owner &&
         (current.splitViewId ?? -1) < 0 &&
         next?.windowId === owner &&
-        next.url === previous.url &&
-        !next.pendingUrl
+        ((next.url === previous.url && !next.pendingUrl) || next.active)
       ) {
         await chrome.tabs.update(previous.id, { active: true }).catch(ignore);
       }
     }
+    if (youtube)
+      await lock(owner, async () => {
+        const live = await ticket(owner);
+        if (!live || live.id !== id || live.seat) return;
+        const tab = await chrome.tabs.get(source).catch(() => undefined);
+        if (
+          !tab?.url ||
+          tab.windowId !== owner ||
+          !youtubePage(new URL(tab.url))
+        )
+          return;
+        const seat = await dockSource(tab).catch(() => undefined);
+        if (!seat) return;
+        try {
+          live.seat = seat;
+          await session.set({
+            [key(owner)]: live,
+            [seatKey(seat.window)]: owner,
+          });
+        } catch {
+          await restoreSource(owner, source, seat);
+        }
+      });
   }
   refresh(owner);
 }
@@ -258,7 +322,11 @@ async function act(sender: Sender, id: string, a: PlayerAction) {
       case "split":
       case "return":
         await unbind(owner, item, a.kind === "close");
-        if (a.kind !== "close" && tabs.some((t) => t.id === item.tab))
+        if (
+          a.kind !== "close" &&
+          (await chrome.tabs.get(item.tab).catch(() => undefined))?.windowId ===
+            owner
+        )
           await chrome.tabs.update(item.tab, { active: true });
         return;
       case "mark":
@@ -343,7 +411,7 @@ async function connect(view: Port, dead: () => boolean) {
     view.name !== receiverName + item.id ||
     !current ||
     !visible(current, tabs) ||
-    !tabs.some((t) => t.id === item.tab && !t.discarded && belongsHere(t))
+    !(await sourceInWindow(tabs, item.tab, item.seat))
   )
     throw Error(gone);
   if (dead()) return;
@@ -568,16 +636,21 @@ export function trackPlayer(
     else if (m?.cmd === "orla-video-split" && validSender(s) && s.tab.active)
       work = reveal(owner, true);
     else if (m?.cmd === "orla-video-end" && validSender(s)) {
-      work = lock(owner, async () => {
-        const item = await ticket(owner);
-        if (
-          item &&
-          item.tab === s.tab!.id &&
-          item.document === s.documentId &&
-          item.id === m.id
-        )
-          await unbind(owner, item, false);
-      });
+      const id = s.tab.id;
+      work = session.get(marker(id)).then((records) =>
+        lock((records[marker(id)] as number | undefined) ?? owner, async () => {
+          const owner =
+            (records[marker(id)] as number | undefined) ?? s.tab!.windowId;
+          const item = await ticket(owner);
+          if (
+            item &&
+            item.tab === s.tab!.id &&
+            item.document === s.documentId &&
+            item.id === m.id
+          )
+            await unbind(owner, item, false);
+        }),
+      );
     } else return;
     work.then(
       (result) =>
@@ -604,13 +677,25 @@ export function trackPlayer(
     );
     return true;
   });
-  async function orphan(tab: number, frame?: number, documentId?: string) {
+  async function orphan(
+    tab: number,
+    frame?: number,
+    documentId?: string,
+    detached = false,
+  ) {
     const owner = (await session.get(marker(tab)))[marker(tab)] as
       number | undefined;
     if (owner === undefined) return;
     await lock(owner, async () => {
       const item = await ticket(owner);
       if (!item || item.tab !== tab) return;
+      if (
+        detached &&
+        item.seat &&
+        (await chrome.tabs.get(tab).catch(() => undefined))?.windowId ===
+          item.seat.window
+      )
+        return;
       if (
         frame !== undefined &&
         (item.document === documentId || (frame !== 0 && frame !== item.frame))
@@ -634,12 +719,53 @@ export function trackPlayer(
     void orphan(id).catch(ignore);
   });
   chrome.tabs.onDetached.addListener((id) => {
-    void orphan(id).catch(ignore);
+    void orphan(id, undefined, undefined, true).catch(ignore);
   });
   chrome.tabs.onReplaced.addListener((_, id) => {
     void orphan(id).catch(ignore);
   });
   chrome.windows.onRemoved.addListener((owner) => {
-    void stopPlayer(owner).catch(ignore);
+    void lock(owner, async () => {
+      const live = await ticket(owner);
+      if (live) await unbind(owner, live, true, true);
+    }).catch(ignore);
+  });
+  chrome.tabs.onUpdated.addListener((id, change, tab) => {
+    if (!change.title || !belongsHere(tab)) return;
+    void session
+      .get(marker(id))
+      .then((records) => {
+        const owner = records[marker(id)];
+        if (typeof owner === "number" && owner !== tab.windowId) refresh(owner);
+      })
+      .catch(ignore);
+  });
+  // If the user selects a minimized movie in the Windows taskbar, bring
+  // the same document back to its owner instead of exposing a second UI.
+  chrome.windows.onFocusChanged.addListener((win) => {
+    if (win < 0) return;
+    void session
+      .get(seatKey(win))
+      .then((records) => {
+        const owner = records[seatKey(win)];
+        if (typeof owner !== "number") return;
+        return lock(owner, async () => {
+          const live = await ticket(owner);
+          if (!live?.seat || live.seat.window !== win) return;
+          const aux = await chrome.windows.get(win, { populate: true });
+          if (
+            !aux.focused ||
+            aux.state === "minimized" ||
+            aux.tabs?.length !== 1
+          )
+            return;
+          await unbind(owner, live, false);
+          if ((await chrome.tabs.get(live.tab)).windowId === owner) {
+            await chrome.tabs.update(live.tab, { active: true });
+            await chrome.windows.update(owner, { focused: true });
+          }
+        });
+      })
+      .catch(ignore);
   });
 }

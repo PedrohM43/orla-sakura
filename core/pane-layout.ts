@@ -125,6 +125,46 @@ export function floatingMovie(
     bottom: top ? "auto" : gap,
   } as const;
 }
+
+// A single film can give a non-responsive site a little more room. When
+// the page is too narrow even at that size, dock it on top. A floating
+// movie, a split with an app and explicit focus choices keep their layout.
+export function readingLayout(
+  view: number,
+  height: number,
+  s: Parameters<typeof arrange>[1],
+  minimum = 0,
+) {
+  const normal = arrange(view, s);
+  if (
+    !s.player ||
+    s.player.floating ||
+    s.drawer ||
+    s.stage ||
+    s.hidden ||
+    !s.showPanel ||
+    (s.focus?.mode && s.focus.mode !== "together")
+  )
+    return { ...normal, stacked: false };
+  const icons = normal.occupied - normal.width;
+  const available = Math.max(0, view - icons);
+  const required = Math.max(520, Math.min(minimum, available));
+  if (available - 240 < required && height >= 540) {
+    return {
+      ...normal,
+      stacked: true,
+      width: available,
+      inset: icons,
+      offset: icons,
+      railOffset: 0,
+      outer: false,
+      left: s.side === "left" ? icons : 0,
+      right: s.side === "right" ? icons : 0,
+    };
+  }
+  const width = Math.min(normal.width, Math.max(208, available - required));
+  return { ...arrange(view, { ...s, width }), stacked: false };
+}
 export function measure(
   slot: HTMLElement,
   side: Edge,

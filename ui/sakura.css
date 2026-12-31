@@ -8,12 +8,72 @@ body {
   border-radius: 100px;
   background: #190b2cc9;
   color: #f4dfff;
-  font: 650 12px/1.25 Inter, system-ui, sans-serif;
+  font:
+    650 12px/1.25 Inter,
+    system-ui,
+    sans-serif;
   letter-spacing: 0;
 }
+.root dialog.private-setup {
+  margin: auto;
+  width: min(415px, 92vw);
+  padding: 22px;
+  border: 1px solid #d49dff42;
+  border-radius: 20px;
+  background: #191221;
+  color: #fff8ff;
+  font:
+    450 14px/1.55 Inter,
+    system-ui,
+    sans-serif;
+  text-align: start;
+  box-shadow: 0 16px 50px #09040f78;
+  gap: 15px;
+  overflow-y: auto;
+}
+.private-setup .private-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+}
+.private-setup .private-title > svg {
+  color: #d4aeff;
+}
+.private-setup .private-title button {
+  margin-inline-start: auto;
+}
+.root .private-setup p {
+  margin: 0;
+  color: #e1d5ef;
+}
+.root .private-setup p + p {
+  font-size: 13px;
+  color: #c7bad5;
+}
+.root .private-setup .solid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #dcadff;
+  color: #1e0f2d;
+  padding: 12px;
+  border-radius: 11px;
+}
+@container (max-width: 365px) {
+  .sakura header nav .private-start {
+    display: none;
+  }
+}
 @media (max-width: 560px) {
-  .brand:has(.private-badge) .orla-wave { display: none; }
-  .brand .private-badge { padding: 4px 6px; font-size: 11px; }
+  .brand:has(.private-badge) .orla-wave {
+    display: none;
+  }
+  .brand .private-badge {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
 }
 .root {
   display: flex;
