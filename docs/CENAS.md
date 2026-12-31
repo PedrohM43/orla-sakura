@@ -2,6 +2,8 @@
 
 Na prévia local para Windows x64, abra **Abrir-Orla-Cenas.cmd** depois de [preparar o pacote](ESPACOS.md). O perfil fica em `%LOCALAPPDATA%\Orla-Cenas-080`, separado da 0.7.0. Seu primeiro acesso a um app pode pedir login. O painel usa o WebView2 do Windows.
 
+As próximas prévias reutilizam a mesma pasta e a mesma identidade da extensão. Ao abrir uma nova guia, **Manter assim** confirma sua escolha para esse perfil. Veja [como recuperar a página inicial](RECURSOS.md) se a extensão for desativada.
+
 ## Comece com um vídeo
 
 1. Abra a página do vídeo e clique na claquete **Cenas** da barra lateral.

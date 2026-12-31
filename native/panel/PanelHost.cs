@@ -6,6 +6,22 @@ namespace Orla.Painel;
 // One native-messaging port per browser window. Only the selected WebView
 // is visible. Switching apps or hiding the rail preserves the document.
 internal sealed class PanelHost(Action<object> output, nint hint, bool tile = false) : IDisposable {
+    // The launcher and WebView2 must follow the same profile across upgrades.
+    static string ProfileRoot() {
+        using var file = typeof(PanelHost).Assembly.GetManifestResourceStream("Orla.WindowsProfiles.json")
+            ?? throw new InvalidDataException("Canais de perfil ausentes.");
+        using var profiles = JsonDocument.Parse(file);
+#if ORLA_SPACES
+        const string channel = "preview";
+#else
+        const string channel = "stable";
+#endif
+        var name = profiles.RootElement.GetProperty(channel).GetString();
+        if (name == null || !name.StartsWith("Orla", StringComparison.Ordinal) ||
+            !name.All(ch => char.IsAsciiLetterOrDigit(ch) || ch == '-'))
+            throw new InvalidDataException("Canal de perfil inválido.");
+        return name;
+    }
     // All workspace views live in the calling browser's existing window.
     // They share the same profile, lifecycle and clearing protocol as the app panel.
     readonly PanelHost?[] tiles = new PanelHost?[4];
@@ -136,13 +152,8 @@ internal sealed class PanelHost(Action<object> output, nint hint, bool tile = fa
         profileId=id;
         inPrivate=anonymous;
         privateSession=anonymous ? id : null;
-#if ORLA_SPACES
-        const string product = "Orla-Cenas-080";
-#else
-        const string product = "Orla";
-#endif
         var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            product,"Painel",anonymous ? "Anonimo" : id.ToString("D"));
+            ProfileRoot(),"Painel",anonymous ? "Anonimo" : id.ToString("D"));
         // A persistent menu needs no web engine or network connection.
         engine=new(()=>CoreWebView2Environment.CreateAsync(userDataFolder:folder));
         void LayoutViews() {

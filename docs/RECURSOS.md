@@ -24,7 +24,9 @@ Para o macOS há [instruções de compilação](BUILD.md) e um [script](../scrip
 
 O [Orla Player](PLAYER.md) da prévia 0.4.3 permite assistir ao vídeo de uma aba comum enquanto se navega em outra. A visualização começa integrada e minimalista. Flutuação, lista de abas e capítulos são opcionais. Mídias protegidas continuam sujeitas às restrições do serviço.
 
-No Windows, o aviso **Você quis modificar esta página?** pode aparecer ao abrir a nova aba. Verifique a origem da instalação e o nome da extensão. Escolha **Manter assim** para usar a página do Orla ou **Mudar para configuração anterior** se preferir restaurar a anterior.
+O Chromium pode perguntar **“Você quis modificar esta página?”** quando o Orla assume a nova guia. Se a extensão indicada for o Orla e você quiser usar a página dele, escolha **Manter assim**. Fechar o aviso sem escolher permite que ele apareça de novo. **Mudar para configuração anterior** desativa a extensão que apresenta a interface do Orla. Para reativá-la, abra `chrome://extensions`, ative **Orla** e pressione **Ctrl + T**.
+
+O Chromium guarda a decisão por perfil e por extensão. As atualizações do mesmo canal mantêm essa identidade. Um perfil novo, uma troca de canal ou a remoção da extensão podem exigir nova confirmação. [Como o Chromium trata a escolha](https://chromium.googlesource.com/chromium/src/+/main/chrome/browser/ui/extensions/extension_settings_overridden_dialog.cc#257).
 
 | Para experimentar | Como funciona e onde estão os limites | Implementação e teste |
 | --- | --- | --- |

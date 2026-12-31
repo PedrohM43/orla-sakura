@@ -2,6 +2,16 @@
 
 A distribuição de Windows inclui [Espaços](ESPACOS.md). A opção `--spaces-preview` cria uma variante isolada para desenvolvimento, com iniciador, perfis e registro do painel próprios.
 
+## Continuidade da nova guia
+
+No Windows, o iniciador e o painel incorporam [os mesmos nomes de perfil](../core/windows-profiles.json). A pasta da prévia continua sendo `%LOCALAPPDATA%\Orla-Cenas-080` nas versões seguintes. O sufixo identifica a pasta existente desde a 0.8.0. Ele permanece fixo quando o número da versão muda. O canal estável continua em `%LOCALAPPDATA%\Orla`. Pessoal, Trabalho e Estudo têm escolhas próprias. Feche o navegador antes de substituir os binários e preserve os dados do perfil.
+
+Mantenha a chave pública de `extensions/identity.json`. O Chromium registra a confirmação da nova guia por perfil e por ID de extensão. A compilação confere a identidade e o empacotamento verifica se os dois componentes nativos incluem a mesma configuração. Se a extensão estiver desativada, o iniciador deixa o Chromium escolher a página e respeita a preferência de restaurar a sessão. Nenhuma opção de consentimento é gravada pelo Orla.
+
+Para conferir uma atualização no Windows, use uma extensão anterior de identidade igual e versão diferente. Aponte `ORLA_PREVIOUS_EXTENSION` para a pasta `extension` anterior e `ORLA_TEST_PACKAGE` para a raiz do novo pacote. Execute `python tests/windows-newtab.py` com as dependências dos testes do Windows. O teste cria dois perfis descartáveis em uma área de trabalho isolada e verifica o aviso do Chromium, as duas escolhas, a troca de versão e a reabertura. O resultado fica em `artifacts/windows-newtab.json`.
+
+Com `ORLA_ENGINE` e `ORLA_EXTENSION` apontando para o executável do Chromium e a extensão do pacote, execute `node tests/newtab-fallback.mjs` para simular uma falha na abertura. Para conferir os dados de exemplo, favoritos e limpeza pendente, execute `node tests/upgrade.mjs`. Acrescente `--spaces-preview` a esse último comando se compilou com essa opção.
+
 Todas as linhas abaixo partem da raiz do repositório, salvo indicação contrária. Os arquivos de bloqueio fixam as dependências. Isso não atesta que duas compilações independentes gerem arquivos binários idênticos.
 
 ## Painel integrado no Windows 0.5.0

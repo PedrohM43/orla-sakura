@@ -14,7 +14,7 @@ body {
   background: radial-gradient(ellipse at 50% 37%, #321843, transparent 68%);
 }
 main {
-  max-width: 340px;
+  max-width: 390px;
   padding: 24px;
   text-align: center;
 }
@@ -31,6 +31,26 @@ h1 {
 }
 p {
   color: #decaef;
+}
+h2 {
+  margin: 22px 0 8px;
+  font-size: 20px;
+}
+code,
+kbd {
+  color: #faf2ff;
+  font-size: 0.93em;
+  background: #180f2599;
+  border: 1px solid #ebcdff42;
+  border-radius: 6px;
+  padding: 1px 5px;
+}
+code {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+strong {
+  color: white;
 }
 button {
   color: #210d31;

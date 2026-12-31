@@ -5,6 +5,8 @@ mod integrity;
 mod network;
 #[cfg(windows)]
 mod profile_extension;
+#[cfg(any(windows, target_os = "linux", test))]
+mod startup;
 use serde_json::{Value, json};
 use std::{
     env, fs,
@@ -64,11 +66,10 @@ fn data_home() -> io::Result<PathBuf> {
     };
     let root =
         PathBuf::from(env::var_os(var).ok_or_else(|| io::Error::other("Sem pasta do usuário"))?);
-    if cfg!(all(windows, feature = "spaces-preview")) {
-        Ok(root.join("Orla-Cenas-080"))
-    } else if cfg!(windows) {
-        Ok(root.join("Orla"))
-    } else if cfg!(target_os = "macos") {
+    #[cfg(windows)]
+    return Ok(root.join(startup::windows_root(cfg!(feature = "spaces-preview"))?));
+    #[cfg(not(windows))]
+    if cfg!(target_os = "macos") {
         Ok(root.join("Library/Application Support/Orla"))
     } else {
         Ok(root.join(".config/orla"))
@@ -185,15 +186,8 @@ fn run() -> io::Result<()> {
     // replace it. Never request a privileged URL from the command line.
     #[cfg(any(windows, target_os = "linux"))]
     {
-        let mode = fs::read(default.join("Preferences"))
-            .ok()
-            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-            .and_then(|p| {
-                p.pointer("/session/restore_on_startup")
-                    .and_then(Value::as_i64)
-            });
         let landing = ext.join("inicio-orla.html");
-        if matches!(mode, None | Some(5)) && landing.is_file() {
+        if landing.is_file() && startup::use_landing(&default) {
             cmd.arg(landing);
         }
     }

@@ -71,7 +71,7 @@ const destination = path.resolve("release", name);
 // Cargo can miss an input restored with an older timestamp. Rust embeds these
 // exact JSON bytes in the launcher with include_str!, including line endings.
 const embeddedConfig = ["flags", "preferences", "local-state"];
-if (win) embeddedConfig.push("windows-network");
+if (win) embeddedConfig.push("windows-network", "windows-profiles");
 function verifyLauncher(file) {
   const image = fs.readFileSync(file);
   for (const item of embeddedConfig) {
@@ -82,7 +82,19 @@ function verifyLauncher(file) {
   }
 }
 verifyLauncher("target/release/Orla" + exe);
-if (win) verifyPanel("target/panel-win", version, commit);
+if (win) {
+  verifyPanel("target/panel-win", version, commit);
+  const profiles = fs.readFileSync("core/windows-profiles.json");
+  if (!fs.readFileSync("target/panel-win/Orla.Painel.dll").includes(profiles))
+    throw Error("Recompile o painel com os mesmos perfis do iniciador.");
+  if (
+    distribution &&
+    fs.existsSync("target/panel-win/org.orla.painel.cenas080.json")
+  )
+    throw Error(
+      "A distribuição estável precisa de uma compilação sem --spaces-preview.",
+    );
+}
 fs.mkdirSync("release", { recursive: true });
 const dir = fs.mkdtempSync(path.resolve("release", ".pack-"));
 const tmp = path.resolve(".cache");

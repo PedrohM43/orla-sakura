@@ -54,7 +54,15 @@ async function phase(root, addon, step, pending) {
           if (!String(e).includes("ERR_ABORTED")) throw e;
         });
     } else await page.goto("chrome://newtab/");
-    await page.waitForURL(origin + "index.html", { timeout: 20000 });
+    // Only the preview launcher's startup document opens the Spaces view.
+    // A regular new tab in the same build still opens the default page.
+    const spaces = testLaunch && process.argv.includes("--spaces-preview");
+    await page.waitForURL(
+      origin + (spaces ? "index.html#espacos" : "index.html"),
+      {
+        timeout: 20000,
+      },
+    );
     if (!pending || step !== 0)
       await until(
         page,

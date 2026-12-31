@@ -70,7 +70,17 @@ export async function bundleInterface(
   }
   if (preview) manifest.version_name = "Orla · Prévia de interface";
   if (spacesPreview) manifest.version_name = "Orla · Prévia de Cenas";
-  manifest.key = JSON.parse(fs.readFileSync("extensions/identity.json")).key;
+  // Chromium records a confirmed new-tab choice against the extension ID.
+  // Keep the same public identity even when an unpacked build moves.
+  const identity = JSON.parse(fs.readFileSync("extensions/identity.json"));
+  const id = createHash("sha256")
+    .update(Buffer.from(identity.key, "base64"))
+    .digest("hex")
+    .slice(0, 32)
+    .replace(/[a-f0-9]/g, (n) => String.fromCharCode(97 + parseInt(n, 16)));
+  if (id !== identity.id || id !== "fnhkbhnpccokhpiiemdoolfeiamefcbh")
+    throw Error("A chave pública mudou a identidade da extensão do Orla.");
+  manifest.key = identity.key;
   const summary = JSON.parse(
     fs.readFileSync(out + "/rules/summary.json", "utf8"),
   );
