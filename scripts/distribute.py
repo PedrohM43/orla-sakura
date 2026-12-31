@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT/'release'
 PROJECT = ('assets','core','docs','extensions','native','patches','scripts','shields','sync','tests','ui','updater')
-FILES = ('.gitattributes','.gitignore','Cargo.lock','Cargo.toml','build.rs','README.md','NOTICE.md','package.json','package-lock.json','tsconfig.json')
+FILES = ('.gitattributes','.gitignore','Abrir-Orla-Cenas.cmd','Abrir-Orla-Espacos.cmd','Cargo.lock','Cargo.toml','build.rs','README.md','NOTICE.md','package.json','package-lock.json','tsconfig.json')
 IGNORE = {'node_modules', '.cache', '.git', '__pycache__','_metadata'}
 FORBIDDEN = {'.key','.pem','.env','.sqlite','.log','.pyc','.pfx','.p12','.pvk','.snk','.crt','.bak'}
 def allowed(f):

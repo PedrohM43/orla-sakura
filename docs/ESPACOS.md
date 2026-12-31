@@ -1,8 +1,10 @@
-# Espaços do Orla 0.9.0 · Prévia local para Windows
+# Espaços do Orla 0.9.0 para Windows
 
 Clique no ícone de camadas **Espaços de trabalho** na barra lateral. A mesma grade reúne os cinco modos que antes ficavam entre Cenas e Espaços. A tela **Pessoal** continua disponível para pesquisa, relógio e atalhos.
 
-Feche a prévia 0.8.0 antes de abrir **Abrir-Orla-Espacos.cmd**. As duas versões usam o mesmo perfil. A atualização conserva nomes, notas, tarefas, layouts, posições, pastas e até oito espaços personalizados. Um espaço pessoal que já se chamava Cinema ou Conversa mantém o nome. Nesse caso, o novo modo ganha o sufixo “· Orla”.
+Para a [versão publicada](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.0), feche o navegador antes de instalar ou extrair o pacote. Abra **Orla Sakura** pelo atalho ou execute `Orla\Orla.exe` na pasta extraída. No portátil, siga as [instruções para ativar o painel](PAINEL.md#ativar-e-remover-no-windows). O instalador e o portátil usam os perfis em `%LOCALAPPDATA%\Orla`. A [variante de desenvolvimento](#compilar-e-conferir-a-variante-de-desenvolvimento) tem perfis separados.
+
+A atualização conserva nomes, notas, tarefas, layouts, posições, pastas e até oito espaços personalizados. Se já houver um espaço pessoal com o nome Cinema ou Conversa, o novo modo ganha o sufixo “· Orla”.
 
 ## Voltar à aba anterior
 

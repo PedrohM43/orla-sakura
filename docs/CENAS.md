@@ -1,6 +1,6 @@
 # Layouts do Player e barra lateral · Orla 0.9.0
 
-Os cinco modos principais estão em [Espaços de trabalho](ESPACOS.md). Para ajustar a disposição de um vídeo e dos painéis, use **Layouts do Player**. A prévia local usa **Abrir-Orla-Espacos.cmd** e mantém os layouts de vídeo no perfil `%LOCALAPPDATA%\Orla-Cenas-080`. Seu primeiro acesso a um app pode pedir login. O painel usa o WebView2 do Windows.
+Os cinco modos principais estão em [Espaços de trabalho](ESPACOS.md). Para ajustar a disposição de um vídeo e dos painéis, abra **Gerenciar espaços → Layouts do Player**. O painel usa o WebView2 do Windows e pode pedir login no primeiro acesso a cada serviço.
 
 As próximas prévias reutilizam a mesma pasta e a mesma identidade da extensão. Ao abrir uma nova guia, **Manter assim** confirma sua escolha para esse perfil. Veja [como recuperar a página inicial](RECURSOS.md) se a extensão for desativada.
 

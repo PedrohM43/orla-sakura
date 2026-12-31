@@ -1,8 +1,8 @@
 # Orla Sakura
 
-[Orla Sakura 0.5.0 para Windows x64 · Instalador e ZIP portátil](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0)
+[Orla Sakura 0.9.0 para Windows x64 · Instalador e ZIP portátil](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.0)
 
-[Apresentação no GitHub](https://github.com/PedrohM43/orla-sakura/tree/v0.5.0#readme) · [Primeiros passos](https://github.com/PedrohM43/orla-sakura/blob/v0.5.0/.github/GUIA.md) · [Espaços](docs/ESPACOS.md) · [Orla Player](docs/PLAYER.md)
+[Apresentação no GitHub](https://github.com/PedrohM43/orla-sakura/tree/v0.9.0#readme) · [Primeiros passos](https://github.com/PedrohM43/orla-sakura/blob/v0.9.0/.github/GUIA.md) · [Espaços](docs/ESPACOS.md) · [Orla Player](docs/PLAYER.md)
 
 O Orla Sakura é um navegador experimental para Windows e Linux, baseado no Chromium e com interface em português. Combina tela dividida, player de vídeo e uma nova aba com ilustrações de anime. No Windows, os aplicativos e o Muse podem abrir em um painel integrado à janela.
 
@@ -10,9 +10,9 @@ O Orla Sakura é um navegador experimental para Windows e Linux, baseado no Chro
 
 ## Qual versão estou vendo?
 
-- **[0.9.0 em desenvolvimento para Windows x64](docs/ESPACOS.md)**. Cenas e Espaços agora compartilham um único menu. Escolha Conversa, Trabalho, Cinema, Gaming ou Estudos. Edite os serviços na grade e use **Voltar à aba** para retomar o que estava fazendo. A prévia mantém o perfil da 0.8.0, os [layouts do Player](docs/CENAS.md), o [Foco Inteligente](docs/FOCO.md) e o Orla Control 2.0. Os downloads públicos abaixo continuam na 0.5.0.
-- **[0.5.0 para Windows x64](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0)**. Organize uma, duas ou quatro páginas em **Espaços**, acompanhe lives compatíveis da Twitch no player e consulte o **Orla Control**. A lista de sugestões de endereço fica acima da grade do Gaming.
-- **[0.4.2 para Linux](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2)**. Os pacotes Linux continuam disponíveis na edição anterior. A 0.5.0 inclui somente os dois pacotes para Windows.
+- **[0.9.0 para Windows x64](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.0)**. Cenas e Espaços agora compartilham um único menu. Escolha Conversa, Trabalho, Cinema, Gaming ou Estudos e use **Voltar à aba** para retomar a página original. Conheça os [cinco modos](docs/ESPACOS.md), os [layouts do Player](docs/CENAS.md) e o [Foco Inteligente](docs/FOCO.md).
+- A [versão 0.5.0](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0) continua disponível para quem procura a edição anterior dos Espaços.
+- **[0.4.2 para Linux](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2)**. Os pacotes Linux continuam disponíveis na edição anterior. A 0.9.0 inclui somente os dois pacotes para Windows.
 
 ### Recursos da prévia para Windows
 
@@ -28,15 +28,17 @@ O Orla Sakura é um navegador experimental para Windows e Linux, baseado no Chro
 
 O código também inclui a verificação dos arquivos da interface e ajustes para o login do Instagram pelo Facebook em abas simultâneas. [Histórico da 0.4.3](docs/PREVIA-0.4.3.md) · [Testes](docs/TESTES.md)
 
-### Experimentar a 0.5.0
+### Experimentar a 0.9.0
 
-Feche as janelas do Orla antes de executar o [instalador](https://github.com/PedrohM43/orla-sakura/releases/download/v0.5.0/OrlaSetup.exe). Para usar o [portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.5.0/Orla-Windows-x64.zip), extraia toda a pasta e abra `Orla\Orla.exe`. A grade de sites e os aplicativos usam o .NET Desktop Runtime 8 x64 e o WebView2. O instalador oferece o registro do painel. No ZIP, siga o [registro manual](docs/PAINEL.md#ativar-e-remover-no-windows).
+[Instalador EXE](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/OrlaSetup.exe) · [Portátil ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-Windows-x64.zip) · [Fontes](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-fontes.zip) · [Relatório de testes](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-evidencias.zip) · [SHA-256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/SHA256SUMS.txt)
+
+Feche as janelas do Orla antes de executar o [instalador](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/OrlaSetup.exe). Para usar o [portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-Windows-x64.zip), extraia toda a pasta e abra `Orla\Orla.exe`. A grade de sites e os aplicativos usam o .NET Desktop Runtime 8 x64 e o WebView2. O instalador oferece o registro do painel. No ZIP, siga o [registro manual](docs/PAINEL.md#ativar-e-remover-no-windows).
 
 ## Arquitetura
 
 O iniciador Rust abre uma instância do Chromium com o diretório de um perfil, políticas iniciais e o módulo de interface Manifest V3. A nova aba e o painel são páginas locais React. O compilador Rust converte listas em regras avaliadas no motor nativo de rede do Chromium. Os patches C++ alteram o próprio navegador quando ele é compilado das fontes. Consulte o [fluxo de dados e modelo de processos](docs/ARQUITETURA.md).
 
-Abra `COMECE-AQUI.html` na pasta do aplicativo para consultar o guia offline. Os arquivos de código e os testes ficam nas [fontes da 0.5.0](https://github.com/PedrohM43/orla-sakura/tree/v0.5.0).
+Abra `COMECE-AQUI.html` na pasta do aplicativo para consultar o guia offline. Os arquivos de código e os testes ficam nas [fontes da 0.9.0](https://github.com/PedrohM43/orla-sakura/tree/v0.9.0).
 
 | Caminho | Implementação |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Foco Inteligente · Orla 0.9.0
 
-Na prévia local para Windows, abra **Abrir-Orla-Espacos.cmd** depois de compilar e preparar o pacote. O iniciador registra o painel deste perfil e abre os [Espaços](ESPACOS.md). A prévia usa a mesma pasta da 0.8.0, em `%LOCALAPPDATA%\Orla-Cenas-080`. Para guardar uma disposição com som e aplicativo, veja [Layouts do Player](CENAS.md).
+Abra o Orla no Windows com o [painel integrado](PAINEL.md#ativar-e-remover-no-windows) ativo. Para guardar uma disposição com som e aplicativo, veja [Layouts do Player](CENAS.md).
 
 ## Use a faixa Foco
 

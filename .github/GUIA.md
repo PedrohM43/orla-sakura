@@ -1,26 +1,26 @@
 # Primeiros passos no Orla Sakura
 
-[Voltar à apresentação](README.md) · [Vídeo e guia visual](VIDEO.md) · [Baixar a versão de avaliação](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0) · [Solução de problemas](#se-algo-não-abrir)
+[Voltar à apresentação](README.md) · [Vídeo e guia visual](VIDEO.md) · [Baixar a versão de avaliação](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.0) · [Solução de problemas](#se-algo-não-abrir)
 
-Os pacotes de Windows x64 são da prévia **0.5.0**. O Linux e a edição Dev continuam na 0.4.2. Use dados de demonstração. Um iniciador anterior gerou um [alerta do Defender](../docs/PREVIA-0.4.3.md#estado-da-verificação). Se houver alerta, interrompa a instalação.
+Os pacotes de Windows x64 são da prévia **0.9.0**. O Linux e a edição Dev continuam na 0.4.2. Use dados de demonstração. Um iniciador anterior gerou um [alerta do Defender](../docs/PREVIA-0.4.3.md#estado-da-verificação). Se houver alerta, interrompa a instalação.
 
-**Espaços** permite organizar até quatro páginas no Windows. Abra o ícone de camadas e escolha um espaço. [Veja como configurar a grade e o Orla Control](../docs/ESPACOS.md).
+Clique nas camadas de **Espaços de trabalho** e escolha **Conversa**, **Trabalho**, **Cinema**, **Gaming** ou **Estudos**. Em Conversa e Cinema, edite a seleção de um a quatro serviços. Para reencontrar sua página sem recarregá-la, use **Voltar à aba**. Se a aba original for fechada ou movida para outra janela, o botão fica indisponível. [Configurar a grade e o Orla Control](../docs/ESPACOS.md).
 
 [Barra e apps](#barra-de-aplicativos) · [Orla Player](#assistir-enquanto-navega) · [Tela dividida](#tela-dividida) · [Muse](#muse) · [Temas e perfis](#temas-e-perfis) · [Atalhos](#atalhos)
 
 ## Conferir o download
 
-Leia o SHA-256 do arquivo escolhido nas [notas da versão 0.5.0](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0).
+Compare o SHA-256 do arquivo com a linha de mesmo nome em [SHA256SUMS.txt](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/SHA256SUMS.txt) ou nas [notas da versão 0.9.0](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.0).
 
 No PowerShell, abra a pasta do download e execute o comando correspondente. Confira se o resultado coincide com o valor publicado, ignorando maiúsculas e minúsculas.
 
-**[Instalador Windows x64](https://github.com/PedrohM43/orla-sakura/releases/download/v0.5.0/OrlaSetup.exe)**
+**[Instalador Windows x64](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/OrlaSetup.exe)**
 
 ```powershell
 Get-FileHash -LiteralPath .\OrlaSetup.exe -Algorithm SHA256
 ```
 
-**[Portátil Windows x64](https://github.com/PedrohM43/orla-sakura/releases/download/v0.5.0/Orla-Windows-x64.zip)**
+**[Portátil Windows x64](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-Windows-x64.zip)**
 
 ```powershell
 Get-FileHash -LiteralPath .\Orla-Windows-x64.zip -Algorithm SHA256
@@ -48,11 +48,11 @@ Se o resultado divergir, interrompa a instalação e confira a versão e a orige
 4. Se faltar o .NET Desktop Runtime 8 x64 ou o WebView2, você pode autorizar o WinGet a instalar os componentes necessários. Isso requer internet. Se preferir, instale os componentes à parte e execute o assistente novamente.
 5. Confira as opções, clique em **Instalar** e depois em **Concluir**. Para remover o programa, abra **Configurações → Aplicativos**, procure **Orla Sakura** e escolha **Desinstalar**.
 
-Os dois pacotes usam os perfis em `%LOCALAPPDATA%\Orla`. Feche uma cópia antes de abrir a outra. A desinstalação preserva os perfis e restaura o painel transferido se a cópia anterior ainda for válida e o registro continuar apontando para esta instalação.
+O instalador e o ZIP usam os perfis da linha pública, incluindo a 0.5.0, em `%LOCALAPPDATA%\Orla`. Feche uma cópia antes de abrir a outra. A desinstalação preserva os perfis e restaura o painel transferido se a cópia anterior ainda for válida e o registro continuar apontando para esta instalação.
 
 ## Abrir o navegador
 
-- **Windows portátil** · Extraia todo o [ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.5.0/Orla-Windows-x64.zip) para uma pasta sem vírgulas. Abra `Orla\Orla.exe`. Mantenha as subpastas ao lado do executável. Para usar sites no painel integrado, siga o [registro por usuário](../docs/PAINEL.md#ativar-e-remover-no-windows) com o navegador fechado.
+- **Windows portátil** · Extraia todo o [ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-Windows-x64.zip) para uma pasta sem vírgulas. Abra `Orla\Orla.exe`. Mantenha as subpastas ao lado do executável. Para usar sites no painel integrado, siga o [registro por usuário](../docs/PAINEL.md#ativar-e-remover-no-windows) com o navegador fechado.
 - **Linux portátil** · Execute `tar -xzf Orla-Linux-x64.tar.gz` e depois `./Orla/Orla`.
 - **Linux com motor próprio** · Execute `tar -xzf Orla-Linux-fork-x64.tar.gz` e depois `./Orla-fork/Orla`.
 
@@ -66,7 +66,7 @@ Se o Chromium perguntar **“Você quis modificar esta página?”**, confira a 
 | :---: | :---: |
 | [![Botão de adição e controles de ordem dos aplicativos com a barra à esquerda](media/041-aplicativos.png)](media/041-aplicativos.png) | [![Engrenagem da barra com os ícones à direita, o app à esquerda e o modo Lado a lado](media/041-barra.png)](media/041-barra.png) |
 
-1. No Windows, a prévia 0.5.0 usa o [componente integrado do painel](../docs/PAINEL.md). Clique no **+** lateral e informe nome e endereço HTTPS ou escolha **Usar site aberto**. Confira o domínio e clique em **Adicionar à barra**.
+1. No Windows, a prévia 0.9.0 usa o [componente integrado do painel](../docs/PAINEL.md). Clique no **+** lateral e informe nome e endereço HTTPS ou escolha **Usar site aberto**. Confira o domínio e clique em **Adicionar à barra**.
 2. A barra começa à esquerda. A seta no topo do app alterna entre **Ícones → App → Página** e **App → Ícones → Página**. A seta na base muda a borda do conjunto. A engrenagem salva a ordem para as próximas janelas.
 3. Em **Lado a lado**, o app abre em uma área reservada. Use **Sobreposição** para posicioná-lo sobre a página. Alterne pelo alfinete. Arraste a borda ou clique no nome do app para ajustar o zoom. Outro clique no ícone recolhe o painel.
 4. Use as setas duplas na base da barra para ocultá-la. Para reabrir, clique na alça na borda da janela. Use **Alt+Shift+O** para o painel de abas do navegador.
@@ -77,7 +77,7 @@ O painel de sites do Windows mantém uma sessão própria em cada perfil. Sair d
 
 ## Assistir enquanto navega
 
-Na prévia 0.5.0, abra um vídeo em uma aba da mesma janela da página que quer ler. Clique com o botão direito na imagem e escolha **Enviar para o Orla Player**. A engrenagem oferece as opções **Minimalista**, **Abas** e **Capítulos**. Para mudar de canto, escolha **Flutuar** e arraste o vídeo. **Encaixar** devolve o vídeo à barra. Mantenha a aba de origem aberta. Veja o [guia do player](../docs/PLAYER.md).
+Na prévia 0.9.0, abra um vídeo em uma aba da mesma janela da página que quer ler. Clique com o botão direito na imagem e escolha **Enviar para o Orla Player**. A engrenagem oferece as opções **Minimalista**, **Abas** e **Capítulos**. Para mudar de canto, escolha **Flutuar** e arraste o vídeo. **Encaixar** devolve o vídeo à barra. Mantenha a aba de origem aberta. Veja o [guia do player](../docs/PLAYER.md).
 
 [![Orla Player flutuante no canto da página com conteúdo de demonstração](media/041-flutuante.png)](media/041-flutuante.png)
 

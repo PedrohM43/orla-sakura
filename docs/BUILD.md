@@ -14,7 +14,7 @@ Com `ORLA_ENGINE` e `ORLA_EXTENSION` apontando para o executável do Chromium e 
 
 Todas as linhas abaixo partem da raiz do repositório, salvo indicação contrária. Os arquivos de bloqueio fixam as dependências. Isso não atesta que duas compilações independentes gerem arquivos binários idênticos.
 
-## Painel integrado no Windows 0.5.0
+## Painel integrado no Windows 0.9.0
 
 Use o SDK .NET 8 ou superior com suporte ao Windows Desktop e mantenha o runtime de desktop 8 x64 e o WebView2 Runtime instalados. O comando `npm run build` publica `native/panel/Orla.Painel.csproj` em `target/panel-win` com as dependências de `packages.lock.json`. O empacotador leva os arquivos para `painel` e inclui seus hashes em `BUILD.json`. A instalação por usuário é separada da compilação. Veja [como ativar e remover o painel](PAINEL.md).
 
@@ -30,7 +30,7 @@ O iniciador exige o recibo e verifica o conteúdo da pasta extension antes de ab
 
 No Linux, o iniciador recusa execução como administrador. Use uma conta comum em sessão gráfica. Caso o motor encerre logo após iniciar, confira no terminal o diagnóstico do Chromium, as bibliotecas e o suporte ao sandbox na distribuição. Mantenha o isolamento habilitado.
 
-Para gerar os dois pacotes da 0.5.0 no Windows x64, use uma cópia limpa com as dependências instaladas. Confira os arquivos e o índice de hashes antes de publicar.
+Para gerar os dois pacotes da 0.9.0 no Windows x64, use uma cópia limpa com as dependências instaladas. Confira os arquivos e o índice de hashes antes de publicar.
 
 ```powershell
 node scripts/build.mjs
