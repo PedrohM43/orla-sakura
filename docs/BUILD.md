@@ -6,7 +6,7 @@ A distribuição de Windows inclui [Espaços](ESPACOS.md). A opção `--spaces-p
 
 No Windows, o iniciador e o painel incorporam [os mesmos nomes de perfil](../core/windows-profiles.json). A pasta da prévia continua sendo `%LOCALAPPDATA%\Orla-Cenas-080` nas versões seguintes. O sufixo identifica a pasta existente desde a 0.8.0. Ele permanece fixo quando o número da versão muda. O canal estável continua em `%LOCALAPPDATA%\Orla`. Pessoal, Trabalho e Estudo têm escolhas próprias. Feche o navegador antes de substituir os binários e preserve os dados do perfil.
 
-Mantenha a chave pública de `extensions/identity.json`. O Chromium registra a confirmação da nova guia por perfil e por ID de extensão. A compilação confere a identidade e o empacotamento verifica se os dois componentes nativos incluem a mesma configuração. Se a extensão estiver desativada, o iniciador deixa o Chromium escolher a página e respeita a preferência de restaurar a sessão. Nenhuma opção de consentimento é gravada pelo Orla.
+Mantenha a chave pública de `extensions/identity.json`. O Chromium registra a confirmação da nova guia por perfil e por ID de extensão. A compilação confere a identidade e o empacotamento verifica se os dois componentes nativos incluem a mesma configuração. Se a extensão estiver desativada, o iniciador deixa o Chromium escolher a página e respeita a preferência de restaurar a sessão. O iniciador preserva a escolha sobre a nova guia. A preparação dos dois componentes integrados para a navegação anônima está descrita no [guia do Escudo](ESCUDO.md#guias-anônimas).
 
 Para conferir uma atualização no Windows, use uma extensão anterior de identidade igual e versão diferente. Aponte `ORLA_PREVIOUS_EXTENSION` para a pasta `extension` anterior e `ORLA_TEST_PACKAGE` para a raiz do novo pacote. Execute `python tests/windows-newtab.py` com as dependências dos testes do Windows. O teste cria dois perfis descartáveis em uma área de trabalho isolada e verifica o aviso do Chromium, as duas escolhas, a troca de versão e a reabertura. O resultado fica em `artifacts/windows-newtab.json`.
 
@@ -14,7 +14,7 @@ Com `ORLA_ENGINE` e `ORLA_EXTENSION` apontando para o executável do Chromium e 
 
 Todas as linhas abaixo partem da raiz do repositório, salvo indicação contrária. Os arquivos de bloqueio fixam as dependências. Isso não atesta que duas compilações independentes gerem arquivos binários idênticos.
 
-## Painel integrado no Windows 0.9.0
+## Painel integrado no Windows 0.9.1
 
 Use o SDK .NET 8 ou superior com suporte ao Windows Desktop e mantenha o runtime de desktop 8 x64 e o WebView2 Runtime instalados. O comando `npm run build` publica `native/panel/Orla.Painel.csproj` em `target/panel-win` com as dependências de `packages.lock.json`. O empacotador leva os arquivos para `painel` e inclui seus hashes em `BUILD.json`. A instalação por usuário é separada da compilação. Veja [como ativar e remover o painel](PAINEL.md).
 
@@ -30,9 +30,10 @@ O iniciador exige o recibo e verifica o conteúdo da pasta extension antes de ab
 
 No Linux, o iniciador recusa execução como administrador. Use uma conta comum em sessão gráfica. Caso o motor encerre logo após iniciar, confira no terminal o diagnóstico do Chromium, as bibliotecas e o suporte ao sandbox na distribuição. Mantenha o isolamento habilitado.
 
-Para gerar os dois pacotes da 0.9.0 no Windows x64, use uma cópia limpa com as dependências instaladas. Confira os arquivos e o índice de hashes antes de publicar.
+Para gerar os dois pacotes da 0.9.1 no Windows x64, use uma cópia limpa com as dependências instaladas. Na sessão de compilação, use os parâmetros abaixo para evitar que os caminhos do usuário e do repositório apareçam nas mensagens internas dos binários Rust. Comece em um PowerShell novo, sem opções de compilação personalizadas. Confira os arquivos e o índice de hashes antes de publicar.
 
 ```powershell
+$env:CARGO_ENCODED_RUSTFLAGS = ("--remap-path-prefix=" + $env:USERPROFILE + "=/build/user") + [char]31 + ("--remap-path-prefix=" + (Get-Location).Path + "=/build/orla")
 node scripts/build.mjs
 node scripts/package.mjs --distribution
 python scripts/distribute.py --windows --distribution --hashes

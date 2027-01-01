@@ -1,8 +1,8 @@
 # Orla Sakura
 
-[Orla Sakura 0.9.0 para Windows x64 · Instalador e ZIP portátil](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.0)
+[Orla Sakura 0.9.1 para Windows x64 · Instalador e ZIP portátil](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.1)
 
-[Apresentação no GitHub](https://github.com/PedrohM43/orla-sakura/tree/v0.9.0#readme) · [Primeiros passos](https://github.com/PedrohM43/orla-sakura/blob/v0.9.0/.github/GUIA.md) · [Espaços](docs/ESPACOS.md) · [Orla Player](docs/PLAYER.md)
+[Apresentação no GitHub](https://github.com/PedrohM43/orla-sakura/tree/v0.9.1#readme) · [Primeiros passos](https://github.com/PedrohM43/orla-sakura/blob/v0.9.1/.github/GUIA.md) · [Espaços](docs/ESPACOS.md) · [Orla Player](docs/PLAYER.md)
 
 O Orla Sakura é um navegador experimental para Windows e Linux, baseado no Chromium e com interface em português. Combina tela dividida, player de vídeo e uma nova aba com ilustrações de anime. No Windows, os aplicativos e o Muse podem abrir em um painel integrado à janela.
 
@@ -10,10 +10,10 @@ O Orla Sakura é um navegador experimental para Windows e Linux, baseado no Chro
 
 ## Qual versão estou vendo?
 
-- **[0.9.1 em avaliação local](docs/ORLA-0.9.1.md)**. O Orla Music acompanha a navegação no Player, no rodapé ou em segundo plano. A aba ativa ganha uma faixa lilás. A lateral reserva espaço para a página, devolve o teclado ao campo clicado e compartilha o WhatsApp com Conversa na mesma janela.
-- **[0.9.0 para Windows x64](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.0)**. Cenas e Espaços agora compartilham um único menu. Escolha Conversa, Trabalho, Cinema, Gaming ou Estudos e use **Voltar à aba** para retomar a página original. Conheça os [cinco modos](docs/ESPACOS.md), os [layouts do Player](docs/CENAS.md) e o [Foco Inteligente](docs/FOCO.md).
+- **[Novidades da 0.9.1 para Windows x64](docs/ORLA-0.9.1.md)**. O Orla Music acompanha a navegação no Player, no rodapé ou em segundo plano. A aba ativa ganha uma faixa lilás. A lateral reserva espaço para a página, devolve o teclado ao campo clicado e compartilha o WhatsApp com Conversa na mesma janela.
+- **[0.9.0 para Windows x64](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.0)**. Cenas e Espaços compartilham um único menu. Escolha Conversa, Trabalho, Cinema, Gaming ou Estudos e use **Voltar à aba** para retomar a página original. Conheça os [cinco modos](docs/ESPACOS.md), os [layouts do Player](docs/CENAS.md) e o [Foco Inteligente](docs/FOCO.md).
 - A [versão 0.5.0](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.5.0) continua disponível para quem procura a edição anterior dos Espaços.
-- **[0.4.2 para Linux](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2)**. Os pacotes Linux continuam disponíveis na edição anterior. A 0.9.0 inclui somente os dois pacotes para Windows.
+- **[0.4.2 para Linux](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2)**. Os pacotes Linux continuam disponíveis na edição anterior. A 0.9.1 inclui somente os dois pacotes para Windows.
 
 ### Recursos da prévia para Windows
 
@@ -23,23 +23,24 @@ O Orla Sakura é um navegador experimental para Windows e Linux, baseado no Chro
 | Player e personalização da barra | [Trocar de layout, salvar uma divisão e organizar pastas](docs/CENAS.md) |
 | Barra persistente e sessões dos apps | [Posição, sobreposição e tamanho](docs/INTERFACE.md#barra-da-janela) · [Encerrar sessões do painel](docs/PAINEL.md#sessões-e-limites) |
 | Nova aba | [Temas e papel de parede](docs/INTERFACE.md#temas-e-papel-de-parede) · [Previsão do tempo](docs/INTERFACE.md#previsão) · [Mascote opcional, desligado por padrão](docs/INTERFACE.md#meu-muse) |
+| Orla Music | [Escolher um serviço e alternar entre Player, rodapé e segundo plano](docs/ORLA-0.9.1.md#orla-music) |
 | Vídeo | [Assistir no Orla Player](docs/PLAYER.md#como-assistir) · [Baixar vídeos compatíveis e aguardar o aviso antes de fechar a aba](docs/PLAYER.md#baixar-vídeo) |
 | Escudo | [uBlock Origin completo 1.78.2](docs/ESCUDO.md) · [Permissões em guias anônimas](docs/ESCUDO.md#guias-anônimas) · [Adaptação e licença](extensions/ublock/README.md) |
 | Extensões | [Instalar extensões compatíveis da Chrome Web Store](docs/INTERFACE.md#instalar-extensões) |
 
 O código também inclui a verificação dos arquivos da interface e ajustes para o login do Instagram pelo Facebook em abas simultâneas. [Histórico da 0.4.3](docs/PREVIA-0.4.3.md) · [Testes](docs/TESTES.md)
 
-### Experimentar a 0.9.0
+### Experimentar a 0.9.1
 
-[Instalador EXE](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/OrlaSetup.exe) · [Portátil ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-Windows-x64.zip) · [Fontes](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-fontes.zip) · [Relatório de testes](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-evidencias.zip) · [SHA-256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/SHA256SUMS.txt)
+[Instalador EXE](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/OrlaSetup.exe) · [Portátil ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-Windows-x64.zip) · [Fontes](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-fontes.zip) · [Relatório de testes](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-evidencias.zip) · [SHA-256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/SHA256SUMS.txt)
 
-Feche as janelas do Orla antes de executar o [instalador](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/OrlaSetup.exe). Para usar o [portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-Windows-x64.zip), extraia toda a pasta e abra `Orla\Orla.exe`. A grade de sites e os aplicativos usam o .NET Desktop Runtime 8 x64 e o WebView2. O instalador oferece o registro do painel. No ZIP, siga o [registro manual](docs/PAINEL.md#ativar-e-remover-no-windows).
+Feche as janelas do Orla antes de executar o [instalador](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/OrlaSetup.exe). Para usar o [portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-Windows-x64.zip), extraia toda a pasta e abra `Orla\Orla.exe`. A grade de sites e os aplicativos usam o .NET Desktop Runtime 8 x64 e o WebView2. O instalador oferece o registro do painel. No ZIP, siga o [registro manual](docs/PAINEL.md#ativar-e-remover-no-windows).
 
 ## Arquitetura
 
 O iniciador Rust abre uma instância do Chromium com o diretório de um perfil, políticas iniciais e o módulo de interface Manifest V3. A nova aba e o painel são páginas locais React. O compilador Rust converte listas em regras avaliadas no motor nativo de rede do Chromium. Os patches C++ alteram o próprio navegador quando ele é compilado das fontes. Consulte o [fluxo de dados e modelo de processos](docs/ARQUITETURA.md).
 
-Abra `COMECE-AQUI.html` na pasta do aplicativo para consultar o guia offline. Os arquivos de código e os testes ficam nas [fontes da 0.9.0](https://github.com/PedrohM43/orla-sakura/tree/v0.9.0).
+Abra `COMECE-AQUI.html` na pasta do aplicativo para consultar o guia offline. Os arquivos de código e os testes ficam nas [fontes da 0.9.1](https://github.com/PedrohM43/orla-sakura/tree/v0.9.1).
 
 | Caminho | Implementação |
 | --- | --- |
@@ -111,7 +112,7 @@ Clique com o botão direito em um vídeo em reprodução e escolha **Enviar para
 
 O painel web desta prévia usa o WebView2 do Windows e uma sessão por perfil, separada das abas comuns. Os sites podem pedir login novamente. Retirar o ícone mantém a sessão. Para sair da conta, use o menu do próprio serviço. A limpeza de dados do Chromium não apaga os dados do WebView2. Consulte [instalação, dados e remoção](docs/PAINEL.md). A partir da 0.4.3, use **Configurações da barra → Sessões do painel → Encerrar sessões do painel** para apagar os dados locais dos apps deste perfil. Salve os rascunhos antes de confirmar.
 
-As páginas internas e os sites que limitam extensões podem restringir a barra compacta. A barra e o Escudo têm [permissões específicas para guias anônimas](docs/ESCUDO.md#guias-anônimas). Os sites abertos dentro do painel usam o WebView2 e têm sessão separada das abas comuns.
+As páginas internas e os sites que limitam extensões podem restringir a barra compacta. No Windows, o iniciador prepara a barra e o Escudo para [guias anônimas](docs/ESCUDO.md#guias-anônimas) e respeita as permissões revogadas. Os sites abertos dentro do painel usam o WebView2 e têm sessão separada das abas comuns.
 
 Em janelas estreitas, o símbolo de comando à direita da busca abre a paleta quando a caixa está vazia.
 

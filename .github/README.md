@@ -1,10 +1,10 @@
 <div align="center">
   <h1>Orla Sakura</h1>
-  <p><a href="https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.0"><strong>Prévia 0.9.0</strong> · Windows x64</a></p>
+  <p><a href="https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.1"><strong>Prévia 0.9.1</strong> · Windows x64</a></p>
   <p><strong>Um navegador em português para quem vive trocando de aba.</strong></p>
   <p>
     <a href="VIDEO.md"><strong>Guia visual</strong></a>
-    &nbsp; · &nbsp; <a href="#baixar-a-prévia">Baixar 0.9.0</a>
+    &nbsp; · &nbsp; <a href="#baixar-a-prévia">Baixar 0.9.1</a>
     &nbsp; · &nbsp; <a href="GUIA.md">Guia rápido</a>
   </p>
 </div>
@@ -16,9 +16,28 @@
 O **Orla Sakura** é um navegador experimental baseado no Chromium para Windows e Linux. Deixe uma referência aberta à esquerda, alterne entre fontes e anotações à direita e acompanhe uma aula no player. No Windows, seus apps também ficam ao lado da página.
 
 > [!IMPORTANT]
-> **[Instalador para Windows](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/OrlaSetup.exe)** · **[Portátil ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-Windows-x64.zip)** · [Somas SHA-256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/SHA256SUMS.txt)
+> **[Instalador para Windows](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/OrlaSetup.exe)** · **[Portátil ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-Windows-x64.zip)** · [Somas SHA-256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/SHA256SUMS.txt)
 >
 > Versão experimental sem assinatura digital de distribuição. O vídeo apresenta a interface 0.4.3.11. Um iniciador anterior gerou um [alerta do Defender](../docs/PREVIA-0.4.3.md#estado-da-verificação). Se aparecer um alerta, interrompa a instalação e mantenha a proteção ativa.
+
+## Novidades da 0.9.1
+
+### Orla Music e Player na mesma janela
+
+| Ouça enquanto trabalha | Continue assistindo ao trocar de aba |
+| :---: | :---: |
+| [![Orla Music com capa, posição da faixa e botão Navegar na barra lateral.](media/091/music.png)](media/091/music.png) | [![Aba de origem acima do vídeo e página Sakura aberta ao lado.](media/091/player.png)](media/091/player.png) |
+
+Clique na **nota musical** para conectar Spotify, Deezer, YouTube Music, Apple Music, SoundCloud ou Amazon Music. Use **Navegar** para escolher outra faixa. Deixe a capa no Player, mostre só o **Rodapé** ou clique em **Ocultar** para ouvir em segundo plano.
+
+No YouTube, use **Enviar para o Orla Player**. A aba de origem pode ficar recolhida em **▶** na mesma janela. Clique no título acima do vídeo para recuperar a página. As imagens mostram um perfil de teste com mídia simulada.
+
+### Barra lateral e navegação anônima
+
+- Use o WhatsApp no espaço **Conversa** ou na barra lateral da mesma janela com uma única sessão. Clique no campo da página ou do app para alternar a digitação.
+- No Windows, abra o Orla pelo atalho e pressione **Ctrl+Shift+N**. O iniciador prepara a interface e o uBlock Origin incluídos para as janelas anônimas. Ambos podem ler e modificar páginas anônimas compatíveis. O Orla respeita permissões revogadas e mantém as sessões dos apps separadas das comuns.
+
+[O que mudou na versão](../docs/ORLA-0.9.1.md) · [Usar o Music](GUIA.md#orla-music) · [Permissões na navegação anônima](../docs/ESCUDO.md#guias-anônimas)
 
 ## O que você já pode experimentar
 
@@ -78,7 +97,7 @@ Passe o ponteiro sobre o vídeo para ver os controles. Use **Flutuar** para arra
 
 ## Mais recursos no Windows
 
-A 0.9.0 também inclui os recursos da interface 0.4.3.11 mostrados no vídeo.
+A 0.9.1 também inclui os recursos da interface 0.4.3.11 mostrados no vídeo.
 
 ### Uma nova aba que acompanha o dia
 
@@ -89,7 +108,7 @@ Escolha um papel de parede ou deixe a paisagem acompanhar o relógio e a previs�
 ### O que mudou na barra
 
 - **Barra fixa na janela.** Os ícones permanecem visíveis ao recarregar e trocar de site compatível. A faixa reservada mantém a página ao lado dos ícones. [Ver como funciona](../docs/INTERFACE.md#barra-da-janela)
-- **Escudo com uBlock Origin completo.** Controle o bloqueio por site, consulte as listas e ajuste os filtros. Para usar a integração em guias anônimas, permita o acesso do Orla e do uBlock Origin e reinicie o navegador. [Configurar o Escudo](../docs/ESCUDO.md) · [Adaptação 1.78.2 e licença](../extensions/ublock/README.md)
+- **Escudo com uBlock Origin completo.** Controle o bloqueio por site, consulte as listas e ajuste os filtros. No Windows, o iniciador prepara os componentes integrados para o modo anônimo ao abrir o perfil. [Configurar o Escudo](../docs/ESCUDO.md) · [Adaptação 1.78.2 e licença](../extensions/ublock/README.md)
 - **Extensões da Chrome Web Store.** Abra a loja pela barra, escolha uma extensão compatível e confira as permissões antes de confirmar. [Passo a passo](../docs/INTERFACE.md#instalar-extensões)
 - **Downloads de vídeo.** Escolha a qualidade disponível em vídeos compatíveis. Aguarde o aviso **Pode fechar a aba** e mantenha o Orla aberto. O suporte depende da origem e do formato. [Ver limites](../docs/PLAYER.md#baixar-vídeo)
 
@@ -115,12 +134,12 @@ Escolha um papel de parede ou deixe a paisagem acompanhar o relógio e a previs�
 ## Baixar a prévia
 
 > [!IMPORTANT]
-> Use um perfil de teste e evite senhas reais. [Confira o SHA-256](GUIA.md#conferir-o-download) antes de abrir o pacote. Os downloads de Windows são da versão 0.9.0. Linux e a edição Dev permanecem na 0.4.2.
+> Use um perfil de teste e evite senhas reais. [Confira o SHA-256](GUIA.md#conferir-o-download) antes de abrir o pacote. Os downloads de Windows são da versão 0.9.1. Linux e a edição Dev permanecem na 0.4.2.
 
 | Sistema x64 | Download | Primeiros passos |
 | --- | --- | --- |
-| Windows | [Instalador EXE](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/OrlaSetup.exe) | Execute o [assistente em português](GUIA.md#instalar-no-windows). |
-| Windows | [Portátil ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-Windows-x64.zip) | Extraia a pasta inteira e abra `Orla\Orla.exe`. |
+| Windows | [Instalador EXE](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/OrlaSetup.exe) | Execute o [assistente em português](GUIA.md#instalar-no-windows). |
+| Windows | [Portátil ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-Windows-x64.zip) | Extraia a pasta inteira e abra `Orla\Orla.exe`. |
 | Linux | [Portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Linux-x64.tar.gz) | Extraia e execute `./Orla/Orla`. |
 | Linux | [Motor próprio](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Linux-fork-x64.tar.gz) | Extraia e execute `./Orla-fork/Orla`. |
 
@@ -135,11 +154,11 @@ Os executáveis próprios da edição Dev usam uma assinatura de teste. O Window
 
 </details>
 
-[Código-fonte da 0.9.0](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-fontes.zip) · [Notas da 0.9.0](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.0) · [Ver todos os arquivos da 0.4.2](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Solução de problemas](GUIA.md#se-algo-não-abrir) · [Relatar um problema ou sugerir uma melhoria](https://github.com/PedrohM43/orla-sakura/issues/new/choose)
+[Código-fonte da 0.9.1](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-fontes.zip) · [Notas da 0.9.1](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.1) · [Ver todos os arquivos da 0.4.2](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Solução de problemas](GUIA.md#se-algo-não-abrir) · [Relatar um problema ou sugerir uma melhoria](https://github.com/PedrohM43/orla-sakura/issues/new/choose)
 
 ## O que foi verificado
 
-**0.9.0 para Windows.** O [relatório de testes](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-evidencias.zip) acompanha os pacotes desta versão. Consulte a [lista de somas SHA-256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/SHA256SUMS.txt) para verificar os arquivos baixados. As imagens dos modos usam dados de demonstração.
+**0.9.1 para Windows.** A prévia inclui testes de integração com páginas simuladas. O [relatório de testes](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-evidencias.zip) acompanha os pacotes desta versão. Consulte a [lista de somas SHA-256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/SHA256SUMS.txt) para verificar os arquivos baixados. As imagens dos modos usam dados de demonstração.
 
 **0.4.2 publicada.** Os testes em perfis temporários cobrem a entrada no Instagram pelo Facebook, a duração da permissão, o retorno ao bloqueio e os modos de proteção. [Resultados e evidências da versão](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-evidencias.zip)
 
@@ -150,7 +169,7 @@ Os executáveis próprios da edição Dev usam uma assinatura de teste. O Window
 | Quero entender | Onde começar |
 | --- | --- |
 | Como os módulos se comunicam | [Arquitetura](../docs/ARQUITETURA.md) · [Árvore das fontes](../docs/ARVORE.md) |
-| Como rodar e compilar | [Manual do projeto](../README.md) · [Build por sistema](../docs/BUILD.md) · [Fontes da prévia](https://github.com/PedrohM43/orla-sakura/tree/v0.9.0) |
+| Como rodar e compilar | [Manual do projeto](../README.md) · [Build por sistema](../docs/BUILD.md) · [Fontes da prévia](https://github.com/PedrohM43/orla-sakura/tree/v0.9.1) |
 | Como gerar o EXE do Windows | [Compilação e testes do instalador](../native/setup/README.md) · [Assistente em português](../native/setup/Orla.iss) |
 | Como o navegador exibe o vídeo | [Origem](../core/player-source.ts) · [Player](../core/player-view.ts) · [Testes](../tests/player.mjs) |
 | Como o Muse trata uma seleção | [Guia do Muse](../docs/MUSE.md) · [Interface](../ui/muse.tsx) · [Seleção](../core/muse.ts) |

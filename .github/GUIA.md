@@ -1,26 +1,26 @@
 # Primeiros passos no Orla Sakura
 
-[Voltar à apresentação](README.md) · [Vídeo e guia visual](VIDEO.md) · [Baixar a versão de avaliação](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.0) · [Solução de problemas](#se-algo-não-abrir)
+[Voltar à apresentação](README.md) · [Vídeo e guia visual](VIDEO.md) · [Baixar a versão de avaliação](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.1) · [Solução de problemas](#se-algo-não-abrir)
 
-Os pacotes de Windows x64 são da prévia **0.9.0**. O Linux e a edição Dev continuam na 0.4.2. Use dados de demonstração. Um iniciador anterior gerou um [alerta do Defender](../docs/PREVIA-0.4.3.md#estado-da-verificação). Se houver alerta, interrompa a instalação.
+Os pacotes de Windows x64 são da prévia **0.9.1**. O Linux e a edição Dev continuam na 0.4.2. Use dados de demonstração. Um iniciador anterior gerou um [alerta do Defender](../docs/PREVIA-0.4.3.md#estado-da-verificação). Se houver alerta, interrompa a instalação.
 
 Clique nas camadas de **Espaços de trabalho** e escolha **Conversa**, **Trabalho**, **Cinema**, **Gaming** ou **Estudos**. Em Conversa e Cinema, edite a seleção de um a quatro serviços. Para reencontrar sua página sem recarregá-la, use **Voltar à aba**. Se a aba original for fechada ou movida para outra janela, o botão fica indisponível. [Configurar a grade e o Orla Control](../docs/ESPACOS.md).
 
-[Barra e apps](#barra-de-aplicativos) · [Orla Player](#assistir-enquanto-navega) · [Tela dividida](#tela-dividida) · [Muse](#muse) · [Temas e perfis](#temas-e-perfis) · [Atalhos](#atalhos)
+[Barra e apps](#barra-de-aplicativos) · [Orla Music](#orla-music) · [Orla Player](#assistir-enquanto-navega) · [Janela anônima](#janela-anônima) · [Tela dividida](#tela-dividida) · [Muse](#muse) · [Temas e perfis](#temas-e-perfis) · [Atalhos](#atalhos)
 
 ## Conferir o download
 
-Compare o SHA-256 do arquivo com a linha de mesmo nome em [SHA256SUMS.txt](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/SHA256SUMS.txt) ou nas [notas da versão 0.9.0](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.0).
+Compare o SHA-256 do arquivo com a linha de mesmo nome em [SHA256SUMS.txt](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/SHA256SUMS.txt) ou nas [notas da versão 0.9.1](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.1).
 
 No PowerShell, abra a pasta do download e execute o comando correspondente. Confira se o resultado coincide com o valor publicado, ignorando maiúsculas e minúsculas.
 
-**[Instalador Windows x64](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/OrlaSetup.exe)**
+**[Instalador Windows x64](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/OrlaSetup.exe)**
 
 ```powershell
 Get-FileHash -LiteralPath .\OrlaSetup.exe -Algorithm SHA256
 ```
 
-**[Portátil Windows x64](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-Windows-x64.zip)**
+**[Portátil Windows x64](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-Windows-x64.zip)**
 
 ```powershell
 Get-FileHash -LiteralPath .\Orla-Windows-x64.zip -Algorithm SHA256
@@ -52,7 +52,7 @@ O instalador e o ZIP usam os perfis da linha pública, incluindo a 0.5.0, em `%L
 
 ## Abrir o navegador
 
-- **Windows portátil** · Extraia todo o [ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.0/Orla-Windows-x64.zip) para uma pasta sem vírgulas. Abra `Orla\Orla.exe`. Mantenha as subpastas ao lado do executável. Para usar sites no painel integrado, siga o [registro por usuário](../docs/PAINEL.md#ativar-e-remover-no-windows) com o navegador fechado.
+- **Windows portátil** · Extraia todo o [ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-Windows-x64.zip) para uma pasta sem vírgulas. Abra `Orla\Orla.exe`. Mantenha as subpastas ao lado do executável. Para usar sites no painel integrado, siga o [registro por usuário](../docs/PAINEL.md#ativar-e-remover-no-windows) com o navegador fechado.
 - **Linux portátil** · Execute `tar -xzf Orla-Linux-x64.tar.gz` e depois `./Orla/Orla`.
 - **Linux com motor próprio** · Execute `tar -xzf Orla-Linux-fork-x64.tar.gz` e depois `./Orla-fork/Orla`.
 
@@ -60,13 +60,19 @@ No Linux, os sites abrem em abas comuns e podem ser colocados em uma divisão. O
 
 Se o Chromium perguntar **“Você quis modificar esta página?”**, confira a origem do pacote e o nome da extensão. Escolha **Manter assim** para usar a página inicial do Orla.
 
+## Janela anônima
+
+Abra o Orla pelo atalho no Windows ou execute `Orla.exe` no portátil. Use **Ctrl+Shift+N**. A nova janela mostra o indicador **Anônima**. A barra, o Escudo, o Player e o Music funcionam com sessões separadas das janelas comuns.
+
+Na primeira abertura de cada perfil, o iniciador prepara o acesso da interface do Orla e do uBlock Origin incluído no pacote. Esses dois componentes podem ler e modificar páginas anônimas compatíveis. Permissões recusadas continuam desativadas. As demais extensões mantêm as escolhas anteriores. Veja como [conferir o acesso no Escudo](../docs/ESCUDO.md#guias-anônimas).
+
 ## Barra de aplicativos
 
 | Adicionar e organizar apps | Mover a barra e o painel |
 | :---: | :---: |
 | [![Botão de adição e controles de ordem dos aplicativos com a barra à esquerda](media/041-aplicativos.png)](media/041-aplicativos.png) | [![Engrenagem da barra com os ícones à direita, o app à esquerda e o modo Lado a lado](media/041-barra.png)](media/041-barra.png) |
 
-1. No Windows, a prévia 0.9.0 usa o [componente integrado do painel](../docs/PAINEL.md). Clique no **+** lateral e informe nome e endereço HTTPS ou escolha **Usar site aberto**. Confira o domínio e clique em **Adicionar à barra**.
+1. No Windows, a prévia 0.9.1 usa o [componente integrado do painel](../docs/PAINEL.md). Clique no **+** lateral e informe nome e endereço HTTPS ou escolha **Usar site aberto**. Confira o domínio e clique em **Adicionar à barra**.
 2. A barra começa à esquerda. A seta no topo do app alterna entre **Ícones → App → Página** e **App → Ícones → Página**. A seta na base muda a borda do conjunto. A engrenagem salva a ordem para as próximas janelas.
 3. Em **Lado a lado**, o app abre em uma área reservada. Use **Sobreposição** para posicioná-lo sobre a página. Alterne pelo alfinete. Arraste a borda ou clique no nome do app para ajustar o zoom. Outro clique no ícone recolhe o painel.
 4. Use as setas duplas na base da barra para ocultá-la. Para reabrir, clique na alça na borda da janela. Use **Alt+Shift+O** para o painel de abas do navegador.
@@ -75,9 +81,18 @@ O painel de sites do Windows mantém uma sessão própria em cada perfil. Sair d
 
 **A partir da 0.4.3** — Salve seus rascunhos e abra **Configurações da barra → Sessões do painel → Encerrar sessões do painel**. Confira o aviso e clique em **Encerrar todas**. O Orla fecha os apps de todas as janelas desse perfil e apaga cookies, dados dos sites e cache do painel. As abas e os demais perfis continuam com seus próprios dados. Para desistir, use **Cancelar** ou pressione Esc.
 
+## Orla Music
+
+1. Clique na nota musical da barra lateral e selecione o serviço. No Windows, entre pelo site no painel ou use **Conectar aba aberta** para aproveitar uma aba da mesma janela.
+2. Dê play e clique em **Voltar ao Player**. Use **Navegar** para acessar a biblioteca. No painel, as setas avançam e voltam no serviço. Se a música vem de uma aba, **Voltar à página** retoma o site anterior.
+3. Use **Rodapé** para liberar a lateral ou **Ocultar** para ouvir em segundo plano. Clique no ícone de áudio da barra para acessar os controles rápidos. **No Player** traz a capa de volta.
+4. Para parar, escolha **Pausar e desconectar**. Os controles disponíveis e a necessidade de login ou assinatura dependem do serviço.
+
+[Ver os serviços compatíveis e os limites dos controles](../docs/ORLA-0.9.1.md#orla-music)
+
 ## Assistir enquanto navega
 
-Na prévia 0.9.0, abra um vídeo em uma aba da mesma janela da página que quer ler. Clique com o botão direito na imagem e escolha **Enviar para o Orla Player**. A engrenagem oferece as opções **Minimalista**, **Abas** e **Capítulos**. Para mudar de canto, escolha **Flutuar** e arraste o vídeo. **Encaixar** devolve o vídeo à barra. Mantenha a aba de origem aberta. Veja o [guia do player](../docs/PLAYER.md).
+Na prévia 0.9.1, abra um vídeo em uma aba da mesma janela da página que quer ler. Clique com o botão direito na imagem e escolha **Enviar para o Orla Player**. A engrenagem oferece as opções **Minimalista**, **Abas** e **Capítulos**. Para mudar de canto, escolha **Flutuar** e arraste o vídeo. **Encaixar** devolve o vídeo à barra. No YouTube, o título do vídeo aparece no alto do Player e a aba de origem fica na mesma janela, recolhida em **▶** quando possível. Abas fixadas, agrupadas ou divididas mantêm a organização. Use **Devolver aba ao navegador** para voltar à página original. Veja o [guia do player](../docs/PLAYER.md).
 
 [![Orla Player flutuante no canto da página com conteúdo de demonstração](media/041-flutuante.png)](media/041-flutuante.png)
 
@@ -124,6 +139,7 @@ Em **Personalizar**, escolha uma das cinco paisagens. O perfil pessoal começa c
 
 | Teclas | Ação |
 | --- | --- |
+| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd> | Abrir uma janela anônima |
 | <kbd>Ctrl</kbd> + <kbd>K</kbd> | Abrir a paleta de comandos na nova aba do Orla |
 | <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> | Abrir Meu espaço para consultar abas, favoritos, histórico e downloads |
 | <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> | Abrir o Muse |
