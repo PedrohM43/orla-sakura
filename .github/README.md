@@ -1,4 +1,4 @@
-<h1 align="center"><img src="../assets/mark.svg" width="34" height="34" alt=""> Orla Sakura</h1>
+<h1 align="center"><a name="orla-sakura"></a><img src="../assets/mark.svg" width="34" height="34" alt=""> Orla Sakura</h1>
 
 <p align="center">
   <strong>Assista a uma aula, faça anotações e converse na mesma janela.</strong><br>
@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="#baixar-a-prévia">Baixar</a> ·
+  <a name="trailer"></a><a href="#baixar-a-prévia">Baixar</a> ·
   <a href="#espaços">Espaços</a> ·
   <a href="#player-e-música">Player</a> ·
   <a href="GUIA.md">Guia rápido</a>
