@@ -1,6 +1,6 @@
 # Segurança do Orla Sakura
 
-A versão 0.4.2 é uma edição de avaliação. Use dados sintéticos e um perfil separado. Os [cenários e limites dos testes](../docs/TESTES.md) indicam o que foi verificado. As [medições de desempenho](../docs/RESULTADOS.md) são da versão 0.1.0. O projeto ainda não tem assinatura de distribuição, auditoria independente ou canal público de atualização.
+As versões [0.9.1 para Windows x64](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.1) e [0.4.2 para Linux e Windows Dev](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) são edições de avaliação. Use dados fictícios e um perfil separado. Os [cenários e limites dos testes](../docs/TESTES.md) indicam o que foi verificado. As [medições de desempenho](../docs/RESULTADOS.md) são da versão 0.1.0. O projeto ainda não tem assinatura de distribuição, auditoria independente ou canal público de atualização.
 
 ## Enviar um relato reservado
 

@@ -2,7 +2,7 @@
 
 [Orla Sakura 0.9.1 para Windows x64 · Instalador e ZIP portátil](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.1)
 
-[Apresentação no GitHub](https://github.com/PedrohM43/orla-sakura/tree/v0.9.1#readme) · [Primeiros passos](https://github.com/PedrohM43/orla-sakura/blob/v0.9.1/.github/GUIA.md) · [Espaços](docs/ESPACOS.md) · [Orla Player](docs/PLAYER.md)
+[Apresentação no GitHub](https://github.com/PedrohM43/orla-sakura#readme) · [Trailer de 1 min 48 s e capítulos](.github/VIDEO.md) · [Primeiros passos](.github/GUIA.md) · [Espaços](docs/ESPACOS.md) · [Orla Player](docs/PLAYER.md)
 
 O Orla Sakura é um navegador experimental para Windows e Linux, baseado no Chromium e com interface em português. Combina tela dividida, player de vídeo e uma nova aba com ilustrações de anime. No Windows, os aplicativos e o Muse podem abrir em um painel integrado à janela.
 

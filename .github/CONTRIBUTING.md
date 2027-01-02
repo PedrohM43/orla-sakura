@@ -1,6 +1,6 @@
 # Contribuir com o Orla
 
-[Guia visual](GUIA.md) · [Arquitetura](../docs/ARQUITETURA.md) · [Testes](../docs/TESTES.md) · [Segurança](SECURITY.md)
+[Trailer e capítulos](VIDEO.md) · [Guia rápido](GUIA.md) · [Arquitetura](../docs/ARQUITETURA.md) · [Testes](../docs/TESTES.md) · [Segurança](SECURITY.md)
 
 ## Relatar um problema ou sugerir uma melhoria
 

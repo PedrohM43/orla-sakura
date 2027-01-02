@@ -1,6 +1,6 @@
 # O que dá para testar no Orla
 
-O [guia da 0.4.2](../.github/GUIA.md) acompanha os pacotes públicos. A [apresentação em vídeo](../.github/VIDEO.md) mostra a interface 0.4.3.11 em desenvolvimento para Windows. Consulte os [limites da distribuição](PREVIA-0.4.3.md#estado-da-verificação) antes de comparar as duas versões.
+O [trailer e seus 18 capítulos](../.github/VIDEO.md) apresentam a prévia [0.9.1 para Windows x64](ORLA-0.9.1.md). Os pacotes Linux e a edição Dev continuam na [0.4.2](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2). Consulte o [guia de instalação](../.github/GUIA.md) e o [histórico de verificação da 0.4.3](PREVIA-0.4.3.md#estado-da-verificação).
 
 A edição de avaliação é destinada a dados de teste. Para experimentar a interface, abra o guia `COMECE-AQUI.html` que fica ao lado do executável. Para acompanhar a implementação, abra este documento na cópia extraída de `Orla-fontes.zip`. Os links para o código e os testes apontam para a árvore de fontes.
 
@@ -22,7 +22,7 @@ Para o macOS há [instruções de compilação](BUILD.md) e um [script](../scrip
 
 ## Aplicativos, navegação e aparência
 
-O [Orla Player](PLAYER.md) da prévia 0.4.3 permite assistir ao vídeo de uma aba comum enquanto se navega em outra. A visualização começa integrada e minimalista. Flutuação, lista de abas e capítulos são opcionais. Mídias protegidas continuam sujeitas às restrições do serviço.
+Na prévia 0.9.1 para Windows, use [Espaços](ESPACOS.md) para combinar até quatro páginas. O [Orla Music](ORLA-0.9.1.md#orla-music) oferece controles na lateral, no rodapé e em segundo plano. O [Orla Player](PLAYER.md) permite assistir ao vídeo de uma aba enquanto você navega em outra. Flutuação, lista de abas e capítulos são opcionais. Mídias protegidas continuam sujeitas às restrições do serviço.
 
 O Chromium pode perguntar **“Você quis modificar esta página?”** quando o Orla assume a nova guia. Se a extensão indicada for o Orla e você quiser usar a página dele, escolha **Manter assim**. Fechar o aviso sem escolher permite que ele apareça de novo. **Mudar para configuração anterior** desativa a extensão que apresenta a interface do Orla. Para reativá-la, abra `chrome://extensions`, ative **Orla** e pressione **Ctrl + T**.
 
@@ -44,7 +44,7 @@ O Chromium guarda a decisão por perfil e por extensão. As atualizações do me
 
 | Controle | O que a versão oferece | Implementação e teste |
 | --- | --- | --- |
-| Anúncios e rastreadores | O Escudo da prévia 0.4.3.11 integra o uBlock Origin completo. Traz pausa por site, listas, filtros pessoais, registro de requisições, bloqueio visual e filtro complementar do player do YouTube. O uso anônimo depende de permissão para os dois componentes. | [Guia](ESCUDO.md) · [Adaptação](../extensions/ublock/README.md) · [Integração](../tests/ublock.mjs) · [Modo anônimo](../tests/private.mjs) |
+| Anúncios e rastreadores | O Escudo para Windows integra o uBlock Origin completo. Traz pausa por site, listas, filtros pessoais, registro de requisições, bloqueio visual e filtro complementar do player do YouTube. Na 0.9.1, o iniciador prepara o acesso anônimo dos dois componentes e respeita permissões recusadas. | [Guia](ESCUDO.md) · [Adaptação](../extensions/ublock/README.md) · [Integração](../tests/ublock.mjs) · [Modo anônimo](../tests/private.mjs) |
 | Parâmetros, redirecionamentos e CNAME | Filtra parâmetros de campanha em requisições e links elegíveis. A mitigação de redirecionamentos depende do Chromium. O motor próprio também examina aliases DNS disponíveis. Listas e heurísticas têm limites. | [Parâmetros](../shields/params.ts) · [Aliases](../shields/orla_alias.h) · [Redirecionamento](../tests/bounce.mjs) · [DNS](../tests/dns-local.py) |
 | Identificação digital | O script reduz alguns sinais de WebGL, Client Hints, hardware e áudio. A cobertura de fontes, fuso e workers varia. No motor próprio, a alteração da leitura de pixels no Canvas 2D é um experimento desativado inicialmente. Não há prova de redução da unicidade em população real. | [Script](../shields/fingerprint.ts) · [Canvas](../patches/0008-canvas.patch) · [Teste local](../tests/fingerprint.mjs) |
 | Estado dos sites e limpeza | Cookies de terceiros bloqueados por padrão. O Chromium particiona recursos de armazenamento e cache. Em **Limpar dados**, escolha as categorias removidas ao fechar a última janela. Encerramentos forçados podem interromper a operação. | [Política do perfil](../core/worker.ts) · [Isolamento](../tests/isolation.mjs) · [Reabertura](../tests/restart.mjs) |

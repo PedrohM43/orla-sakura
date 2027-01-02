@@ -1,178 +1,137 @@
-<div align="center">
-  <h1>Orla Sakura</h1>
-  <p><a href="https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.1"><strong>Prévia 0.9.1</strong> · Windows x64</a></p>
-  <p><strong>Um navegador em português para quem vive trocando de aba.</strong></p>
-  <p>
-    <a href="VIDEO.md"><strong>Guia visual</strong></a>
-    &nbsp; · &nbsp; <a href="#baixar-a-prévia">Baixar 0.9.1</a>
-    &nbsp; · &nbsp; <a href="GUIA.md">Guia rápido</a>
-  </p>
-</div>
+<h1 align="center"><img src="../assets/mark.svg" width="34" height="34" alt=""> Orla Sakura</h1>
 
-[![Orla • Tudo na mesma janela. A cidade ao entardecer e as cerejeiras do tema Sakura. Abrir o guia visual.](media/04311/orla.webp)](VIDEO.md)
+<p align="center">
+  <strong>Assista a uma aula, faça anotações e converse na mesma janela.</strong><br>
+  Navegador em português baseado no Chromium, com temas de anime.
+</p>
 
-<p align="center"><a href="https://github.com/PedrohM43/orla-sakura/raw/refs/heads/midia/Orla.mp4"><strong>Baixar vídeo</strong></a> · 1min12s · Full HD · 45,8 MB</p>
+<p align="center">
+  <a href="#baixar-a-prévia">Baixar</a> ·
+  <a href="#espaços">Espaços</a> ·
+  <a href="#player-e-música">Player</a> ·
+  <a href="GUIA.md">Guia rápido</a>
+</p>
 
-O **Orla Sakura** é um navegador experimental baseado no Chromium para Windows e Linux. Deixe uma referência aberta à esquerda, alterne entre fontes e anotações à direita e acompanhe uma aula no player. No Windows, seus apps também ficam ao lado da página.
+https://github.com/user-attachments/assets/deb96ab8-f132-445c-a18d-13592dcd4150
 
-> [!IMPORTANT]
-> **[Instalador para Windows](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/OrlaSetup.exe)** · **[Portátil ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-Windows-x64.zip)** · [Somas SHA-256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/SHA256SUMS.txt)
->
-> Versão experimental sem assinatura digital de distribuição. O vídeo apresenta a interface 0.4.3.11. Um iniciador anterior gerou um [alerta do Defender](../docs/PREVIA-0.4.3.md#estado-da-verificação). Se aparecer um alerta, interrompa a instalação e mantenha a proteção ativa.
-
-## Novidades da 0.9.1
-
-### Orla Music e Player na mesma janela
-
-| Ouça enquanto trabalha | Continue assistindo ao trocar de aba |
-| :---: | :---: |
-| [![Orla Music com capa, posição da faixa e botão Navegar na barra lateral.](media/091/music.png)](media/091/music.png) | [![Aba de origem acima do vídeo e página Sakura aberta ao lado.](media/091/player.png)](media/091/player.png) |
-
-Clique na **nota musical** para conectar Spotify, Deezer, YouTube Music, Apple Music, SoundCloud ou Amazon Music. Use **Navegar** para escolher outra faixa. Deixe a capa no Player, mostre só o **Rodapé** ou clique em **Ocultar** para ouvir em segundo plano.
-
-No YouTube, use **Enviar para o Orla Player**. A aba de origem pode ficar recolhida em **▶** na mesma janela. Clique no título acima do vídeo para recuperar a página. As imagens mostram um perfil de teste com mídia simulada.
-
-### Barra lateral e navegação anônima
-
-- Use o WhatsApp no espaço **Conversa** ou na barra lateral da mesma janela com uma única sessão. Clique no campo da página ou do app para alternar a digitação.
-- No Windows, abra o Orla pelo atalho e pressione **Ctrl+Shift+N**. O iniciador prepara a interface e o uBlock Origin incluídos para as janelas anônimas. Ambos podem ler e modificar páginas anônimas compatíveis. O Orla respeita permissões revogadas e mantém as sessões dos apps separadas das comuns.
-
-[O que mudou na versão](../docs/ORLA-0.9.1.md) · [Usar o Music](GUIA.md#orla-music) · [Permissões na navegação anônima](../docs/ESCUDO.md#guias-anônimas)
-
-## O que você já pode experimentar
-
-### Cinco modos em Espaços
-
-Comece a escrever em uma aba. Clique no ícone de camadas, abra **Conversa** e depois **Estudos**. Use **Voltar à aba**, no canto superior direito, para retomar o texto e a posição de leitura na página original.
-
-[![Espaço Estudos com a leitura ilustrada à esquerda, o caderno à direita e Voltar à aba no alto.](media/090/espacos-estudos.png)](../docs/ESPACOS.md)
-
-| Modo | O que você encontra |
-| --- | --- |
-| **Conversa** | WhatsApp, Instagram e Discord lado a lado. Em **Editar apps**, escolha até quatro serviços. |
-| **Trabalho** | Tarefas, Gmail e caderno para acompanhar o dia. |
-| **Cinema** | Netflix, Prime Video e Crunchyroll. Em **Editar sites**, inclua seus serviços de filmes, séries e animes. |
-| **Gaming** | Twitch, Discord e Spotify com acesso rápido ao modo Gaming. |
-| **Estudos** | Leitura e anotações lado a lado com a opção de economizar recursos. |
-
-| Personalize o Cinema | Acompanhe uma live e o chat |
-| :---: | :---: |
-| [![Editor dos serviços de streaming no Cinema.](media/090/espacos-editar-cinema.png)](media/090/espacos-editar-cinema.png) | [![Espaço Gaming com Twitch, Discord e Spotify.](media/090/espacos-gaming.png)](media/090/espacos-gaming.png) |
-
-Os apps reutilizam as sessões da barra lateral do mesmo perfil. O serviço pode pedir login. A reprodução de conteúdo protegido depende do serviço e do WebView2. Para acompanhar uma live enquanto navega, envie uma transmissão compatível ao [Orla Player](../docs/PLAYER.md#transmissões-ao-vivo-da-twitch).
-
-[Espaços e Orla Control 2.0](../docs/ESPACOS.md) · [Foco Inteligente](../docs/FOCO.md) · [Layouts do Player e personalização da barra](../docs/CENAS.md)
-
-### Fixe uma página e troque a outra
-
-Abra **Dividir páginas**, escolha a segunda aba e fixe a que precisa consultar. Em **Meu espaço**, selecione outra aba para trocar apenas a página livre. Você pode inverter os lados ou desfazer a divisão quando quiser.
-
-| Consulte a estante e o artigo | Troque o artigo pelas notas |
-| :---: | :---: |
-| [![A estante e a crônica A última travessia lado a lado.](media/041-divisao.png)](media/041-divisao.png) | [![A estante continua à esquerda e o caderno Notas de viagem aparece à direita.](media/041-troca.png)](media/041-troca.png) |
-
-[Guia da tela dividida](GUIA.md#tela-dividida) · [Atalhos de teclado](GUIA.md#atalhos)
-
-### Apps e Muse na barra lateral
-
-No **Windows**, WhatsApp, Instagram, Discord, X e Telegram abrem dentro da mesma janela, sem ocupar a fileira de abas. A estrela violeta abre o [Muse](GUIA.md#muse) diretamente no painel. Use **+** para adicionar um endereço HTTPS ou aproveitar um site aberto.
-
-- **Lado a lado** reserva espaço para o app e mantém o conteúdo da página à vista. É o padrão.
-- **Sobreposição** coloca o app sobre a página. Alterne com o alfinete e arraste a borda para ajustar a largura.
-- **Posição** permite escolher separadamente o lado dos ícones e o lado do painel. A barra compacta pode ser recolhida.
-
-[![Site do Muse no painel ao lado da nova aba Sakura, em um perfil de demonstração sem login.](media/muse-direto.png)](media/muse-direto.png)
-
-O painel do Windows usa WebView2 e tem sessão própria. No Linux, use abas comuns ou a tela dividida para os sites. A estrela abre as ferramentas locais. [Ativar o painel no Windows](../docs/PAINEL.md#ativar-e-remover-no-windows) · [Ferramentas opcionais do Muse](../docs/MUSE.md)
-
-### Assista enquanto navega
-
-Clique com o botão direito em um vídeo compatível e escolha **Enviar para o Orla Player**. O player começa no modo minimalista. Mantenha a aba de origem aberta para fornecer a imagem e o som.
-
-| Encaixado na lateral | Flutuando sobre a página |
-| :---: | :---: |
-| [![O trem das seis continua tocando na lateral durante a leitura.](media/04311/player.webp)](VIDEO.md#orla-player) | [![Vídeo no canto superior direito com o artigo em toda a largura.](media/04311/flutuante.webp)](VIDEO.md#orla-player) |
-
-Passe o ponteiro sobre o vídeo para ver os controles. Use **Flutuar** para arrastá-lo até um canto e **Encaixar** para devolvê-lo à barra. Ative **Abas** e **Capítulos** na engrenagem se quiser. [Controles e limites do player](../docs/PLAYER.md#controles)
-
-## Mais recursos no Windows
-
-A 0.9.1 também inclui os recursos da interface 0.4.3.11 mostrados no vídeo.
-
-### Uma nova aba que acompanha o dia
-
-[![O tema do Orla muda entre sol, chuva à tarde, pôr do sol e tempestade à noite.](media/04311/tempo.webp)](VIDEO.md#temas-e-clima)
-
-Escolha um papel de parede ou deixe a paisagem acompanhar o relógio e a previsão da sua cidade. A previsão é opcional e usa dados do [Open-Meteo](https://open-meteo.com/). [Ver uma imagem estática](media/04311/clima.webp) · [Configurar temas e clima](../docs/INTERFACE.md#temas-e-papel-de-parede)
-
-### O que mudou na barra
-
-- **Barra fixa na janela.** Os ícones permanecem visíveis ao recarregar e trocar de site compatível. A faixa reservada mantém a página ao lado dos ícones. [Ver como funciona](../docs/INTERFACE.md#barra-da-janela)
-- **Escudo com uBlock Origin completo.** Controle o bloqueio por site, consulte as listas e ajuste os filtros. No Windows, o iniciador prepara os componentes integrados para o modo anônimo ao abrir o perfil. [Configurar o Escudo](../docs/ESCUDO.md) · [Adaptação 1.78.2 e licença](../extensions/ublock/README.md)
-- **Extensões da Chrome Web Store.** Abra a loja pela barra, escolha uma extensão compatível e confira as permissões antes de confirmar. [Passo a passo](../docs/INTERFACE.md#instalar-extensões)
-- **Downloads de vídeo.** Escolha a qualidade disponível em vídeos compatíveis. Aguarde o aviso **Pode fechar a aba** e mantenha o Orla aberto. O suporte depende da origem e do formato. [Ver limites](../docs/PLAYER.md#baixar-vídeo)
-
-[Conhecer as sete funções em imagens](VIDEO.md) · [Comparar Windows e Linux](../docs/RECURSOS.md) · [Sessões dos apps](../docs/PAINEL.md#sessões-e-limites)
-
-<details>
-<summary><strong>Perfis, leitura, aparência e outras ferramentas</strong></summary>
-
-| Recurso | O que você pode fazer |
-| --- | --- |
-| **Aparência** | Escolha entre cinco paisagens, alterne entre Claro, Escuro e AMOLED e personalize cores, atalhos e gestos do mouse. |
-| **Perfis** | Separe cookies, favoritos e histórico em Pessoal, Trabalho e Estudo. Trabalho começa com abas verticais. |
-| **Meu espaço** | Encontre abas, links fixados, favoritos, downloads e histórico com <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd>. |
-| **Leitura** | Use o modo Foco, traduza do inglês para o português localmente ou capture uma página compatível inteira ou em parte. |
-| **Privacidade** | Ajuste o filtro de anúncios e rastreadores, revise permissões por site e escolha o que limpar ao sair. |
-| **Desempenho** | Suspenda abas ociosas e adicione exceções em **Nunca suspender** para manter sites em atividade. |
-| **Cofre local** | Experimente a transferência manual de dados em arquivo criptografado usando apenas dados fictícios. |
-
-[Personalizar o Orla](GUIA.md#temas-e-perfis) · [Atalhos de teclado](GUIA.md#atalhos) · [Comparar os recursos por sistema](../docs/RECURSOS.md)
-
-</details>
+<p align="center">
+  <strong>Trailer · 1 min 48 s</strong> &nbsp;·&nbsp;
+  <a href="VIDEO.md#capítulos">18 capítulos</a> ·
+  <a href="https://raw.githubusercontent.com/PedrohM43/orla-sakura/main/.github/media/091/legendas.pt-BR.vtt">Legendas&nbsp;PT-BR</a> ·
+  <a href="https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-Sakura-0.9.1.mp4">Baixar&nbsp;em&nbsp;Full&nbsp;HD</a>
+</p>
 
 ## Baixar a prévia
 
+<p align="center"><strong>Orla Sakura 0.9.1 para Windows x64</strong></p>
+
+<p align="center">
+  <a href="https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/OrlaSetup.exe"><img src="https://raw.githubusercontent.com/PedrohM43/orla-sakura/main/.github/media/091/instalador.svg" alt="Baixar instalador EXE para Windows x64, 205,63 MiB" width="260"></a>
+  <a href="https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-Windows-x64.zip"><img src="https://raw.githubusercontent.com/PedrohM43/orla-sakura/main/.github/media/091/portatil.svg" alt="Baixar ZIP portátil para Windows x64, 261,14 MiB" width="260"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.1">Notas da versão</a> ·
+  <a href="GUIA.md#conferir-o-download">Verificar SHA-256</a> ·
+  <a href="#outras-edições">Linux e edição Dev</a>
+</p>
+
 > [!IMPORTANT]
-> Use um perfil de teste e evite senhas reais. [Confira o SHA-256](GUIA.md#conferir-o-download) antes de abrir o pacote. Os downloads de Windows são da versão 0.9.1. Linux e a edição Dev permanecem na 0.4.2.
+> A prévia é experimental e não tem assinatura digital de distribuição. Use um perfil de teste e evite senhas reais. Uma versão anterior gerou um [alerta do Defender](../docs/PREVIA-0.4.3.md#estado-da-verificação). Se aparecer um alerta, interrompa a instalação e mantenha a proteção ativa.
 
-| Sistema x64 | Download | Primeiros passos |
-| --- | --- | --- |
-| Windows | [Instalador EXE](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/OrlaSetup.exe) | Execute o [assistente em português](GUIA.md#instalar-no-windows). |
-| Windows | [Portátil ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-Windows-x64.zip) | Extraia a pasta inteira e abra `Orla\Orla.exe`. |
-| Linux | [Portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Linux-x64.tar.gz) | Extraia e execute `./Orla/Orla`. |
-| Linux | [Motor próprio](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Linux-fork-x64.tar.gz) | Extraia e execute `./Orla-fork/Orla`. |
+**[Instalador EXE](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/OrlaSetup.exe)** · Feche o Orla e siga o [assistente em português](GUIA.md#instalar-no-windows). Para usar os apps na lateral, marque **Ativar os apps da barra lateral**.
 
-No Windows, feche o Orla antes de instalar. O painel de apps usa **.NET Desktop Runtime 8 x64** e **WebView2**. O instalador oferece o registro e a transferência do painel. Na versão portátil, siga o [registro manual](../docs/PAINEL.md#ativar-e-remover-no-windows). No Linux, use uma conta comum em sessão gráfica.
+**[Portátil ZIP](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-Windows-x64.zip)** · Extraia o ZIP inteiro e abra `Orla\Orla.exe`. Para ativar os apps, siga o [registro do painel](../docs/PAINEL.md#ativar-e-remover-no-windows). O painel usa .NET Desktop Runtime 8 x64 e WebView2. As duas edições usam os mesmos perfis do Orla.
+
+## Espaços
+
+Você está escrevendo e precisa responder a uma mensagem. Abra **Conversa**, veja seus apps lado a lado e clique em **Voltar à aba** para retomar o texto na página original.
+
+[![Os cinco Espaços do Orla, cada um com uma paisagem Sakura.](media/091/espacos.webp)](../docs/ESPACOS.md)
+
+| Espaço | O que abre na janela |
+| --- | --- |
+| [Conversa](../docs/ESPACOS.md#escolher-apps-e-sites) | WhatsApp, Instagram e Discord. Escolha até quatro apps. |
+| [Trabalho](../docs/ESPACOS.md#como-experimentar) | A lista de tarefas, o Gmail e o caderno. |
+| [Estudos](media/090/espacos-estudos.png) | A leitura de um lado e as suas anotações do outro. |
+| [Cinema](media/090/espacos-editar-cinema.png) | Netflix, Prime Video e Crunchyroll. Você pode trocar os sites. |
+| [Gaming](media/090/espacos-gaming.png) | Twitch, Discord e Spotify com acesso ao modo Gaming. |
+
+Para comparar duas abas, use [Dividir páginas](GUIA.md#tela-dividida). Fixe uma referência e troque só a página ao lado. Você também pode [salvar uma disposição do Player](../docs/CENAS.md) para usar depois.
+
+## Player e música
+
+| [Orla Player](GUIA.md#assistir-enquanto-navega) | [Orla Music](GUIA.md#orla-music) |
+| :---: | :---: |
+| [![Vídeo e Muse ao lado de uma página de leitura.](media/091/player-e-pagina.webp)](media/091/player-e-pagina.webp) | [![Capa, controles e fila de reprodução do Orla Music.](media/091/orla-music.webp)](media/091/orla-music.webp) |
+
+**Vídeo** · Clique com o botão direito em um vídeo compatível e escolha **Enviar para o Orla Player**. Deixe o vídeo na lateral, use **Flutuar** para levá-lo a um canto ou alterne o [Foco](../docs/FOCO.md) entre vídeo, app e página. Mantenha a aba de origem aberta.
+
+**Música** · Clique na nota musical e escolha Spotify, Deezer, YouTube Music, Apple Music, SoundCloud ou Amazon Music. Veja a capa no Player, deixe os controles no rodapé ou selecione **Ocultar** para ouvir em segundo plano.
+
+Alguns serviços exigem login ou assinatura. Os controles e a reprodução de mídia protegida dependem do serviço. [Ver controles de música](../docs/ORLA-0.9.1.md#orla-music) · [Vídeos e downloads compatíveis](../docs/PLAYER.md#baixar-vídeo)
+
+## Barra lateral e personalização
+
+Organize **WhatsApp, Instagram, Discord, X, Telegram** e seus sites em pastas. No Windows, os apps abrem na lateral, com sessão própria. Use o alfinete para alternar entre painel fixo e sobreposição. A estrela abre o [Muse](GUIA.md#muse).
+
+| [Temas e previsão do tempo](../docs/INTERFACE.md#temas-e-papel-de-parede) | [Meu Muse](../docs/INTERFACE.md#meu-muse) |
+| :---: | :---: |
+| [![Nova aba em um dia de chuva, com a previsão ativada.](media/091/tema.webp)](media/091/tema.webp) | [![Nox e outros mascotes nas opções de personalização.](media/091/meu-muse.webp)](media/091/meu-muse.webp) |
+
+Em **Editar tema**, use uma imagem sua ou deixe a paisagem acompanhar a hora e o clima da cidade. Se quiser um mascote, ative **Meu Muse**, escolha uma imagem e defina qual IA abrir ao clicar. O recurso começa desligado.
+
+[Organizar a barra](GUIA.md#barra-de-aplicativos) · [Ver o clima em ação](media/04311/tempo.webp) · [Instalar extensões da Chrome Web Store](../docs/INTERFACE.md#instalar-extensões)
+
+## Desempenho e privacidade
+
+| [Orla Control 2.0](../docs/ESPACOS.md#orla-control-20) | [Escudo com uBlock Origin](../docs/ESCUDO.md) |
+| :---: | :---: |
+| [![Medições opcionais e modos Gaming e Economia.](media/091/control.webp)](media/091/control.webp) | [![Bloqueios da sessão anônima em uma página de demonstração.](media/091/protecao.webp)](media/091/protecao.webp) |
+
+- **Orla Control** permite consultar o uso de CPU, memória e rede. Os modos Gaming e Economia antecipam a suspensão de abas ociosas elegíveis.
+- **Escudo** reúne filtros de anúncios e rastreadores, exceções por site e o [uBlock Origin integrado](../extensions/ublock/README.md).
+- **Navegação anônima** abre com <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd>. No Windows, o iniciador prepara o Orla e o uBlock Origin para ler e modificar páginas anônimas compatíveis. Ele respeita permissões que você recusou. [Revisar o acesso](../docs/ESCUDO.md#guias-anônimas)
 
 <details>
-<summary><strong>Edição Dev para Windows e verificação de assinatura</strong></summary>
+<summary><strong>Perfis, leitura, capturas e outras ferramentas</strong></summary>
 
-[Instalador Dev](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/OrlaSetup-Dev.exe) · [Portátil Dev](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Windows-x64-Dev.zip) · [Somas SHA-256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/SHA256SUMS-Dev.txt)
+- [Perfis e aparência](GUIA.md#temas-e-perfis) separam favoritos, histórico e cookies de uso pessoal, trabalho e estudo. Alterne entre abas horizontais e verticais.
+- [Meu espaço](GUIA.md#atalhos) reúne abas, links fixados, favoritos, downloads e histórico. Abra com <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd>.
+- Use o modo de leitura, traduza localmente do inglês para o português e capture ou recorte páginas compatíveis.
+- Em **Baixar vídeo**, selecione a qualidade disponível. Salve apenas o que você tem autorização para baixar. Aguarde **Pode fechar a aba** e mantenha o Orla aberto.
+- Nas configurações, escolha o que limpar ao sair, revise permissões e experimente o cofre local com dados fictícios.
 
-Os executáveis próprios da edição Dev usam uma assinatura de teste. O Windows pode exibir avisos de confiança. As cópias compartilham perfis. Feche uma antes de abrir a outra. Consulte o [guia de verificação](../native/setup/ASSINATURA.md).
+[Guia do trailer](VIDEO.md) · [Recursos por sistema](../docs/RECURSOS.md) · [Atalhos](GUIA.md#atalhos)
 
 </details>
 
-[Código-fonte da 0.9.1](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-fontes.zip) · [Notas da 0.9.1](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.1) · [Ver todos os arquivos da 0.4.2](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2) · [Solução de problemas](GUIA.md#se-algo-não-abrir) · [Relatar um problema ou sugerir uma melhoria](https://github.com/PedrohM43/orla-sakura/issues/new/choose)
+## Outras edições
 
-## O que foi verificado
+A prévia **0.9.1** é para Windows x64. Os pacotes de **Linux** e da **edição Dev** permanecem na [versão 0.4.2](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.4.2). No Linux, os sites abrem em abas comuns ou em tela dividida.
 
-**0.9.1 para Windows.** A prévia inclui testes de integração com páginas simuladas. O [relatório de testes](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-evidencias.zip) acompanha os pacotes desta versão. Consulte a [lista de somas SHA-256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/SHA256SUMS.txt) para verificar os arquivos baixados. As imagens dos modos usam dados de demonstração.
+<details>
+<summary><strong>Downloads da 0.4.2 para Linux e Windows Dev</strong></summary>
 
-**0.4.2 publicada.** Os testes em perfis temporários cobrem a entrada no Instagram pelo Facebook, a duração da permissão, o retorno ao bloqueio e os modos de proteção. [Resultados e evidências da versão](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-evidencias.zip)
+- **Linux x64** · [Portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Linux-x64.tar.gz) ou [motor próprio](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Linux-fork-x64.tar.gz). Extraia o pacote e use uma conta comum em sessão gráfica. [Como abrir](GUIA.md#abrir-o-navegador)
+- **Windows x64 Dev** · [Instalador](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/OrlaSetup-Dev.exe), [portátil](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/Orla-Windows-x64-Dev.zip) e [SHA-256](https://github.com/PedrohM43/orla-sakura/releases/download/v0.4.2/SHA256SUMS-Dev.txt). Os executáveis próprios têm [assinatura de teste](../native/setup/ASSINATURA.md). Feche uma cópia antes de abrir a outra.
 
-**Interface 0.4.3.11.** O teste do Escudo usa uma página local com três pedidos de publicidade e um recurso legítimo. Ele verifica o resultado na rede e no painel, a pausa por site, o isolamento das guias anônimas e o retorno aos filtros locais. Os dados da apresentação são de demonstração. Serviços externos e conteúdos protegidos têm limitações próprias. [Verificações e instruções para repetir](../docs/TESTES.md#escudo-e-guias-anônimas--prévia-04311)
+</details>
 
-## Para quem desenvolve
+## Projeto e suporte
 
-| Quero entender | Onde começar |
-| --- | --- |
-| Como os módulos se comunicam | [Arquitetura](../docs/ARQUITETURA.md) · [Árvore das fontes](../docs/ARVORE.md) |
-| Como rodar e compilar | [Manual do projeto](../README.md) · [Build por sistema](../docs/BUILD.md) · [Fontes da prévia](https://github.com/PedrohM43/orla-sakura/tree/v0.9.1) |
-| Como gerar o EXE do Windows | [Compilação e testes do instalador](../native/setup/README.md) · [Assistente em português](../native/setup/Orla.iss) |
-| Como o navegador exibe o vídeo | [Origem](../core/player-source.ts) · [Player](../core/player-view.ts) · [Testes](../tests/player.mjs) |
-| Como o Muse trata uma seleção | [Guia do Muse](../docs/MUSE.md) · [Interface](../ui/muse.tsx) · [Seleção](../core/muse.ts) |
-| Como revisar uma mudança | [Contribuir](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Avisos de terceiros](../NOTICE.md) |
+[Resolver problemas de instalação](GUIA.md#se-algo-não-abrir) · [Relatar um problema ou sugerir algo](https://github.com/PedrohM43/orla-sakura/issues/new/choose) · [Segurança](SECURITY.md)
+
+A demonstração usa perfis de teste e exemplos fictícios. Consulte as [evidências da 0.9.1](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-evidencias.zip), as [somas SHA-256 dos pacotes](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/SHA256SUMS.txt) e os [testes do projeto](../docs/TESTES.md).
+
+<details>
+<summary><strong>Para quem desenvolve</strong></summary>
+
+- [Manual técnico](../README.md) · [Arquitetura](../docs/ARQUITETURA.md) · [Mapa do código](../docs/ARVORE.md)
+- [Código da 0.9.1](https://github.com/PedrohM43/orla-sakura/tree/v0.9.1) · [ZIP das fontes](https://github.com/PedrohM43/orla-sakura/releases/download/v0.9.1/Orla-fontes.zip) · [Compilação](../docs/BUILD.md) · [Instalador do Windows](../native/setup/README.md)
+- [Origem do vídeo](../core/player-source.ts) · [Player](../core/player-view.ts) · [Testes de vídeo](../tests/player.mjs) · [Muse](../docs/MUSE.md)
+- [Como contribuir](CONTRIBUTING.md) · [Avisos de terceiros](../NOTICE.md)
+
+</details>
 
 <p align="center"><a href="#orla-sakura">Voltar ao início</a></p>

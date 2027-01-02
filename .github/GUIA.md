@@ -1,6 +1,6 @@
 # Primeiros passos no Orla Sakura
 
-[Voltar à apresentação](README.md) · [Vídeo e guia visual](VIDEO.md) · [Baixar a versão de avaliação](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.1) · [Solução de problemas](#se-algo-não-abrir)
+[Voltar à apresentação](https://github.com/PedrohM43/orla-sakura#readme) · [Trailer e capítulos](VIDEO.md) · [Baixar a prévia 0.9.1](https://github.com/PedrohM43/orla-sakura/releases/tag/v0.9.1) · [Solução de problemas](#se-algo-não-abrir)
 
 Os pacotes de Windows x64 são da prévia **0.9.1**. O Linux e a edição Dev continuam na 0.4.2. Use dados de demonstração. Um iniciador anterior gerou um [alerta do Defender](../docs/PREVIA-0.4.3.md#estado-da-verificação). Se houver alerta, interrompa a instalação.
 
